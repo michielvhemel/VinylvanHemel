@@ -130,7 +130,7 @@ export function renderAlbums() {
   const list = albumsSorted();
   const box = inner(0);
   if (!list.length) {
-    box.replaceChildren(h('span', { class: 'subline' }, 'A–Z · 0 platen'),
+    box.replaceChildren(h('span', { class: 'subline' }, '0 platen'),
       emptyState({ title: 'Je collectie is nog leeg', text: 'Voeg je eerste plaat toe met de camera of zoek hem op. De zon komt vanzelf op.', button: 'Eerste plaat toevoegen', onclick: () => openAdd() }));
     return;
   }
@@ -139,7 +139,7 @@ export function renderAlbums() {
     grid.append(h('button', { class: 'tile', onclick: () => openAlbum(a.id), 'aria-label': `${a.title} van ${a.artist}` },
       coverEl(a), h('span', { class: 't one' }, a.title), h('span', { class: 'a one' }, a.artist)));
   }
-  box.replaceChildren(h('span', { class: 'subline' }, `A–Z · ${plural(list.length, 'plaat', 'platen')}`), grid);
+  box.replaceChildren(h('span', { class: 'subline' }, plural(list.length, 'plaat', 'platen')), grid);
 }
 
 export function renderArtists() {
@@ -160,14 +160,14 @@ export function renderArtists() {
     t.append(h('span', { class: 'lbl glass' }, h('b', { class: 'one' }, a.name), h('span', { class: 'one' }, plural(a.count, 'plaat', 'platen'))));
     grid.append(t);
   }
-  box.replaceChildren(h('span', { class: 'subline' }, `${plural(list.length, 'artiest', 'artiesten')} · groter = meer platen`), grid);
+  box.replaceChildren(h('span', { class: 'subline' }, plural(list.length, 'artiest', 'artiesten')), grid);
 }
 
 export function renderWish() {
   const list = wishSorted();
   const box = inner(2);
   if (!list.length) {
-    box.replaceChildren(h('span', { class: 'subline' }, 'Veeg naar rechts = gekocht'),
+    box.replaceChildren(
       h('div', { class: 'card', style: 'padding:24px 16px;text-align:center' },
         h('p', { class: 'hint', style: 'margin:0' }, 'Nog niets op je wishlist. Zoek een plaat en kies “Wishlist”.'),
         h('button', { class: 'btn soft sm', style: 'margin:12px auto 0', onclick: () => openAdd() }, 'Plaat zoeken')));
@@ -175,7 +175,7 @@ export function renderWish() {
   }
   const card = h('div', { class: 'card' });
   for (const w of list) card.append(wishRow(w));
-  box.replaceChildren(h('span', { class: 'subline' }, `${plural(list.length, 'plaat', 'platen')} · veeg naar rechts = gekocht`), card);
+  box.replaceChildren(card);
 }
 
 function wishRow(w) {
@@ -232,7 +232,6 @@ export function renderAdd() {
     ? h('div', { class: 'card' }, ...state.recent.map((r) => h('button', { class: 'lrow', onclick: () => openAdd(r) }, h('span', { class: 'one' }, r))))
     : h('p', { class: 'hint', style: 'margin:0' }, 'Nog niets gezocht.');
   box.replaceChildren(
-    h('span', { class: 'subline' }, 'Zoek, scan of fotografeer'),
     h('button', { class: 'searchfield', onclick: () => openAdd() }, icon('search'), 'Zoek een plaat'),
     h('div', { class: 'tiles2' },
       h('button', { class: 'bigtile dark', onclick: () => openCamera('barcode') }, icon('barcode'), 'Scan barcode'),

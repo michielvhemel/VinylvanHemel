@@ -19,7 +19,7 @@ function jsonp(url, timeout = 12000) {
     document.head.append(s);
   });
 }
-const art = (u, size = 600) => (u ? u.replace(/\/\d+x\d+(bb)?\.(jpg|png|webp)$/, `/${size}x${size}bb.jpg`) : null);
+const art = (u, size = 1200) => (u ? u.replace(/\/\d+x\d+(bb)?\.(jpg|png|webp)$/, `/${size}x${size}bb.jpg`) : null);
 const fromApple = (r) => ({
   source: 'apple', key: 'a' + r.collectionId, appleId: r.collectionId,
   title: (r.collectionName || '').replace(/\s*-\s*(Single|EP)$/i, ''),
@@ -162,7 +162,7 @@ export function assignSides(tracks) {
 }
 
 // ---------- Afbeeldingen ----------
-export async function downscale(blob, max = 600, quality = 0.85) {
+export async function downscale(blob, max = 1200, quality = 0.9) {
   let bmp;
   try { bmp = await createImageBitmap(blob); } catch {
     bmp = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(blob); });
@@ -171,11 +171,13 @@ export async function downscale(blob, max = 600, quality = 0.85) {
   const s = Math.min(1, max / Math.max(w, hh));
   const c = document.createElement('canvas');
   c.width = Math.round(w * s); c.height = Math.round(hh * s);
-  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bmp, 0, 0, c.width, c.height);
   return new Promise((res) => c.toBlob((b) => res(b || blob), 'image/jpeg', quality));
 }
 // Haal een plaatje één keer op en bewaar het lokaal. Lukt dat niet (CORS), dan alleen de link.
-export async function storeImage(url, max = 600) {
+export async function storeImage(url, max = 1200) {
   if (!url) return {};
   try {
     const res = await fetch(url, { mode: 'cors', credentials: 'omit' });
@@ -233,7 +235,7 @@ export async function resolveResult(r, { full = true } = {}) {
     if (s.blobId) { out.coverBlobId = s.blobId; out.coverSource = u === apple ? 'apple' : r.source === 'mb' ? 'musicbrainz' : 'discogs'; break; }
     if (!out.coverUrl) { out.coverUrl = s.url; out.coverSource = u === apple ? 'apple' : r.source === 'mb' ? 'musicbrainz' : 'discogs'; }
   }
-  if (out.coverBlobId) delete out.coverUrl;
+  if (out.coverBlobId) { delete out.coverUrl; out.coverHQ = true; }
   return out;
 }
 function fromRelease(rel) {
@@ -320,7 +322,7 @@ export async function mbSearch(q) {
       source: 'mb', key: 'g' + g.id, rgId: g.id,
       title: g.title, artist: credit(g['artist-credit']),
       year: g['first-release-date'] ? +g['first-release-date'].slice(0, 4) : undefined,
-      genre: topTag(g), cover: caa('release-group', g.id, 500), thumb: caa('release-group', g.id, 250),
+      genre: topTag(g), cover: caa('release-group', g.id, 1200), thumb: caa('release-group', g.id, 250),
     }));
 }
 export async function mbBarcode(code) {
@@ -328,7 +330,7 @@ export async function mbBarcode(code) {
   return (d.releases || []).map((r) => ({
     source: 'mb', key: 'r' + r.id, mbReleaseId: r.id, rgId: r['release-group']?.id,
     title: r.title, artist: credit(r['artist-credit']), year: r.date ? +r.date.slice(0, 4) : undefined,
-    cover: caa('release', r.id, 500), thumb: caa('release', r.id, 250),
+    cover: caa('release', r.id, 1200), thumb: caa('release', r.id, 250),
     format: (r.media || []).map((m) => m.format).filter(Boolean).join(', '),
   }));
 }
@@ -393,4 +395,28 @@ export async function diagnose(report) {
   await t('Discogs', async () => { if (!hasToken()) return 'geen token'; const u = await testToken(state.settings.discogsToken); if (!u) throw new Error('token geweigerd'); return 'werkt'; });
   await t('Barcode-scanner', async () => { const r = await fetch('vendor/zxing/zxing_reader.wasm', { method: 'HEAD' }); if (!r.ok) throw new Error('HTTP ' + r.status); return 'aanwezig'; });
   await t('Camera', async () => { if (!navigator.mediaDevices?.getUserMedia) throw new Error('niet beschikbaar'); return 'beschikbaar'; });
+}
+
+// ---------- Covers opwaarderen naar hoge kwaliteit (eenmalig, op de achtergrond) ----------
+let upBusy = false;
+export async function upgradeCovers(list, save) {
+  if (upBusy) return 0;
+  upBusy = true;
+  let n = 0;
+  try {
+    for (const a of list) {
+      if (a.coverHQ || a.coverSource === 'foto') continue;
+      let url = await appleCover(a.artist, a.title);
+      if (!url && a.mbReleaseGroupId) url = caa('release-group', a.mbReleaseGroupId, 1200);
+      if (!url && a.discogsMasterId && hasToken()) {
+        try { const m = await discogsMaster(a.discogsMasterId); url = m.images?.[0]?.uri; } catch {}
+      }
+      if (!url) { a.coverHQ = true; await save(a, null); continue; }
+      const s = await storeImage(url);
+      if (s.blobId) { await save(a, s.blobId); n++; }
+      else { a.coverHQ = true; await save(a, null); }
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  } finally { upBusy = false; }
+  return n;
 }
