@@ -1,0 +1,5 @@
+Meegeleverde open-source onderdelen:
+- tesseract.js 7 en tesseract.js-core (Apache-2.0) – tekstherkenning, https://github.com/naptha/tesseract.js
+- Taaldata eng/nld 4.0.0_best_int (Apache-2.0) – https://github.com/tesseract-ocr/tessdata_best
+- barcode-detector 3 en zxing-wasm (MIT) – barcodes, https://github.com/Sec-ant/barcode-detector
+- fflate (MIT) – zip voor backup en Excel, https://github.com/101arrowz/fflate

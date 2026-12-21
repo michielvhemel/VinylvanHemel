@@ -1,0 +1,156 @@
+// Instellingen: backup, herstel, Excel, schakelaars, bronnen
+import { h, icon, mark, toggle, toast, fmtDateTime, pickFile, plural, loader } from './util.js';
+import { state, setSettings } from './store.js';
+import { openSheet } from './sheet.js';
+import { makeBackup, shareFile, markBackedUp, readBackup, restore, exportExcel, preRestoreInfo } from './backup.js';
+import { testToken, fetchArtistPhotos } from './api.js';
+
+export const APP_VERSION = '1.0.0';
+
+export function openSettings() {
+  openSheet((s) => {
+    const draw = async () => {
+      const st = state.settings;
+      const pre = await preRestoreInfo();
+      const last = h('span', null, st.lastBackupAt ? `Laatste: ${fmtDateTime(st.lastBackupAt)} · iCloud Drive` : 'Nog geen backup gemaakt');
+      const bbtn = h('button', { class: 'btn gold' }, 'Maak backup nu');
+      bbtn.onclick = () => doShare(bbtn, makeBackup, 'Backup maken…', async () => { await markBackedUp(); last.textContent = `Laatste: ${fmtDateTime(state.settings.lastBackupAt)} · iCloud Drive`; toast('Backup bewaard'); });
+      const xbtn = h('button', { class: 'srow' }, 'Exporteer Excel-lijst (.xlsx)', h('span', { class: 'val' }, icon('chev')));
+      xbtn.onclick = () => doShare(xbtn, exportExcel, null, () => toast('Excel-lijst bewaard'));
+      const persisted = await navigator.storage?.persisted?.().catch(() => false);
+      s.body.replaceChildren(
+        h('div', { class: 'bar' }, h('span', { style: 'display:flex;align-items:center;gap:10px' }, mark(36, 22), h('h2', null, 'Instellingen')),
+          h('button', { class: 'rbtn glass', 'aria-label': 'Sluiten', onclick: () => s.close() }, icon('close'))),
+        h('span', { class: 'seclabel' }, 'Backup'),
+        h('div', { class: 'bcard' },
+          h('div', { class: 'hd' }, mark(40, 25), h('span', { style: 'display:flex;flex-direction:column' }, h('b', null, 'Volledige backup'), last)),
+          bbtn,
+          h('p', { class: 'hint', style: 'margin:0' }, 'Eén bestand met alles: platen, nummers, notities, rating, wishlist en covers. Kies “Bewaar in Bestanden” en je map in iCloud Drive.')),
+        h('div', { class: 'card' },
+          h('button', { class: 'srow', onclick: () => startRestore(s) }, 'Herstel uit backup', h('span', { class: 'val' }, icon('chev'))),
+          xbtn,
+          pre ? h('button', { class: 'srow', onclick: () => undoRestore(pre, s) }, h('span', { style: 'display:flex;flex-direction:column' }, 'Stand van vóór herstel', h('span', { class: 'muted', style: 'font-size:12px' }, `${fmtDateTime(pre.at)} · ${plural(pre.counts.albums, 'plaat', 'platen')}`)), h('span', { class: 'val' }, icon('chev'))) : null),
+        h('div', { class: 'card' },
+          h('div', { class: 'srow' }, h('span', { style: 'display:flex;flex-direction:column' }, 'Herinner me wekelijks', h('span', { class: 'muted', style: 'font-size:12px' }, 'aan een backup, als je de app opent')), toggle(st.weeklyBackupReminder, (v) => setSettings({ weeklyBackupReminder: v }), 'Herinner me wekelijks aan een backup')),
+          h('div', { class: 'srow' }, 'Cover Flow bij kantelen', toggle(st.coverFlow, (v) => setSettings({ coverFlow: v }), 'Cover Flow bij kantelen'))),
+        h('span', { class: 'seclabel' }, 'Bronnen'),
+        h('div', { class: 'card' },
+          h('button', { class: 'srow', onclick: () => openToken(draw) }, 'Discogs', h('span', { class: 'val' }, st.discogsToken ? h('span', { class: 'ok' }, 'Verbonden') : 'Koppelen', icon('chev'))),
+          h('div', { class: 'srow' }, 'Covers', h('span', { class: 'val' }, 'Apple, dan Discogs'))),
+        h('span', { class: 'seclabel' }, 'Opslag'),
+        h('div', { class: 'card' },
+          h('div', { class: 'srow' }, 'Op deze iPhone', h('span', { class: 'val' }, `${plural(state.albums.length, 'plaat', 'platen')} · ${state.wishlist.length} wishlist`)),
+          h('div', { class: 'srow' }, 'Blijvende opslag', h('span', { class: 'val' }, persisted ? h('span', { class: 'ok' }, 'Aan') : 'Door iOS beheerd'))),
+        h('p', { class: 'hint', style: 'text-align:center' }, `Vinyl van Hemel ${APP_VERSION} · alles staat alleen op je iPhone`));
+    };
+    draw();
+  }, { cls: 'grey' });
+}
+
+async function doShare(btn, make, busyText, onDone) {
+  if (btn.dataset.ready) return;
+  const label = btn.innerHTML;
+  btn.disabled = true;
+  if (busyText) btn.textContent = busyText;
+  try {
+    const file = await make();
+    const f = file.file || file;
+    btn.disabled = false;
+    try {
+      if (await shareFile(f)) await onDone();
+      btn.innerHTML = label;
+    } catch (e) {
+      if (e.code !== 'needs-tap') throw e;
+      // iOS wil een nieuwe tik voor het deelmenu
+      btn.dataset.ready = '1';
+      btn.textContent = 'Bewaar in Bestanden';
+      btn.onclick = null;
+      btn.addEventListener('click', async function once() {
+        btn.removeEventListener('click', once);
+        delete btn.dataset.ready;
+        try { if (await shareFile(f)) await onDone(); } catch (err) { toast('Bewaren lukte niet'); }
+        btn.innerHTML = label;
+        btn.onclick = () => doShare(btn, make, busyText, onDone);
+      });
+    }
+  } catch (e) {
+    console.error(e);
+    btn.disabled = false; btn.innerHTML = label;
+    toast('Dat lukte niet: ' + (e.message || 'onbekende fout'));
+  }
+}
+
+async function startRestore(settingsSheet) {
+  const file = await pickFile('');
+  if (!file) return;
+  let parsed;
+  try { parsed = await readBackup(file); } catch (e) { toast(e.message); return; }
+  const { manifest } = parsed;
+  openSheet((s) => {
+    s.el.style.top = '30%';
+    const go = h('button', { class: 'btn dark' }, 'Vervang alles');
+    go.onclick = async () => {
+      go.disabled = true;
+      s.body.replaceChildren(loader('Herstellen…'));
+      try {
+        await restore(parsed);
+        s.close(); settingsSheet.close();
+        toast(`Hersteld: ${plural(manifest.counts.albums, 'plaat', 'platen')}, ${manifest.counts.wishlist} op wishlist`);
+      } catch (e) { console.error(e); s.close(); toast('Herstellen lukte niet'); }
+    };
+    s.body.append(
+      h('h2', { style: 'text-align:center;margin-top:8px' }, 'Alles vervangen?'),
+      h('div', { class: 'bcard' }, h('div', { class: 'hd' }, mark(40, 25), h('span', { style: 'display:flex;flex-direction:column;min-width:0' },
+        h('b', { class: 'one' }, file.name.replace(/\.vvh$/, '')),
+        h('span', null, `${plural(manifest.counts.albums, 'plaat', 'platen')} · ${manifest.counts.wishlist} op wishlist · ${fmtDateTime(manifest.createdAt)}`)))),
+      h('p', { class: 'hint', style: 'margin:0' }, 'De app wordt precies de stand van deze backup. Wat je daarna hebt toegevoegd of gewijzigd, verdwijnt.'),
+      h('p', { class: 'hint', style: 'margin:0' }, 'Vóór het herstellen bewaart de app automatisch een backup van de huidige stand. Die vind je terug in Instellingen.'),
+      go, h('button', { class: 'btn soft', onclick: () => s.close() }, 'Annuleer'));
+  }, { cls: 'white' });
+}
+
+async function undoRestore(pre, settingsSheet) {
+  const file = new File([pre.file], pre.name || 'voor-herstel.vvh');
+  openSheet((s) => {
+    s.el.style.top = '40%';
+    s.body.append(h('h2', null, 'Stand van vóór herstel'),
+      h('p', { class: 'hint', style: 'margin:0' }, `Bewaard op ${fmtDateTime(pre.at)}. Je kunt hem als bestand bewaren, of meteen terugzetten.`),
+      h('button', { class: 'btn soft', onclick: () => shareFile(file).catch(() => toast('Bewaren lukte niet')) }, 'Bewaar als bestand'),
+      h('button', { class: 'btn dark', onclick: async () => {
+        const parsed = await readBackup(file);
+        await restore(parsed);
+        s.close(); settingsSheet.close();
+        toast('Vorige stand teruggezet');
+      } }, 'Zet terug'));
+  }, { cls: 'white' });
+}
+
+function openToken(redraw) {
+  openSheet((s) => {
+    const input = h('input', { value: state.settings.discogsToken || '', placeholder: 'Plak hier je token', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Discogs-token' });
+    const status = h('p', { class: 'hint', style: 'margin:0' });
+    const save = h('button', { class: 'btn gold' }, 'Bewaar');
+    save.onclick = async () => {
+      const t = input.value.trim();
+      if (!t) { await setSettings({ discogsToken: '' }); status.textContent = 'Discogs ontkoppeld.'; redraw(); return; }
+      save.disabled = true; status.textContent = 'Controleren…';
+      let user = null;
+      try { user = await testToken(t); } catch { status.textContent = 'Geen verbinding. Probeer het zo opnieuw.'; save.disabled = false; return; }
+      save.disabled = false;
+      if (!user) { status.textContent = 'Dit token werkt niet. Kopieer het nog eens helemaal.'; return; }
+      await setSettings({ discogsToken: t });
+      status.replaceChildren(h('span', { class: 'ok' }, `Verbonden${user !== 'ok' ? ' als ' + user : ''}.`), ' Artiestfoto’s worden nu opgehaald.');
+      redraw();
+      fetchArtistPhotos();
+    };
+    s.body.append(h('div', { class: 'bar' }, h('h2', null, 'Discogs koppelen'), h('button', { class: 'rbtn glass', 'aria-label': 'Sluiten', onclick: () => s.close() }, icon('close'))),
+      h('p', { class: 'hint', style: 'margin:0;font-size:15px;color:#3a3a3c' }, 'Met een gratis Discogs-token zoekt de app in de grootste vinyldatabase: nummers per kant, persingen, barcodes en artiestfoto’s. Zonder token zoekt de app via Apple Music.'),
+      h('ol', { class: 'hint', style: 'margin:0;padding-left:20px;font-size:15px;color:#3a3a3c;line-height:1.6' },
+        h('li', null, 'Log in op discogs.com (of maak gratis een account).'),
+        h('li', null, 'Open ', h('a', { class: 'link', href: 'https://www.discogs.com/settings/developers', target: '_blank', rel: 'noopener' }, 'Instellingen › Developers'), '.'),
+        h('li', null, 'Tik op “Generate new token” en kopieer de code.'),
+        h('li', null, 'Plak hem hieronder en tik op Bewaar.')),
+      h('div', { class: 'card' }, h('div', { class: 'srow' }, input)), save, status,
+      h('p', { class: 'hint', style: 'margin:0' }, 'Het token blijft alleen op deze iPhone (en in je eigen backup).'));
+  }, { cls: 'grey' });
+}

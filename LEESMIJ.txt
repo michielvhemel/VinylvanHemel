@@ -1,0 +1,3 @@
+Vinyl van Hemel – web-app (PWA) voor iPhone
+Zet de hele inhoud van deze map online (bijv. Cloudflare Drop) en open het adres in Safari.
+Daarna: Deelknop › Zet op beginscherm. Alles wordt alleen op je iPhone bewaard.

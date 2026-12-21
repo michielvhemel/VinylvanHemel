@@ -1,0 +1,189 @@
+// Gegevens in het geheugen + opslag in IndexedDB.
+import { db } from './db.js';
+import { uuid, norm, nowISO, todayISO, collator } from './util.js';
+
+export const state = {
+  albums: [], artists: [], wishlist: [],
+  settings: { weeklyBackupReminder: true, coverFlow: true, discogsToken: '', lastBackupAt: null },
+  recent: [],
+};
+const listeners = new Set();
+export const onChange = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
+const emit = (what) => listeners.forEach((fn) => fn(what));
+
+export async function load() {
+  const [albums, artists, wishlist, settings, recent] = await Promise.all([
+    db.all('albums'), db.all('artists'), db.all('wishlist'), db.kvGet('settings', null), db.kvGet('recent', []),
+  ]);
+  Object.assign(state, { albums, artists, wishlist, recent });
+  if (settings) Object.assign(state.settings, settings);
+}
+
+// ---------- Blobs (covers en foto's) ----------
+const urlCache = new Map();
+export async function putBlob(blob, id = uuid()) {
+  await db.put('blobs', { id, blob, type: blob.type });
+  return id;
+}
+export async function blobURL(id) {
+  if (!id) return null;
+  if (urlCache.has(id)) return urlCache.get(id);
+  const rec = await db.get('blobs', id);
+  if (!rec) return null;
+  const u = URL.createObjectURL(rec.blob);
+  urlCache.set(id, u);
+  return u;
+}
+export const cachedURL = (id) => urlCache.get(id);
+export async function delBlob(id) {
+  if (!id) return;
+  const u = urlCache.get(id);
+  if (u) URL.revokeObjectURL(u);
+  urlCache.delete(id);
+  await db.del('blobs', id);
+}
+export function resetBlobCache() { for (const u of urlCache.values()) URL.revokeObjectURL(u); urlCache.clear(); }
+
+// ---------- Sorteren / opvragen ----------
+export const albumsSorted = () => [...state.albums].sort((a, b) => collator.compare(a.title, b.title) || collator.compare(a.artist, b.artist));
+export const albumById = (id) => state.albums.find((a) => a.id === id);
+export const artistById = (id) => state.artists.find((a) => a.id === id);
+export const wishById = (id) => state.wishlist.find((w) => w.id === id);
+export const albumsOfArtist = (artistId) => state.albums.filter((a) => a.artistId === artistId)
+  .sort((a, b) => (a.year || 9999) - (b.year || 9999) || collator.compare(a.title, b.title));
+export const wishesOfArtist = (artist) => state.wishlist.filter((w) => norm(w.artist) === norm(artist.name));
+export function artistsWithCounts() {
+  const counts = new Map();
+  for (const a of state.albums) counts.set(a.artistId, (counts.get(a.artistId) || 0) + 1);
+  return state.artists.filter((a) => counts.get(a.id))
+    .map((a) => ({ ...a, count: counts.get(a.id) }))
+    .sort((a, b) => collator.compare(a.name, b.name));
+}
+export function latestAlbumOf(artistId) {
+  return state.albums.filter((a) => a.artistId === artistId && (a.coverBlobId || a.coverUrl))
+    .sort((a, b) => (b.addedAt || '').localeCompare(a.addedAt || ''))[0];
+}
+export const inCollection = (title, artist) => state.albums.find((a) => norm(a.title) === norm(title) && norm(a.artist) === norm(artist));
+export const onWishlist = (title, artist) => state.wishlist.find((w) => norm(w.title) === norm(title) && norm(w.artist) === norm(artist));
+
+// ---------- Artiesten ----------
+export const cleanArtistName = (n) => (n || '').replace(/\s*\(\d+\)$/, '').replace(/\*$/, '').trim();
+export async function ensureArtist(name, discogsArtistId) {
+  name = cleanArtistName(name) || 'Onbekende artiest';
+  let a = state.artists.find((x) => norm(x.name) === norm(name));
+  if (!a) {
+    a = { id: uuid(), name, discogsArtistId: discogsArtistId || undefined };
+    state.artists.push(a);
+    await db.put('artists', a);
+  } else if (discogsArtistId && !a.discogsArtistId) {
+    a.discogsArtistId = discogsArtistId;
+    await db.put('artists', a);
+  }
+  return a;
+}
+export async function saveArtist(a) {
+  const i = state.artists.findIndex((x) => x.id === a.id);
+  if (i >= 0) state.artists[i] = a; else state.artists.push(a);
+  await db.put('artists', a);
+  emit('artists');
+}
+async function cleanupArtists() {
+  const used = new Set(state.albums.map((a) => a.artistId));
+  const orphans = state.artists.filter((a) => !used.has(a.id));
+  for (const o of orphans) {
+    await db.del('artists', o.id);
+    if (o.photoBlobId) await delBlob(o.photoBlobId);
+  }
+  state.artists = state.artists.filter((a) => used.has(a.id));
+}
+
+// ---------- Albums ----------
+export function newAlbum(fields = {}) {
+  const t = nowISO();
+  return {
+    id: uuid(), title: '', artist: '', artistId: '', tracks: [], rating: 0, notes: '',
+    addedAt: t, updatedAt: t, ...fields,
+  };
+}
+export async function saveAlbum(album, { silent } = {}) {
+  const artist = await ensureArtist(album.artist, album._discogsArtistId);
+  delete album._discogsArtistId;
+  album.artist = artist.name;
+  album.artistId = artist.id;
+  album.updatedAt = nowISO();
+  const i = state.albums.findIndex((a) => a.id === album.id);
+  if (i >= 0) state.albums[i] = album; else state.albums.push(album);
+  await db.put('albums', album);
+  await cleanupArtists();
+  if (!silent) emit('albums');
+  return album;
+}
+export async function deleteAlbum(id) {
+  const a = albumById(id);
+  if (!a) return;
+  state.albums = state.albums.filter((x) => x.id !== id);
+  await db.del('albums', id);
+  if (a.coverBlobId) await delBlob(a.coverBlobId);
+  await cleanupArtists();
+  emit('albums');
+}
+
+// ---------- Wishlist ----------
+export async function saveWish(w) {
+  const i = state.wishlist.findIndex((x) => x.id === w.id);
+  if (i >= 0) state.wishlist[i] = w; else state.wishlist.push(w);
+  await db.put('wishlist', w);
+  emit('wishlist');
+  return w;
+}
+export async function deleteWish(id, { keepCover } = {}) {
+  const w = wishById(id);
+  if (!w) return;
+  state.wishlist = state.wishlist.filter((x) => x.id !== id);
+  await db.del('wishlist', id);
+  if (w.coverBlobId && !keepCover) await delBlob(w.coverBlobId);
+  emit('wishlist');
+}
+export const wishSorted = () => [...state.wishlist].sort((a, b) =>
+  (a.priority === 'hoog' ? 0 : 1) - (b.priority === 'hoog' ? 0 : 1) || (b.addedAt || '').localeCompare(a.addedAt || ''));
+
+// Gekocht: wish -> album met aankoopdatum vandaag
+export async function wishToAlbum(w, extra = {}) {
+  const album = newAlbum({
+    title: w.title, artist: w.artist, year: w.year, genre: w.genre,
+    coverBlobId: w.coverBlobId, coverUrl: w.coverUrl, coverSource: w.coverSource,
+    discogsMasterId: w.discogsMasterId, appleId: w.appleId,
+    purchaseDate: todayISO(), ...extra,
+  });
+  await deleteWish(w.id, { keepCover: true });
+  return saveAlbum(album);
+}
+
+// ---------- Instellingen / recent ----------
+export async function setSettings(patch) {
+  Object.assign(state.settings, patch);
+  await db.kvSet('settings', state.settings);
+  emit('settings');
+}
+export async function addRecent(q) {
+  q = q.trim();
+  if (!q) return;
+  state.recent = [q, ...state.recent.filter((r) => norm(r) !== norm(q))].slice(0, 6);
+  await db.kvSet('recent', state.recent);
+  emit('recent');
+}
+
+export async function replaceAll({ albums, artists, wishlist, settings, recent, blobs }) {
+  await db.clear(['albums', 'artists', 'wishlist', 'blobs']);
+  resetBlobCache();
+  await db.putMany('blobs', blobs);
+  await db.putMany('albums', albums);
+  await db.putMany('artists', artists);
+  await db.putMany('wishlist', wishlist);
+  Object.assign(state, { albums, artists, wishlist });
+  if (settings) await setSettings(settings);
+  if (recent) { state.recent = recent; await db.kvSet('recent', recent); }
+  emit('all');
+}
+
+export const refresh = () => emit('all');
