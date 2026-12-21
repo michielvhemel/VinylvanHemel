@@ -2,7 +2,7 @@
 import { h, icon, loader, toast, pickFile, plural } from './util.js';
 import { albumById, saveAlbum } from './store.js';
 import { openFull, openSheet, actionSheet } from './sheet.js';
-import { discogsBarcode, appleUPC, hasToken, assignSides } from './api.js';
+import { discogsBarcode, appleUPC, mbBarcode, hasToken, assignSides } from './api.js';
 import { searchOnline, resultRow, offline } from './add.js';
 import { openAdd } from './add.js';
 import { recognize, coverQuery, parseTracklist } from './ocr.js';
@@ -111,6 +111,7 @@ export function openCamera(mode = 'barcode') {
         let res = [];
         if (hasToken()) { try { res = await discogsBarcode(code); } catch (e) { console.warn(e); } }
         if (!res.length) res = await appleUPC(code).catch(() => []);
+        if (!res.length) res = await mbBarcode(code).catch(() => []);
         sheet.show(res.slice(0, 3), code);
       } catch { sheet.offline(); }
     };

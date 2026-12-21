@@ -8,7 +8,7 @@ import { openTrackScan } from './camera.js';
 import { downscale, appleCover, storeImage, assignSides } from './api.js';
 import { buy } from './panorama.js';
 
-const SRC = { discogs: 'via Discogs', apple: 'via Apple Music', scan: 'via scan', handmatig: 'handmatig' };
+const SRC = { discogs: 'via Discogs', apple: 'via Apple Music', musicbrainz: 'via MusicBrainz', scan: 'via scan', handmatig: 'handmatig' };
 let lastTab = 0;
 
 export function openAlbum(id) {

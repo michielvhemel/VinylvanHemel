@@ -5,7 +5,7 @@ import { openSheet } from './sheet.js';
 import { makeBackup, shareFile, markBackedUp, readBackup, restore, exportExcel, preRestoreInfo } from './backup.js';
 import { testToken, fetchArtistPhotos } from './api.js';
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.0.1';
 
 export function openSettings() {
   openSheet((s) => {
@@ -36,7 +36,7 @@ export function openSettings() {
         h('span', { class: 'seclabel' }, 'Bronnen'),
         h('div', { class: 'card' },
           h('button', { class: 'srow', onclick: () => openToken(draw) }, 'Discogs', h('span', { class: 'val' }, st.discogsToken ? h('span', { class: 'ok' }, 'Verbonden') : 'Koppelen', icon('chev'))),
-          h('div', { class: 'srow' }, 'Covers', h('span', { class: 'val' }, 'Apple, dan Discogs'))),
+          h('div', { class: 'srow' }, 'Covers', h('span', { class: 'val' }, 'Apple, Discogs, MusicBrainz'))),
         h('span', { class: 'seclabel' }, 'Opslag'),
         h('div', { class: 'card' },
           h('div', { class: 'srow' }, 'Op deze iPhone', h('span', { class: 'val' }, `${plural(state.albums.length, 'plaat', 'platen')} · ${state.wishlist.length} wishlist`)),
@@ -144,7 +144,7 @@ function openToken(redraw) {
       fetchArtistPhotos();
     };
     s.body.append(h('div', { class: 'bar' }, h('h2', null, 'Discogs koppelen'), h('button', { class: 'rbtn glass', 'aria-label': 'Sluiten', onclick: () => s.close() }, icon('close'))),
-      h('p', { class: 'hint', style: 'margin:0;font-size:15px;color:#3a3a3c' }, 'Met een gratis Discogs-token zoekt de app in de grootste vinyldatabase: nummers per kant, persingen, barcodes en artiestfoto’s. Zonder token zoekt de app via Apple Music.'),
+      h('p', { class: 'hint', style: 'margin:0;font-size:15px;color:#3a3a3c' }, 'Met een gratis Discogs-token zoekt de app in de grootste vinyldatabase: nummers per kant, persingen, barcodes en artiestfoto’s. Zonder token zoekt de app via Apple Music en MusicBrainz.'),
       h('ol', { class: 'hint', style: 'margin:0;padding-left:20px;font-size:15px;color:#3a3a3c;line-height:1.6' },
         h('li', null, 'Log in op discogs.com (of maak gratis een account).'),
         h('li', null, 'Open ', h('a', { class: 'link', href: 'https://www.discogs.com/settings/developers', target: '_blank', rel: 'noopener' }, 'Instellingen › Developers'), '.'),

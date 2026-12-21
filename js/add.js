@@ -3,7 +3,7 @@ import { h, icon, recHalf, debounce, loader, emptyState, toast, nowISO, uuid } f
 import { state, newAlbum, saveAlbum, saveWish, addRecent, inCollection, onWishlist } from './store.js';
 import { openSheet } from './sheet.js';
 import { coverEl } from './common.js';
-import { discogsSearch, appleSearch, hasToken, resolveResult, storeImage, DiscogsError } from './api.js';
+import { discogsSearch, appleSearch, mbSearch, hasToken, resolveResult, storeImage, DiscogsError } from './api.js';
 import { openCamera } from './camera.js';
 import { openAlbum } from './album.js';
 import { openSettings } from './settings.js';
@@ -15,7 +15,11 @@ export async function searchOnline(q) {
       else if (!(e instanceof DiscogsError)) throw e;
     }
   }
-  return { source: 'Apple Music', results: await appleSearch(q) };
+  try {
+    const res = await appleSearch(q);
+    if (res.length) return { source: 'Apple Music', results: res };
+  } catch (e) { console.warn('apple', e); }
+  return { source: 'MusicBrainz', results: await mbSearch(q) };
 }
 
 export async function addToCollection(r) {
@@ -89,7 +93,7 @@ export function openAdd(initial = '') {
           h('div', { class: 'card' }, ...results.map((r) => resultRow(r, { onAdded: () => addRecent(q) }))));
       } catch (e) {
         console.error(e);
-        if (my === seq) out.replaceChildren(offline(() => go(input.value)));
+        if (my === seq) out.replaceChildren(navigator.onLine ? failed(() => go(input.value), e) : offline(() => go(input.value)));
       }
     };
     const deb = debounce(go, 450);
@@ -106,4 +110,8 @@ export function openAdd(initial = '') {
 
 export function offline(retry) {
   return emptyState({ title: 'Geen verbinding', text: 'Je collectie werkt gewoon. Zoeken en covers ophalen lukt weer zodra je online bent.', button: 'Opnieuw proberen', onclick: retry });
+}
+
+export function failed(retry, e) {
+  return emptyState({ title: 'Zoeken lukte even niet', text: `De zoekdienst gaf geen antwoord${e && e.message ? ` (${e.message})` : ''}. Probeer het zo nog eens, of scan de barcode.`, button: 'Opnieuw proberen', onclick: retry });
 }

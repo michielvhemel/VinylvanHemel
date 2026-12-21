@@ -27,16 +27,30 @@ const fromApple = (r) => ({
   genre: r.primaryGenreName, cover: art(r.artworkUrl100), thumb: art(r.artworkUrl100, 200),
 });
 
+// Apple: eerst gewone fetch (CORS), anders JSONP. Lukt allebei niet, dan slaan we Apple deze sessie over.
+let appleDown = false;
+export const appleAvailable = () => !appleDown;
+async function appleGet(url) {
+  if (appleDown) throw new Error('apple-niet-bereikbaar');
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 7000);
+    const res = await fetch(url, { signal: ctl.signal, credentials: 'omit' });
+    clearTimeout(t);
+    if (res.ok) return await res.json();
+  } catch {}
+  try { return await jsonp(url, 7000); } catch (e) { appleDown = true; throw e; }
+}
 export async function appleSearch(term, limit = 20) {
-  const d = await jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=album&media=music&limit=${limit}&country=NL`);
+  const d = await appleGet(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=album&media=music&limit=${limit}&country=NL`);
   return (d.results || []).filter((r) => r.collectionId).map(fromApple);
 }
 export async function appleUPC(upc) {
-  const d = await jsonp(`https://itunes.apple.com/lookup?upc=${encodeURIComponent(upc)}&entity=album&country=NL`);
+  const d = await appleGet(`https://itunes.apple.com/lookup?upc=${encodeURIComponent(upc)}&entity=album&country=NL`);
   return (d.results || []).filter((r) => r.wrapperType === 'collection').map(fromApple);
 }
 export async function appleTracks(appleId) {
-  const d = await jsonp(`https://itunes.apple.com/lookup?id=${appleId}&entity=song&country=NL`);
+  const d = await appleGet(`https://itunes.apple.com/lookup?id=${appleId}&entity=song&country=NL`);
   const songs = (d.results || []).filter((r) => r.wrapperType === 'track')
     .sort((a, b) => (a.discNumber - b.discNumber) || (a.trackNumber - b.trackNumber));
   const discs = [...new Set(songs.map((s) => s.discNumber))];
@@ -56,6 +70,7 @@ const msToDur = (ms) => { if (!ms) return ''; const s = Math.round(ms / 1000); r
 
 // Beste Apple-cover voor artiest + titel
 export async function appleCover(artist, title) {
+  if (appleDown) return null;
   try {
     const res = await appleSearch(`${artist} ${title}`, 10);
     const nt = norm(title).replace(/\(.*?\)|\[.*?\]/g, '').trim();
@@ -198,6 +213,10 @@ export async function resolveResult(r, { full = true } = {}) {
     } else if (r.source === 'discogs') {
       out.discogsMasterId = r.masterId;
     }
+    if (r.source === 'mb') {
+      const extra = await mbResolve(r, full);
+      for (const [k, v] of Object.entries(extra)) if (v !== undefined && v !== '') out[k] = v;
+    }
     if (r.source === 'apple') {
       out.appleId = r.appleId;
       if (full) {
@@ -211,8 +230,8 @@ export async function resolveResult(r, { full = true } = {}) {
   coverCandidates = [apple, r.cover, ...coverCandidates].filter(Boolean);
   for (const u of coverCandidates) {
     const s = await storeImage(u);
-    if (s.blobId) { out.coverBlobId = s.blobId; out.coverSource = u === apple ? 'apple' : 'discogs'; break; }
-    if (!out.coverUrl) { out.coverUrl = s.url; out.coverSource = u === apple ? 'apple' : 'discogs'; }
+    if (s.blobId) { out.coverBlobId = s.blobId; out.coverSource = u === apple ? 'apple' : r.source === 'mb' ? 'musicbrainz' : 'discogs'; break; }
+    if (!out.coverUrl) { out.coverUrl = s.url; out.coverSource = u === apple ? 'apple' : r.source === 'mb' ? 'musicbrainz' : 'discogs'; }
   }
   if (out.coverBlobId) delete out.coverUrl;
   return out;
@@ -240,7 +259,8 @@ export async function fetchTracksFor(album) {
       if (m.artists?.[0]) album._discogsArtistId = m.artists[0].id;
       return mapTracklist(m.tracklist);
     }
-    if (album.appleId) return await appleTracks(album.appleId);
+    if (album.appleId && appleAvailable()) return await appleTracks(album.appleId);
+    if (album.mbReleaseGroupId) return (await mbResolve({ rgId: album.mbReleaseGroupId }, true)).tracks || [];
   } catch (e) { console.warn(e); }
   return [];
 }
@@ -273,4 +293,88 @@ export async function fetchArtistPhotos({ force } = {}) {
     }
   } finally { photoBusy = false; }
   return n;
+}
+
+// ---------- MusicBrainz + Cover Art Archive (gratis, geen account, werkt overal) ----------
+const MB = 'https://musicbrainz.org/ws/2';
+let mbLast = 0;
+async function mb(path, params = {}) {
+  const wait = mbLast + 1100 - Date.now();
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  mbLast = Date.now();
+  const qs = new URLSearchParams({ ...params, fmt: 'json' });
+  const res = await fetch(`${MB}${path}?${qs}`, { headers: { Accept: 'application/json' }, credentials: 'omit' });
+  if (res.status === 503) { await new Promise((r) => setTimeout(r, 1500)); return mb(path, params); }
+  if (!res.ok) throw new Error('musicbrainz-' + res.status);
+  return res.json();
+}
+const caa = (kind, id, size) => `https://coverartarchive.org/${kind}/${id}/front-${size}`;
+const credit = (ac) => cleanArtistName((ac || []).map((a) => a.name + (a.joinphrase || '')).join('').trim());
+const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+const topTag = (x) => cap(([...(x.genres || []), ...(x.tags || [])].sort((a, b) => (b.count || 0) - (a.count || 0))[0] || {}).name);
+
+export async function mbSearch(q) {
+  const d = await mb('/release-group/', { query: q, limit: 20 });
+  return (d['release-groups'] || []).filter((g) => !g['primary-type'] || ['Album', 'EP'].includes(g['primary-type']))
+    .map((g) => ({
+      source: 'mb', key: 'g' + g.id, rgId: g.id,
+      title: g.title, artist: credit(g['artist-credit']),
+      year: g['first-release-date'] ? +g['first-release-date'].slice(0, 4) : undefined,
+      genre: topTag(g), cover: caa('release-group', g.id, 500), thumb: caa('release-group', g.id, 250),
+    }));
+}
+export async function mbBarcode(code) {
+  const d = await mb('/release/', { query: `barcode:${code}`, limit: 10 });
+  return (d.releases || []).map((r) => ({
+    source: 'mb', key: 'r' + r.id, mbReleaseId: r.id, rgId: r['release-group']?.id,
+    title: r.title, artist: credit(r['artist-credit']), year: r.date ? +r.date.slice(0, 4) : undefined,
+    cover: caa('release', r.id, 500), thumb: caa('release', r.id, 250),
+    format: (r.media || []).map((m) => m.format).filter(Boolean).join(', '),
+  }));
+}
+function mbTracks(media = []) {
+  const tracks = [];
+  media.forEach((m, mi) => {
+    const list = m.tracks || [];
+    const half = Math.ceil(list.length / 2);
+    list.forEach((t, i) => {
+      const num = String(t.number || '');
+      let side, position;
+      const mm = /^([A-Z])\s*(\d+)/i.exec(num);
+      if (mm) { side = mm[1].toUpperCase(); position = side + mm[2]; } else {
+        side = String.fromCharCode(65 + mi * 2 + (i < half ? 0 : 1));
+        position = side + (i < half ? i + 1 : i - half + 1);
+      }
+      tracks.push({ side, position, title: t.title, duration: msToDur(t.length) });
+    });
+  });
+  return tracks;
+}
+async function mbReleaseFull(id) {
+  return mb(`/release/${id}`, { inc: 'recordings+labels+release-groups+artist-credits+genres' });
+}
+async function mbBestRelease(rgId) {
+  const d = await mb('/release', { 'release-group': rgId, inc: 'media', limit: 50 });
+  const rels = d.releases || [];
+  const vinyl = rels.find((r) => (r.media || []).some((m) => /vinyl/i.test(m.format || '')) && r.status === 'Official');
+  return (vinyl || rels.find((r) => r.status === 'Official') || rels[0])?.id;
+}
+/** Velden uit MusicBrainz voor een resultaat */
+export async function mbResolve(r, full) {
+  const out = {};
+  let relId = r.mbReleaseId;
+  if (full && !relId && r.rgId) relId = await mbBestRelease(r.rgId);
+  if (full && relId) {
+    const rel = await mbReleaseFull(relId);
+    out.tracks = mbTracks(rel.media);
+    out.trackSource = out.tracks.length ? 'musicbrainz' : undefined;
+    if (r.mbReleaseId) {
+      const li = rel['label-info']?.[0];
+      out.pressing = { label: li?.label?.name, catno: li?.['catalog-number'], country: rel.country, year: rel.date ? +rel.date.slice(0, 4) : undefined };
+      if (rel['release-group']) { out.year = rel['release-group']['first-release-date'] ? +rel['release-group']['first-release-date'].slice(0, 4) : out.year; out.genre = topTag(rel['release-group']) || out.genre; }
+    }
+    if (!out.genre) out.genre = topTag(rel);
+  }
+  out.mbReleaseGroupId = r.rgId;
+  return out;
 }
