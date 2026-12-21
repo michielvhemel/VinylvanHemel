@@ -2,7 +2,7 @@
 import { h, icon, plural, pickFile, toast } from './util.js';
 import { artistById, albumsOfArtist, wishesOfArtist, latestAlbumOf, saveArtist, putBlob, delBlob } from './store.js';
 import { openSheet, actionSheet } from './sheet.js';
-import { coverEl, imgInto } from './common.js';
+import { coverEl, thumbEl, imgInto } from './common.js';
 import { openAlbum, openWish } from './album.js';
 import { downscale, fetchArtistPhotos, hasToken } from './api.js';
 
@@ -26,7 +26,7 @@ export function openArtist(id) {
           h('button', { class: 'rbtn glass', 'aria-label': 'Sluiten', onclick: () => s.close() }, icon('down')),
           h('button', { class: 'rbtn glass', 'aria-label': 'Wijzig artiestfoto', onclick: () => changePhoto(art, draw) }, icon('camera'))));
       const list = (items, sub, open) => h('div', { class: 'card' }, ...items.map((x) =>
-        h('button', { class: 'row', onclick: () => { s.close(); open(x.id); } }, coverEl(x), h('span', { class: 'txt' }, h('b', { class: 'one' }, x.title), h('span', { class: 'one' }, sub(x))))));
+        h('button', { class: 'row', onclick: () => { s.close(); open(x.id); } }, thumbEl(x), h('span', { class: 'txt' }, h('b', { class: 'one' }, x.title), h('span', { class: 'one' }, sub(x))))));
       s.body.replaceChildren(photo,
         h('div', { style: 'display:flex;flex-direction:column;gap:2px' }, h('h2', { class: 'one', style: 'font-size:32px' }, art.name),
           h('span', { class: 'muted', style: 'font-size:13px' }, `${plural(albums.length, 'plaat', 'platen')} in je collectie · ${wishes.length} op wishlist`)),

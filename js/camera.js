@@ -5,7 +5,7 @@ import { openFull, openSheet, actionSheet } from './sheet.js';
 import { discogsBarcode, appleUPC, mbBarcode, hasToken, assignSides } from './api.js';
 import { searchOnline, resultRow, offline } from './add.js';
 import { openAdd } from './add.js';
-import { recognize, coverQuery, parseTracklist } from './ocr.js';
+import { recognize, parseTracklist, prepare, goodLines, matchScore } from './ocr.js';
 
 // ---------- Barcode-detector (native of ZXing-WASM, lokaal) ----------
 let detectorP = null;
@@ -120,22 +120,46 @@ export function openCamera(mode = 'barcode') {
       if (busy) return;
       busy = true;
       let canvas;
-      if (stream && video.videoWidth) canvas = grab(video);
-      else { const file = await pickFile('image/*', 'environment'); if (!file) { busy = false; return; } canvas = await fileToCanvas(file); }
+      let crop;
+      if (stream && video.videoWidth) { canvas = grab(video); crop = cropToFrame(canvas, video, frame); }
+      else { const file = await pickFile('image/*', 'environment'); if (!file) { busy = false; return; } canvas = await fileToCanvas(file); crop = canvas; }
       showStill(still, video, canvas);
-      coverFound(canvas);
+      coverFound(crop);
     });
 
     const coverFound = async (canvas) => {
       const label = h('span', null, 'Hoes lezen…');
-      const sheet = suggestions({ title: 'Bedoel je een van deze?', onClose: resume, onManual: (q) => { f.close(); openAdd(q); }, label });
+      const sheet = suggestions({
+        title: 'Bedoel je een van deze?', onClose: resume, label,
+        onManual: (q) => { f.close(); openAdd(q); },
+        onBarcode: () => setMode('barcode'),
+      });
       try {
-        const { lines } = await recognize(canvas, ocrProgress(label));
-        const q = coverQuery(lines);
-        if (!q) { sheet.show([], ''); return; }
-        label.textContent = `Zoeken naar “${q}”…`;
-        const { results } = await searchOnline(q);
-        sheet.show(results.slice(0, 3), q);
+        // 1) gewone tekst, 2) lichte tekst op donkere hoes
+        let lines = goodLines((await recognize(prepare(canvas), ocrProgress(label))).lines);
+        if (lines.length < 1 || lines[0].t.length < 4) {
+          label.textContent = 'Nog een keer lezen…';
+          const inv = goodLines((await recognize(prepare(canvas, { invert: true }), ocrProgress(label))).lines);
+          if (inv.length > lines.length) lines = inv;
+        }
+        if (!lines.length) { sheet.noText(); return; }
+        const read = lines.slice(0, 4).map((l) => l.t).join(' ');
+        // Probeer een paar zoektermen en houd alleen resultaten die echt bij de gelezen woorden passen
+        const queries = [...new Set([lines.slice(0, 2).map((l) => l.t).join(' '), lines[0].t, lines[1]?.t].filter(Boolean))]
+          .map((q) => q.split(' ').slice(0, 7).join(' '));
+        const seen = new Map();
+        for (const q of queries) {
+          label.textContent = `Zoeken naar “${q}”…`;
+          let res = [];
+          try { res = (await searchOnline(q)).results; } catch (e) { console.warn(e); }
+          for (const r of res.slice(0, 12)) {
+            const sc = matchScore(read, r);
+            if (sc >= 0.5 && (!seen.has(r.key) || seen.get(r.key).sc < sc)) seen.set(r.key, { r, sc });
+          }
+          if ([...seen.values()].some((x) => x.sc >= 0.99)) break;
+        }
+        const best = [...seen.values()].sort((a, b) => b.sc - a.sc).map((x) => x.r);
+        sheet.show(best.slice(0, 3), read);
       } catch (e) { console.error(e); sheet.error(e); }
     };
 
@@ -160,29 +184,73 @@ function showStill(still, video, canvas) {
 }
 
 /** Sheet "Bedoel je een van deze?" met max 3 suggesties */
-function suggestions({ title, onClose, onManual, label }) {
+function suggestions({ title, onClose, onManual, onBarcode, label }) {
   let query = '';
-  let added = false;
+  let switching = false;
   const box = h('div', { style: 'display:flex;flex-direction:column;gap:12px' }, loader());
   if (label) box.firstChild.replaceChildren(box.firstChild.firstChild, label);
   const s = openSheet((sh) => {
     sh.body.append(h('div', { class: 'bar' }, h('h2', { class: 'one' }, title), h('button', { class: 'rbtn glass', 'aria-label': 'Sluiten', onclick: () => sh.close() }, icon('close'))), box);
-  }, { cls: 'white', onClose: () => { if (!added) onClose(); else onClose(); } });
-  s.el.style.top = '45%';
+  }, { cls: 'white', onClose: () => { if (!switching) onClose(); } });
+  s.el.style.top = '40%';
   const manual = () => h('button', { class: 'link', style: 'min-height:44px', onclick: () => { s.close(); onManual(query); } }, 'Niet gevonden? Zoek handmatig');
-  return {
-    show(results, q) {
-      query = q || '';
-      if (!results.length) {
-        box.replaceChildren(h('p', { class: 'hint', style: 'margin:0' }, q ? `Niets gevonden voor “${q}”.` : 'Ik kon geen tekst lezen. Probeer het met meer licht, of scan de barcode.'), manual());
-        return;
-      }
-      box.replaceChildren(h('span', { class: 'muted', style: 'font-size:13px' }, plural(results.length, 'suggestie', 'suggesties')),
-        h('div', { class: 'card', style: 'background:#F7F7F9' }, ...results.map((r) => resultRow(r, { onAdded: () => { added = true; } }))), manual());
+  const barcodeBtn = () => (onBarcode ? h('button', { class: 'btn dark', onclick: () => { switching = true; s.close(); onBarcode(); } }, icon('barcode'), 'Scan de barcode') : null);
+  const readField = (q) => {
+    const inp = h('input', { value: q, 'aria-label': 'Gelezen tekst, pas aan en zoek opnieuw', autocomplete: 'off', autocorrect: 'off' });
+    const go = async () => {
+      const v = inp.value.trim(); if (!v) return;
+      box.replaceChildren(loader(`Zoeken naar “${v}”…`));
+      try { const { results } = await searchOnline(v); render(results.slice(0, 5), v, true); } catch (e) { api.error(e); }
+    };
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { inp.blur(); go(); } });
+    return h('div', { style: 'display:flex;flex-direction:column;gap:6px' },
+      h('span', { class: 'muted', style: 'font-size:13px' }, 'Gelezen op de hoes (tik om aan te passen)'),
+      h('div', { style: 'display:flex;gap:8px' }, h('label', { class: 'searchfield', style: 'flex:1' }, inp), h('button', { class: 'btn soft sm', style: 'height:44px', onclick: go }, 'Zoek')));
+  };
+  const render = (results, q, edited) => {
+    query = q || '';
+    if (!results.length) {
+      box.replaceChildren(readField(query),
+        h('p', { class: 'hint', style: 'margin:0' }, edited ? 'Niets gevonden. Pas de tekst aan, of scan de barcode.' : 'Geen plaat gevonden die echt bij deze tekst past. Pas de tekst aan, of scan de barcode op de achterkant.'),
+        barcodeBtn(), manual());
+      return;
+    }
+    box.replaceChildren(readField(query),
+      h('div', { class: 'card', style: 'background:#F7F7F9' }, ...results.map((r) => resultRow(r))), manual());
+  };
+  const api = {
+    show: (results, q) => (onBarcode ? render(results, q, false) : renderPlain(results, q)),
+    noText() {
+      box.replaceChildren(
+        h('p', { class: 'hint', style: 'margin:0;font-size:15px;color:#3a3a3c' }, 'Op deze hoes staat geen tekst die ik kan lezen. Een hoes zonder tekst herkennen lukt niet: daar bestaat geen gratis dienst voor. De barcode op de achterkant werkt bijna altijd.'),
+        barcodeBtn(), manual());
     },
     offline() { box.replaceChildren(offline(() => { s.close(); })); },
-    error(e) { box.replaceChildren(h('p', { class: 'hint', style: 'margin:0' }, `Dat lukte niet${e && e.message ? ` (${e.message})` : ''}. Probeer het opnieuw, of kijk onder ••• › Test verbinding.`), manual()); },
+    error(e) { box.replaceChildren(h('p', { class: 'hint', style: 'margin:0' }, `Dat lukte niet${e && e.message ? ` (${e.message})` : ''}. Probeer het opnieuw, of kijk onder ••• › Test verbinding.`), barcodeBtn(), manual()); },
   };
+  // Barcode-resultaten: zonder tekstveld
+  const renderPlain = (results, q) => {
+    query = '';
+    if (!results.length) { box.replaceChildren(h('p', { class: 'hint', style: 'margin:0' }, `Barcode ${q || ''} niet gevonden.`), manual()); return; }
+    box.replaceChildren(h('div', { class: 'card', style: 'background:#F7F7F9' }, ...results.map((r) => resultRow(r))), manual());
+  };
+  return api;
+}
+
+/** Alleen het stuk binnen het kader (iets ruimer), in videopixels. */
+function cropToFrame(canvas, video, frame) {
+  const vr = video.getBoundingClientRect(), fr = frame.getBoundingClientRect();
+  const s = Math.max(vr.width / canvas.width, vr.height / canvas.height);
+  const ox = (vr.width - canvas.width * s) / 2, oy = (vr.height - canvas.height * s) / 2;
+  const m = 0.08 * fr.width;
+  let x = (fr.left - vr.left - m - ox) / s, y = (fr.top - vr.top - m - oy) / s;
+  let w = (fr.width + 2 * m) / s, hh = (fr.height + 2 * m) / s;
+  x = Math.max(0, x); y = Math.max(0, y); w = Math.min(canvas.width - x, w); hh = Math.min(canvas.height - y, hh);
+  if (w < 50 || hh < 50) return canvas;
+  const c = document.createElement('canvas');
+  c.width = Math.round(w); c.height = Math.round(hh);
+  c.getContext('2d').drawImage(canvas, x, y, w, hh, 0, 0, c.width, c.height);
+  return c;
 }
 
 // ---------- Nummers scannen ----------

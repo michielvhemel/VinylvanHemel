@@ -21,25 +21,43 @@ export async function load() {
 
 // ---------- Blobs (covers en foto's) ----------
 const urlCache = new Map();
+// Kleine versie (360 px) voor roosters en lijsten: scrollt veel soepeler dan de grote cover.
+async function makeThumb(blob) {
+  try {
+    const bmp = await createImageBitmap(blob);
+    const s = Math.min(1, 360 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+    x.drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close?.();
+    return await new Promise((res) => c.toBlob((b) => res(b), 'image/jpeg', 0.85));
+  } catch { return null; }
+}
 export async function putBlob(blob, id = uuid()) {
-  await db.put('blobs', { id, blob, type: blob.type });
+  const thumb = await makeThumb(blob);
+  await db.put('blobs', { id, blob, type: blob.type, thumb: thumb || undefined });
   return id;
 }
-export async function blobURL(id) {
+export async function blobURL(id, small = false) {
   if (!id) return null;
-  if (urlCache.has(id)) return urlCache.get(id);
+  const key = small ? id + ':t' : id;
+  if (urlCache.has(key)) return urlCache.get(key);
   const rec = await db.get('blobs', id);
   if (!rec) return null;
-  const u = URL.createObjectURL(rec.blob);
-  urlCache.set(id, u);
+  let b = rec.blob;
+  if (small) {
+    if (!rec.thumb) { rec.thumb = await makeThumb(rec.blob); if (rec.thumb) await db.put('blobs', rec); }
+    b = rec.thumb || rec.blob;
+  }
+  const u = URL.createObjectURL(b);
+  urlCache.set(key, u);
   return u;
 }
-export const cachedURL = (id) => urlCache.get(id);
+export const cachedURL = (id, small = false) => urlCache.get(small ? id + ':t' : id);
 export async function delBlob(id) {
   if (!id) return;
-  const u = urlCache.get(id);
-  if (u) URL.revokeObjectURL(u);
-  urlCache.delete(id);
+  for (const k of [id, id + ':t']) { const u = urlCache.get(k); if (u) URL.revokeObjectURL(u); urlCache.delete(k); }
   await db.del('blobs', id);
 }
 export function resetBlobCache() { for (const u of urlCache.values()) URL.revokeObjectURL(u); urlCache.clear(); }

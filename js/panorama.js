@@ -1,7 +1,7 @@
 // Hoofdscherm: panorama Albums › Artiesten › Wishlist › Toevoegen
 import { h, icon, mark, recHalf, clamp, reduceMotion, emptyState, plural, toast } from './util.js';
 import { state, onChange, albumsSorted, artistsWithCounts, latestAlbumOf, wishSorted, wishToAlbum, saveAlbum, albumById } from './store.js';
-import { coverEl, imgInto } from './common.js';
+import { coverEl, thumbEl, imgInto } from './common.js';
 import { openAlbum, openWish } from './album.js';
 import { openArtist } from './artist.js';
 import { openAdd } from './add.js';
@@ -36,12 +36,13 @@ export function mountPanorama(root) {
   root.append(pano, tabs, coll, search, fab);
   els = { root, pano, title, panels, tabs, crow, coll };
 
-  pano.addEventListener('scroll', onPano, { passive: true });
+  if (SDA) root.classList.add('sda');
+  pano.addEventListener('scroll', onPanoEvent, { passive: true });
   panels.forEach((p, i) => {
     p.addEventListener('scroll', () => { if (i === cur) updateCollapsed(); pullIndicator(p); }, { passive: true });
     if (i < 2) p.addEventListener('touchend', () => { if (p.scrollTop < -72) pullRefresh(); });
   });
-  addEventListener('resize', () => onPano());
+  addEventListener('resize', () => requestAnimationFrame(measure));
 
   renderAll();
   onChange((what) => {
@@ -50,36 +51,50 @@ export function mountPanorama(root) {
     if (what === 'recent' || what === 'all') renderAdd();
     if (what === 'albums' || what === 'wishlist' || what === 'all') renderWish();
   });
-  requestAnimationFrame(onPano);
+  requestAnimationFrame(measure);
+  document.fonts?.ready?.then(() => requestAnimationFrame(measure));
 }
 
-const pw = () => els.panels[0].offsetWidth || 352;
+let PW = 352, OFFS = [0, 92, 204, 306];
+// Scroll-gestuurde animatie (Safari 26+): titel en kopjes bewegen op de GPU, zonder JavaScript per frame.
+const SDA = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('animation-timeline: --a') && CSS.supports('timeline-scope: --a');
+const pw = () => PW;
+function measure() {
+  PW = els.panels[0].offsetWidth || 352;
+  const btns = [...els.tabs.children];
+  const base = btns[0].offsetLeft;
+  OFFS = btns.map((b) => b.offsetLeft - base);
+  if (SDA) OFFS.forEach((o, k) => els.root.style.setProperty(`--o${k}`, `${-o}px`));
+  onPano(true);
+}
 export function go(i) {
   els.pano.scrollTo({ left: i * pw(), behavior: reduceMotion() ? 'auto' : 'smooth' });
 }
-
-function tabOffsets(row) {
-  const btns = [...row.children];
-  const base = btns[0].offsetLeft;
-  return btns.map((b) => b.offsetLeft - base);
+let ticking = false;
+function onPanoEvent() {
+  if (ticking) return;
+  ticking = true;
+  requestAnimationFrame(() => { ticking = false; onPano(); });
 }
-function onPano() {
+function onPano(force) {
   const x = els.pano.scrollLeft;
-  const f = clamp(x / pw(), 0, 3);
-  const i = Math.floor(f), t = f - i;
-  const offs = tabOffsets(els.tabs);
-  const off = offs[i] + ((offs[Math.min(i + 1, 3)] - offs[i]) * t);
-  els.tabs.style.transform = `translateX(${-off}px)`;
-  els.crow.style.transform = `translateX(${-off}px)`;
-  els.title.style.transform = `translateX(${x * 0.45}px)`;
+  const f = clamp(x / PW, 0, 3);
+  if (!SDA) {
+    const i = Math.floor(f), t = f - i;
+    const off = OFFS[i] + ((OFFS[Math.min(i + 1, 3)] - OFFS[i]) * t);
+    const tr = `translate3d(${-off}px,0,0)`;
+    els.tabs.style.transform = tr;
+    els.crow.style.transform = tr;
+    els.title.style.transform = `translate3d(${x * 0.45}px,0,0)`;
+  }
   const idx = Math.round(f);
-  if (idx !== cur || !els.tabs.querySelector('[aria-current]')) {
+  if (idx !== cur || force === true) {
     cur = idx;
     [els.tabs, els.crow].forEach((row) => [...row.children].forEach((b, k) => {
       if (k === idx) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     }));
+    updateCollapsed();
   }
-  updateCollapsed();
 }
 function updateCollapsed() {
   const c = els.panels[cur].scrollTop > 40;
@@ -94,7 +109,8 @@ function updateCollapsed() {
 function pullIndicator(p) {
   const ptr = p.firstChild;
   const pull = -p.scrollTop;
-  if (pull <= 0) { ptr.style.opacity = 0; return; }
+  if (pull <= 0) { if (ptr._on) { ptr._on = false; ptr.style.opacity = 0; p.style.background = ''; } return; }
+  ptr._on = true;
   const k = clamp(pull / 72, 0, 1);
   ptr.style.opacity = k;
   ptr.style.transform = `translateY(${-p.scrollTop * 0.4}px)`;
@@ -137,7 +153,7 @@ export function renderAlbums() {
   const grid = h('div', { class: 'grid3' });
   for (const a of list) {
     grid.append(h('button', { class: 'tile', onclick: () => openAlbum(a.id), 'aria-label': `${a.title} van ${a.artist}` },
-      coverEl(a), h('span', { class: 't one' }, a.title), h('span', { class: 'a one' }, a.artist)));
+      thumbEl(a), h('span', { class: 't one' }, a.title), h('span', { class: 'a one' }, a.artist)));
   }
   box.replaceChildren(h('span', { class: 'subline' }, plural(list.length, 'plaat', 'platen')), grid);
 }
@@ -182,7 +198,7 @@ function wishRow(w) {
   const rise = recHalf(26, 14, '#ffffff');
   const bg = h('div', { class: 'bg', 'aria-hidden': 'true' }, h('span', { class: 'riseclip' }, rise), 'Gekocht');
   const row = h('button', { class: 'row', onclick: (e) => { if (moved) { e.preventDefault(); return; } openWish(w.id); }, 'aria-label': `${w.title} van ${w.artist}. Veeg naar rechts als je hem gekocht hebt.` },
-    coverEl(w), h('span', { class: 'txt' }, h('b', { class: 'one' }, w.title), h('span', { class: 'one' }, w.artist, ' · ', w.priority || 'ooit')));
+    thumbEl(w), h('span', { class: 'txt' }, h('b', { class: 'one' }, w.title), h('span', { class: 'one' }, w.artist, ' · ', w.priority || 'ooit')));
   const wrap = h('div', { class: 'swipe' }, bg, row);
   let x0, y0, dx = 0, lock = null, moved = false;
   rise.style.transform = 'translateY(14px)';
@@ -191,7 +207,7 @@ function wishRow(w) {
     const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
     if (!lock && (Math.abs(mx) > 3 || Math.abs(my) > 3)) lock = Math.abs(mx) > Math.abs(my) && mx > 0 ? 'x' : 'y';
     if (lock !== 'x') return;
-    e.preventDefault(); e.stopPropagation();
+    if (e.cancelable) e.preventDefault();
     moved = true;
     dx = Math.max(0, mx);
     row.style.transform = `translateX(${dx}px)`;

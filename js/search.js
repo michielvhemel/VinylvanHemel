@@ -2,7 +2,7 @@
 import { h, icon, norm, emptyState, collator } from './util.js';
 import { state, artistsWithCounts } from './store.js';
 import { openFull } from './sheet.js';
-import { coverEl, imgInto } from './common.js';
+import { coverEl, thumbEl, imgInto } from './common.js';
 import { openAlbum, openWish } from './album.js';
 import { openArtist } from './artist.js';
 import { openCamera } from './camera.js';
@@ -40,7 +40,7 @@ function render(res, q, f) {
   const out = [];
   const close = (fn) => () => { f.close(); fn(); };
   if (albums.length) out.push(h('span', { class: 'seclabel' }, 'Albums'), h('div', { class: 'card' }, ...albums.map((a) =>
-    h('button', { class: 'row', onclick: close(() => openAlbum(a.id)) }, coverEl(a), h('span', { class: 'txt' }, h('b', { class: 'one' }, a.title), h('span', { class: 'one' }, [a.artist, a.year].filter(Boolean).join(' · ')))))));
+    h('button', { class: 'row', onclick: close(() => openAlbum(a.id)) }, thumbEl(a), h('span', { class: 'txt' }, h('b', { class: 'one' }, a.title), h('span', { class: 'one' }, [a.artist, a.year].filter(Boolean).join(' · ')))))));
   if (artists.length) out.push(h('span', { class: 'seclabel' }, 'Artiesten'), h('div', { class: 'hscroll hide-sb' }, ...artists.map((a) => {
     const t = h('button', { class: 'atile', onclick: close(() => openArtist(a.id)) });
     imgInto(t, a.photoBlobId, a.photoUrl);
@@ -50,7 +50,7 @@ function render(res, q, f) {
   if (tracks.length) out.push(h('span', { class: 'seclabel' }, 'Nummers'), h('div', { class: 'card' }, ...tracks.slice(0, 40).map(({ t, a }) =>
     h('button', { class: 'row', style: 'min-height:56px', onclick: close(() => openAlbum(a.id)) }, h('span', { class: 'txt' }, h('b', { class: 'one' }, t.title), h('span', { class: 'one' }, `op ${a.title}${t.side ? ' · Kant ' + t.side : ''}`))))));
   if (wishes.length) out.push(h('span', { class: 'seclabel' }, 'Op je wishlist'), h('div', { class: 'card' }, ...wishes.map((w) =>
-    h('button', { class: 'row', onclick: close(() => openWish(w.id)) }, coverEl(w), h('span', { class: 'txt' }, h('b', { class: 'one' }, w.title), h('span', { class: 'one' }, `${w.artist} · nog niet in je collectie`))))));
+    h('button', { class: 'row', onclick: close(() => openWish(w.id)) }, thumbEl(w), h('span', { class: 'txt' }, h('b', { class: 'one' }, w.title), h('span', { class: 'one' }, `${w.artist} · nog niet in je collectie`))))));
   if (!out.length) {
     out.push(emptyState({ title: 'Niets gevonden', text: 'Niet in je collectie. Zoek hem online of scan de plaat.', button: 'Zoek online', onclick: close(() => openAdd(q)) }),
       h('button', { class: 'link', style: 'align-self:center;min-height:44px', onclick: close(() => openCamera('barcode')) }, 'Scan in plaats daarvan'));
