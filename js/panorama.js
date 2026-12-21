@@ -105,7 +105,6 @@ function pullIndicator(p) {
 let refreshing = false;
 async function pullRefresh() {
   if (refreshing) return;
-  if (!navigator.onLine) { toast('Geen verbinding. Je collectie werkt gewoon.'); return; }
   refreshing = true;
   toast('Covers en foto’s bijwerken…');
   let n = 0;
@@ -220,7 +219,7 @@ function wishRow(w) {
 export async function buy(w) {
   const album = await wishToAlbum(w);
   toast(`Gekocht: ${album.title} staat in je collectie`, { label: 'Bekijk', fn: () => openAlbum(album.id) });
-  if (!album.tracks?.length && navigator.onLine) {
+  if (!album.tracks?.length) {
     const tracks = await fetchTracksFor(album);
     const fresh = albumById(album.id);
     if (tracks.length && fresh && !fresh.tracks.length) { fresh.tracks = tracks; fresh.trackSource = album.discogsMasterId ? 'discogs' : 'apple'; await saveAlbum(fresh); }

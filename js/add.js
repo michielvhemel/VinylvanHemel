@@ -80,7 +80,6 @@ export function openAdd(initial = '') {
       q = q.trim();
       const my = ++seq;
       if (q.length < 2) { idle(); return; }
-      if (!navigator.onLine) { out.replaceChildren(offline(() => go(input.value))); return; }
       out.replaceChildren(loader(`Zoeken${hasToken() ? ' in Discogs' : ''}…`));
       try {
         const { source, results } = await searchOnline(q);
@@ -93,7 +92,7 @@ export function openAdd(initial = '') {
           h('div', { class: 'card' }, ...results.map((r) => resultRow(r, { onAdded: () => addRecent(q) }))));
       } catch (e) {
         console.error(e);
-        if (my === seq) out.replaceChildren(navigator.onLine ? failed(() => go(input.value), e) : offline(() => go(input.value)));
+        if (my === seq) out.replaceChildren(failed(() => go(input.value), e));
       }
     };
     const deb = debounce(go, 450);
@@ -113,5 +112,5 @@ export function offline(retry) {
 }
 
 export function failed(retry, e) {
-  return emptyState({ title: 'Zoeken lukte even niet', text: `De zoekdienst gaf geen antwoord${e && e.message ? ` (${e.message})` : ''}. Probeer het zo nog eens, of scan de barcode.`, button: 'Opnieuw proberen', onclick: retry });
+  return emptyState({ title: 'Zoeken lukte niet', text: `Geen antwoord van de zoekdiensten${e && e.message ? ` (${e.message})` : ''}. Kijk onder ••• › Test verbinding wat er misgaat.`, button: 'Opnieuw proberen', onclick: retry });
 }

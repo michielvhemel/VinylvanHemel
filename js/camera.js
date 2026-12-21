@@ -113,7 +113,7 @@ export function openCamera(mode = 'barcode') {
         if (!res.length) res = await appleUPC(code).catch(() => []);
         if (!res.length) res = await mbBarcode(code).catch(() => []);
         sheet.show(res.slice(0, 3), code);
-      } catch { sheet.offline(); }
+      } catch (e) { console.error(e); sheet.error(e); }
     };
 
     shutter.addEventListener('click', async () => {
@@ -134,10 +134,9 @@ export function openCamera(mode = 'barcode') {
         const q = coverQuery(lines);
         if (!q) { sheet.show([], ''); return; }
         label.textContent = `Zoeken naar “${q}”…`;
-        if (!navigator.onLine) { sheet.offline(); return; }
         const { results } = await searchOnline(q);
         sheet.show(results.slice(0, 3), q);
-      } catch (e) { console.error(e); sheet.error(); }
+      } catch (e) { console.error(e); sheet.error(e); }
     };
 
     setMode(mode);
@@ -182,7 +181,7 @@ function suggestions({ title, onClose, onManual, label }) {
         h('div', { class: 'card', style: 'background:#F7F7F9' }, ...results.map((r) => resultRow(r, { onAdded: () => { added = true; } }))), manual());
     },
     offline() { box.replaceChildren(offline(() => { s.close(); })); },
-    error() { box.replaceChildren(h('p', { class: 'hint', style: 'margin:0' }, 'Dat lukte niet. Probeer het opnieuw.'), manual()); },
+    error(e) { box.replaceChildren(h('p', { class: 'hint', style: 'margin:0' }, `Dat lukte niet${e && e.message ? ` (${e.message})` : ''}. Probeer het opnieuw, of kijk onder ••• › Test verbinding.`), manual()); },
   };
 }
 

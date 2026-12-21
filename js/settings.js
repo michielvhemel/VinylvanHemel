@@ -3,9 +3,9 @@ import { h, icon, mark, toggle, toast, fmtDateTime, pickFile, plural, loader } f
 import { state, setSettings } from './store.js';
 import { openSheet } from './sheet.js';
 import { makeBackup, shareFile, markBackedUp, readBackup, restore, exportExcel, preRestoreInfo } from './backup.js';
-import { testToken, fetchArtistPhotos } from './api.js';
+import { testToken, fetchArtistPhotos, diagnose } from './api.js';
 
-export const APP_VERSION = '1.0.1';
+export const APP_VERSION = '1.0.2';
 
 export function openSettings() {
   openSheet((s) => {
@@ -36,7 +36,8 @@ export function openSettings() {
         h('span', { class: 'seclabel' }, 'Bronnen'),
         h('div', { class: 'card' },
           h('button', { class: 'srow', onclick: () => openToken(draw) }, 'Discogs', h('span', { class: 'val' }, st.discogsToken ? h('span', { class: 'ok' }, 'Verbonden') : 'Koppelen', icon('chev'))),
-          h('div', { class: 'srow' }, 'Covers', h('span', { class: 'val' }, 'Apple, Discogs, MusicBrainz'))),
+          h('div', { class: 'srow' }, 'Covers', h('span', { class: 'val' }, 'Apple, Discogs, MusicBrainz')),
+          h('button', { class: 'srow', onclick: () => openDiag() }, 'Test verbinding', h('span', { class: 'val' }, icon('chev')))),
         h('span', { class: 'seclabel' }, 'Opslag'),
         h('div', { class: 'card' },
           h('div', { class: 'srow' }, 'Op deze iPhone', h('span', { class: 'val' }, `${plural(state.albums.length, 'plaat', 'platen')} · ${state.wishlist.length} wishlist`)),
@@ -152,5 +153,15 @@ function openToken(redraw) {
         h('li', null, 'Plak hem hieronder en tik op Bewaar.')),
       h('div', { class: 'card' }, h('div', { class: 'srow' }, input)), save, status,
       h('p', { class: 'hint', style: 'margin:0' }, 'Het token blijft alleen op deze iPhone (en in je eigen backup).'));
+  }, { cls: 'grey' });
+}
+
+function openDiag() {
+  openSheet((s) => {
+    const list = h('div', { class: 'card' });
+    s.body.append(h('div', { class: 'bar' }, h('h2', null, 'Test verbinding'), h('button', { class: 'rbtn glass', 'aria-label': 'Sluiten', onclick: () => s.close() }, icon('close'))),
+      h('p', { class: 'hint', style: 'margin:0' }, `Versie ${APP_VERSION} · online volgens iOS: ${navigator.onLine ? 'ja' : 'nee'} · ${navigator.serviceWorker?.controller ? 'offline-modus actief' : 'zonder offline-modus'}`),
+      list, h('p', { class: 'hint', style: 'margin:0' }, 'Maak een screenshot van dit scherm als iets rood is.'));
+    diagnose((name, ok, detail) => list.append(h('div', { class: 'srow' }, name, h('span', { class: 'val', style: `color:${ok ? '#248A3D' : '#D70015'};font-size:13px;text-align:right` }, detail))));
   }, { cls: 'grey' });
 }

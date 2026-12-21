@@ -268,7 +268,7 @@ export async function fetchTracksFor(album) {
 // ---------- Artiestfoto's (Discogs) ----------
 let photoBusy = false;
 export async function fetchArtistPhotos({ force } = {}) {
-  if (photoBusy || !hasToken() || !navigator.onLine) return 0;
+  if (photoBusy || !hasToken()) return 0;
   photoBusy = true;
   let n = 0;
   try {
@@ -377,4 +377,20 @@ export async function mbResolve(r, full) {
   }
   out.mbReleaseGroupId = r.rgId;
   return out;
+}
+
+// ---------- Verbindingstest ----------
+export async function diagnose(report) {
+  const t = async (name, fn) => {
+    const t0 = performance.now();
+    try { const d = await fn(); report(name, true, `${d} · ${Math.round(performance.now() - t0)} ms`); }
+    catch (e) { report(name, false, `${e.name}: ${e.message}`.slice(0, 80)); }
+  };
+  await t('MusicBrainz', async () => { const r = await fetch(`${MB}/release-group/?query=abbey%20road&fmt=json&limit=1`); if (!r.ok) throw new Error('HTTP ' + r.status); await r.json(); return 'werkt'; });
+  await t('Apple (fetch)', async () => { const r = await fetch('https://itunes.apple.com/search?term=abbey+road&entity=album&limit=1'); if (!r.ok) throw new Error('HTTP ' + r.status); await r.json(); return 'werkt'; });
+  await t('Apple (JSONP)', async () => { await jsonp('https://itunes.apple.com/search?term=abbey+road&entity=album&limit=1', 8000); return 'werkt'; });
+  await t('Cover Art Archive', async () => { const r = await fetch('https://coverartarchive.org/release-group/9162580e-5df4-32de-80cc-f45a8d8a9b1d/front-250'); if (!r.ok) throw new Error('HTTP ' + r.status); await r.blob(); return 'werkt'; });
+  await t('Discogs', async () => { if (!hasToken()) return 'geen token'; const u = await testToken(state.settings.discogsToken); if (!u) throw new Error('token geweigerd'); return 'werkt'; });
+  await t('Barcode-scanner', async () => { const r = await fetch('vendor/zxing/zxing_reader.wasm', { method: 'HEAD' }); if (!r.ok) throw new Error('HTTP ' + r.status); return 'aanwezig'; });
+  await t('Camera', async () => { if (!navigator.mediaDevices?.getUserMedia) throw new Error('niet beschikbaar'); return 'beschikbaar'; });
 }
