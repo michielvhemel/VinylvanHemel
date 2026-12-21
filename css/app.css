@@ -310,3 +310,19 @@ img{display:block}
 .sheet .body>*,.results>*,.panel-inner>*{flex-shrink:0}
 .bcard .hd span{color:inherit;font-size:inherit}
 .bcard .hd>span>span{font-size:13px;color:var(--grey-2)}
+
+/* Soepel horizontaal vegen: titel en kopjes via scroll-gestuurde animatie (Safari 26+) */
+.sda{timeline-scope:--pano}
+.sda .pano{scroll-timeline:--pano x}
+.sda .big-title{animation:vvhTitle linear both;animation-timeline:--pano}
+.sda .tabs,.sda .collapsed .ctabs .trow{animation:vvhTabs linear both;animation-timeline:--pano}
+@keyframes vvhTitle{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(var(--pw) * 1.35),0,0)}}
+@keyframes vvhTabs{0%{transform:translate3d(var(--o0,0px),0,0)}33.333%{transform:translate3d(var(--o1,0px),0,0)}66.667%{transform:translate3d(var(--o2,0px),0,0)}100%{transform:translate3d(var(--o3,0px),0,0)}}
+.pano-inner,.tabs,.big-title{backface-visibility:hidden}
+.panel{contain:layout paint}
+.collapsed:not(.on){visibility:hidden;transition:opacity .25s ease,visibility 0s .25s}
+.tile{content-visibility:auto;contain-intrinsic-size:auto 150px}
+@media (prefers-reduced-motion:reduce){
+  .sda .big-title{animation:vvhTitle linear both!important;animation-timeline:--pano!important}
+  .sda .tabs,.sda .collapsed .ctabs .trow{animation:vvhTabs linear both!important;animation-timeline:--pano!important}
+}
