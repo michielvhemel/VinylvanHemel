@@ -1,6 +1,6 @@
 // Artiestpagina
 import { h, icon, plural, pickFile, toast } from './util.js';
-import { artistById, albumsOfArtist, wishesOfArtist, latestAlbumOf, saveArtist, putBlob, delBlob } from './store.js';
+import { artistById, albumsOfArtist, wishesOfArtist, latestAlbumOf, saveArtist, putBlob, delBlob, onChange } from './store.js';
 import { openSheet, actionSheet } from './sheet.js';
 import { coverEl, thumbEl, imgInto } from './common.js';
 import { openAlbum, openWish } from './album.js';
@@ -10,8 +10,18 @@ import { tint } from './color.js';
 export function openArtist(id) {
   const a = artistById(id);
   if (!a) return;
+  let off;
   openSheet((s) => {
+    s.artistId = id;
+    // Alles wat op deze pagina staat; verandert dat terwijl er een album bovenop ligt, dan tekenen we opnieuw
+    const shown = () => {
+      const art = artistById(id);
+      return art && JSON.stringify([albumsOfArtist(id), wishesOfArtist(art)].map((l) => l.map((x) => [x.id, x.title, x.year, x.genre, x.priority, x.coverBlobId, x.coverUrl])));
+    };
+    let last;
     const draw = () => {
+      last = shown();
+      const top = s.body.scrollTop;
       const art = artistById(id);
       if (!art) { s.close(); return; }
       const albums = albumsOfArtist(id);
@@ -27,7 +37,7 @@ export function openArtist(id) {
           h('button', { class: 'rbtn glass', 'aria-label': 'Sluiten', onclick: () => s.close() }, icon('down')),
           h('button', { class: 'rbtn glass', 'aria-label': 'Wijzig artiestfoto', onclick: () => changePhoto(art, draw) }, icon('camera'))));
       const list = (items, sub, open) => h('div', { class: 'card' }, ...items.map((x) =>
-        h('button', { class: 'row', onclick: () => { s.close(); open(x.id); } }, thumbEl(x), h('span', { class: 'txt' }, h('b', { class: 'one' }, x.title), h('span', { class: 'one' }, sub(x))))));
+        h('button', { class: 'row', onclick: () => open(x.id) }, thumbEl(x), h('span', { class: 'txt' }, h('b', { class: 'one' }, x.title), h('span', { class: 'one' }, sub(x))))));
       s.body.replaceChildren(h('div', { class: 'side' }, photo,
         h('div', { style: 'display:flex;flex-direction:column;gap:2px' }, h('h2', { class: 'one', style: 'font-size:32px' }, art.name),
           h('span', { class: 'muted', style: 'font-size:13px' }, `${plural(albums.length, 'plaat', 'platen')} in je collectie · ${wishes.length} op wishlist`))),
@@ -35,10 +45,12 @@ export function openArtist(id) {
         albums.length ? list(albums, (x) => [x.year, x.genre].filter(Boolean).join(' · ') || ' ', openAlbum) : null,
         wishes.length ? h('span', { class: 'seclabel' }, 'Op je wishlist') : null,
         wishes.length ? list(wishes, (x) => [x.year, x.priority].filter(Boolean).join(' · '), openWish) : null));
+      s.body.scrollTop = top;
       tint(s.el, { coverBlobId: art.photoBlobId, coverUrl: art.photoUrl }, latestAlbumOf(id));
     };
     draw();
-  }, { cls: 'wide' });
+    off = onChange(() => { if (shown() !== last) draw(); });
+  }, { cls: 'wide', onClose: () => off?.() });
 }
 
 async function changePhoto(art, redraw) {

@@ -2,6 +2,15 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.11', date: '22 december 2026', title: 'Terug naar de artiest',
+    intro: 'Sluit een plaat en je bent weer waar je was.',
+    items: [
+      'Open je een album vanaf een artiest, dan brengt omlaag vegen je eerst terug naar die artiest. Nog een keer vegen en je bent weer bij Artiesten.',
+      'De artiestpagina blijft staan op de plek waar je was gebleven.',
+      'Het werkt ook voor platen op je wishlist.',
+    ],
+  },
+  {
     version: '1.0.10', date: '22 december 2026', title: 'Elke plaat zijn eigen kleur',
     intro: 'Open een album of artiest en het scherm kleurt mee.',
     items: [
