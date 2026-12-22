@@ -12,6 +12,16 @@ export const CHANGELOG = [
     ],
   },
   {
+    version: '1.0.31', date: '22 december 2026', title: 'Sneller van start',
+    intro: 'De app opent nu rechtstreeks vanaf je iPhone, ook als je verbinding hapert.',
+    items: [
+      'De opening begint meteen, zonder eerst op internet te wachten.',
+      'Foto’s en hoezen worden geladen in de maat waarin je ze ziet. Je originelen blijven bewaard.',
+      'Een nieuwe versie onderbreekt je niet meer terwijl je bezig bent.',
+      'De barcodescanner staat na het openen al voor je klaar.',
+    ],
+  },
+  {
     version: '1.0.30', date: '22 december 2026', title: 'Je backup, nu gewoon in Excel',
     intro: 'Eén bestand dat je zelf kunt lezen en waarmee je alles in één keer terugzet, zonder je Discogs-token erin.',
     items: [

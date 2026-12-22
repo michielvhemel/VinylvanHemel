@@ -1,6 +1,6 @@
 // Hoofdscherm: panorama Albums › Artiesten › Wishlist › Toevoegen
 import { h, icon, mark, recHalf, clamp, reduceMotion, emptyState, plural, toast } from './util.js';
-import { state, onChange, albumsSorted, artistsWithCounts, latestAlbumOf, wishSorted, wishToAlbum, saveAlbum, albumById } from './store.js';
+import { state, onChange, albumsSorted, artistsWithCounts, latestAlbumOf, wishSorted, wishToAlbum, saveAlbum, albumById, sizeFor } from './store.js';
 import { coverEl, thumbEl, imgInto } from './common.js';
 import { pressable } from './press.js';
 import { openAlbum, openWish } from './album.js';
@@ -61,7 +61,6 @@ export function mountPanorama(root) {
   renderAll();
   onChange((what) => {
     if (what === 'albums' || what === 'all' || what === 'artists') { renderAlbums(); renderArtists(); }
-    if (what === 'wishlist' || what === 'all') renderWish();
     if (what === 'recent' || what === 'all') renderAdd();
     if (what === 'albums' || what === 'wishlist' || what === 'all') renderWish();
   });
@@ -281,13 +280,14 @@ export function renderArtists() {
     return;
   }
   artistCols = albumCols();
+  const col = box.clientWidth / artistCols;
   const grid = h('div', { class: 'agrid', style: `--cols:${artistCols}` });
   for (const { i, size, x, y } of layoutTiles(list.map((a) => a.count), artistCols).tiles) {
     const a = list[i];
     const t = h('button', { class: `atile s${size}`, style: `grid-area:${y + 1}/${x + 1}/span ${size}/span ${size}`, 'aria-label': `${a.name}, ${plural(a.count, 'plaat', 'platen')}` });
-    if (!imgInto(t, a.photoBlobId, a.photoUrl)) {
+    if (!imgInto(t, a.photoBlobId, a.photoUrl, sizeFor(col * size))) {
       const l = latestAlbumOf(a.id);
-      if (!(l && imgInto(t, l.coverBlobId, l.coverUrl))) t.append(h('span', { style: 'position:absolute;left:25%;top:10%;width:50%;height:50%', html: '' }, icon('person')));
+      if (!(l && imgInto(t, l.coverBlobId, l.coverUrl, sizeFor(col * size)))) t.append(h('span', { style: 'position:absolute;left:25%;top:10%;width:50%;height:50%', html: '' }, icon('person')));
     }
     t.append(h('span', { class: 'lbl glass' }, h('b', { class: 'one' }, a.name), h('span', { class: 'one' }, plural(a.count, 'plaat', 'platen'))));
     pressable(t, () => openArtist(a.id));

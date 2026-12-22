@@ -25,6 +25,8 @@ async function getWorker() {
   return workerP;
 }
 
+export const warmUp = () => { getWorker().catch(() => {}); };
+
 /** Geeft { text, lines:[{text, conf, bbox}] } */
 export async function recognize(image, onProgress) {
   progressFn = onProgress;
