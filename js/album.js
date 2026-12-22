@@ -7,6 +7,7 @@ import { openArtist } from './artist.js';
 import { openTrackScan } from './camera.js';
 import { downscale, appleCover, storeImage, assignSides } from './api.js';
 import { buy } from './panorama.js';
+import { tint } from './color.js';
 
 const SRC = { discogs: 'via Discogs', apple: 'via Apple Music', musicbrainz: 'via MusicBrainz', scan: 'via scan', handmatig: 'handmatig' };
 let lastTab = 0;
@@ -19,6 +20,7 @@ export function openAlbum(id) {
       const album = albumById(id);
       if (!album) { s.close(); return; }
       s.body.replaceChildren(...albumView(album, s, render));
+      tint(s.el, album);
     };
     s.render = render;
     render();

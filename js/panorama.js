@@ -13,21 +13,20 @@ import { fetchTracksFor, fetchArtistPhotos, storeImage, appleCover } from './api
 const NAMES = ['Albums', 'Artiesten', 'Wishlist', 'Toevoegen'];
 let els = {};
 let cur = 0;
-let collapsed = false;
 
 export function mountPanorama(root) {
   const pano = h('div', { class: 'pano hide-sb' });
-  const title = h('div', { class: 'big-title', 'aria-hidden': 'true' }, h('span', { class: 'mark' }, mark(56, 34)), h('h1', null, 'Vinyl van Hemel'));
+  const title = h('div', { class: 'big-title', 'aria-hidden': 'true' },
+    h('span', { class: 'mark' }, mark(56, 34)), h('h1', null, 'Vinyl van Hemel'), h('span', { class: 'mini' }, 'Vinyl van Hemel'));
   const panels = NAMES.map((n, i) => h('section', { class: 'panel hide-sb', 'aria-label': n, id: 'p' + i },
     h('div', { class: 'ptr', 'aria-hidden': 'true' }, h('div', { class: 'clip' }, recHalf(52, 28))),
     h('div', { class: 'panel-inner' })));
-  pano.append(h('div', { class: 'pano-inner' }, title, ...panels));
+  pano.append(h('div', { class: 'pano-inner' }, ...panels));
 
   const mkTabs = () => NAMES.map((n, i) => h('button', { class: 'tab', onclick: () => go(i) }, n, h('span', { class: 'ind' })));
-  const tabs = h('nav', { class: 'tabs', 'aria-label': 'Panelen' }, ...mkTabs());
-  const crow = h('div', { class: 'trow' }, ...mkTabs());
-  const coll = h('div', { class: 'collapsed glass', 'aria-hidden': 'true' },
-    h('div', { class: 'name' }, mark(28, 17), 'Vinyl van Hemel'), h('div', { class: 'ctabs' }, crow));
+  const trow = h('div', { class: 'trow' }, ...mkTabs());
+  const tabs = h('nav', { class: 'tabs', 'aria-label': 'Panelen' }, trow);
+  const bar = h('div', { class: 'topbar glass', 'aria-hidden': 'true' });
   const search = h('button', { class: 'searchbtn rbtn glass', 'aria-label': 'Zoeken', onclick: () => openSearch() }, icon('search'));
   const fab = h('div', { class: 'fab glass' },
     h('button', { class: 'plus', 'aria-label': 'Plaat toevoegen', onclick: () => openAdd() }, icon('plus')),
@@ -42,13 +41,16 @@ export function mountPanorama(root) {
       h('button', { class: 'rbtn', 'aria-label': 'Meer: backup en instellingen', onclick: () => openSettings() }, icon('more')),
       h('button', { class: 'rbtn add', 'aria-label': 'Plaat toevoegen', onclick: () => openAdd() }, icon('plus'))));
 
-  root.append(pano, tabs, coll, search, fab, lbar);
-  els = { root, pano, title, panels, tabs, crow, coll, ltabs, lbar };
+  root.append(pano, bar, title, tabs, search, fab, lbar);
+  els = { root, pano, title, panels, tabs, trow, bar, ltabs, lbar };
+  [els.mark, els.h1, els.mini] = title.children;
 
   if (SDA) root.classList.add('sda');
   pano.addEventListener('scroll', onPanoEvent, { passive: true });
   panels.forEach((p, i) => {
-    p.addEventListener('scroll', () => { if (i === cur) updateCollapsed(); pullIndicator(p); }, { passive: true });
+    p.addEventListener('scroll', () => { tops[i] = p.scrollTop; schedule(); pullIndicator(p); snapSoon(i); }, { passive: true });
+    p.addEventListener('touchstart', () => { touching = true; clearTimeout(snapTimer); }, { passive: true });
+    for (const t of ['touchend', 'touchcancel']) p.addEventListener(t, () => { touching = false; snapSoon(i); }, { passive: true });
     if (i < 2) p.addEventListener('touchend', () => { if (p.scrollTop < -72) pullRefresh(); });
   });
   addEventListener('resize', () => requestAnimationFrame(measure));
@@ -65,7 +67,7 @@ export function mountPanorama(root) {
 }
 
 let PW = 352, IW = 0, OFFS = [0, 92, 204, 306];
-// Scroll-gestuurde animatie (Safari 26+): titel en kopjes bewegen op de GPU, zonder JavaScript per frame.
+// Scroll-gestuurde animatie (Safari 26+): titel en kopjes schuiven bij het vegen op de GPU, zonder JavaScript per frame.
 const SDA = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('animation-timeline: --a') && CSS.supports('timeline-scope: --a');
 const pw = () => PW;
 function measure() {
@@ -74,8 +76,9 @@ function measure() {
   IW = innerWidth;
   // Na kantelen op hetzelfde paneel blijven
   if (PW !== old) els.pano.scrollTo({ left: cur * PW, behavior: 'instant' });
-  const btns = [...els.tabs.children];
-  if (btns[0].offsetWidth) { // liggend zijn deze kopjes verborgen
+  const btns = [...els.trow.children];
+  portrait = btns[0].offsetWidth > 0; // liggend zijn deze kopjes verborgen
+  if (portrait) {
     const base = btns[0].offsetLeft;
     OFFS = btns.map((b) => b.offsetLeft - base);
     if (SDA) OFFS.forEach((o, k) => els.root.style.setProperty(`--o${k}`, `${-o}px`));
@@ -100,6 +103,9 @@ let ticking = false;
 function onPanoEvent() {
   clearTimeout(settleTimer);
   settleTimer = setTimeout(() => settle(cur), 140);
+  schedule();
+}
+function schedule() {
   if (ticking) return;
   ticking = true;
   requestAnimationFrame(() => { ticking = false; onPano(); });
@@ -111,30 +117,71 @@ function onPano(force) {
   if (!SDA) {
     const i = Math.floor(f), t = f - i;
     const off = OFFS[i] + ((OFFS[Math.min(i + 1, 3)] - OFFS[i]) * t);
-    const tr = `translate3d(${-off}px,0,0)`;
-    els.tabs.style.transform = tr;
-    els.crow.style.transform = tr;
-    els.title.style.transform = `translate3d(${x * 0.45}px,0,0)`;
+    els.trow.style.transform = `translate3d(${-off}px,0,0)`;
   }
   const idx = Math.round(f);
   if (idx !== cur || force === true) {
     cur = idx;
-    [els.tabs, els.crow, els.ltabs].forEach((row) => [...row.children].forEach((b, k) => {
+    [els.trow, els.ltabs].forEach((row) => [...row.children].forEach((b, k) => {
       if (k === idx) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     }));
-    updateCollapsed();
   }
+  drawHeader(x, f, force === true);
 }
-function updateCollapsed() {
-  const c = els.panels[cur].scrollTop > 40;
-  if (c === collapsed) return;
-  collapsed = c;
-  els.coll.classList.toggle('on', c);
-  els.lbar.classList.toggle('on', c);
-  els.coll.setAttribute('aria-hidden', String(!c));
-  els.title.style.opacity = c ? 0 : 1;
-  els.tabs.style.opacity = c ? 0 : 1;
-  els.tabs.style.pointerEvents = c ? 'none' : '';
+
+// ---------- Krimpende kop ----------
+// De kop volgt de vinger: elke stand hoort bij een scrollpositie, dus er is geen omslagpunt.
+// Tijdens het vegen tussen twee panelen loopt hij vloeiend van de ene stand naar de andere.
+const SHRINK = 72;            // zoveel scrollen tot de kop klein is
+const BAR = 80;               // zoveel schuift de onderkant van de balk mee omhoog
+const MINI = 17 / 56;         // kleine titel ten opzichte van de grote
+const tops = [0, 0, 0, 0];
+let portrait = true, drawn = '';
+const mix = (a, b, t) => a + (b - a) * t;
+const glassAt = (top) => clamp((top - 60) / 36, 0, 1);
+
+function drawHeader(x, f, force) {
+  els.lbar.classList.toggle('on', tops[cur] > 40);
+  if (!portrait) return;
+  const i = Math.min(Math.floor(f), 2), t = f - i;
+  let top = mix(clamp(tops[i], 0, BAR), clamp(tops[i + 1], 0, BAR), t);
+  if (reduceMotion()) top = top > BAR / 2 ? BAR : 0;
+  // Zolang er platen onder de kopjes door schuiven, blijft het glas dekkend
+  const glass = Math.max(glassAt(tops[i]) * Math.min(1, 2 - 2 * t), glassAt(tops[i + 1]) * Math.min(1, 2 * t));
+  const p = Math.min(1, top / SHRINK);
+
+  // Met SDA loopt het opzij schuiven via CSS; --reach bepaalt hieronder alleen hoe ver
+  if (!SDA) els.title.style.transform = `translate3d(${-0.55 * x * (1 - p)}px,0,0)`;
+
+  const key = `${top.toFixed(2)}|${glass.toFixed(3)}`;
+  if (key === drawn && !force) return;
+  drawn = key;
+  if (SDA) els.title.style.setProperty('--reach', (1 - p).toFixed(4));
+  const s = mix(1, MINI, p);
+  const at = `translate3d(${mix(68, 35, p)}px,${mix(0, -36.5, p)}px,0)`;
+  els.mark.style.transform = `translate3d(0,${mix(12, -38.5, p)}px,0) scale(${mix(1, 0.5, p)})`;
+  els.h1.style.transform = `${at} scale(${s})`;
+  els.mini.style.transform = `${at} scale(${s / MINI})`;
+  // Aan het eind neemt een titel op ware grootte het over, zodat de letters haarscherp zijn
+  els.mini.style.opacity = clamp((p - 0.6) / 0.25, 0, 1);
+  els.h1.style.opacity = clamp((1 - p) / 0.15, 0, 1);
+  els.tabs.style.transform = `translate3d(0,${-SHRINK * p}px,0)`;
+  els.bar.style.transform = `translate3d(0,${-top}px,0)`;
+  els.bar.style.opacity = glass;
+  els.bar.classList.toggle('on', glass > 0);
+}
+
+// Nooit halverwege blijven hangen: na het loslaten schuift de kop rustig open of dicht
+let touching = false, snapTimer;
+function snapSoon(i) {
+  clearTimeout(snapTimer);
+  if (!touching && portrait) snapTimer = setTimeout(() => snap(i), 110);
+}
+function snap(i) {
+  const p = els.panels[i], top = p.scrollTop;
+  if (touching || !portrait || i !== cur || top <= 0 || top >= BAR) return;
+  const fits = p.scrollHeight - p.clientHeight >= BAR;
+  p.scrollTo({ top: fits && top > BAR / 2 ? BAR : 0, behavior: reduceMotion() ? 'auto' : 'smooth' });
 }
 function pullIndicator(p) {
   const ptr = p.firstChild;
