@@ -2,7 +2,7 @@
 import { h, icon, mark, toast, fmtDateTime, pickFile, plural, loader } from './util.js';
 import { state, setSettings } from './store.js';
 import { openSheet } from './sheet.js';
-import { makeBackup, shareFile, markBackedUp, readBackup, restore, exportExcel, preRestoreInfo } from './backup.js';
+import { makeBackup, saveFile, viaShare, markBackedUp, readBackup, restore, exportExcel, preRestoreInfo } from './backup.js';
 import { testToken, diagnose } from './api.js';
 import { APP_VERSION, CHANGELOG } from './changelog.js';
 
@@ -14,11 +14,11 @@ export function openSettings() {
     const draw = async () => {
       const st = state.settings;
       const pre = await preRestoreInfo();
-      const last = h('span', null, st.lastBackupAt ? `Laatste: ${fmtDateTime(st.lastBackupAt)} · iCloud Drive` : 'Nog geen backup gemaakt');
+      const last = h('span', null, st.lastBackupAt ? `Laatste: ${fmtDateTime(st.lastBackupAt)}` : 'Nog geen backup gemaakt');
       const bbtn = h('button', { class: 'btn gold' }, 'Maak backup nu');
-      bbtn.onclick = () => doShare(bbtn, makeBackup, 'Backup maken…', async () => { await markBackedUp(); last.textContent = `Laatste: ${fmtDateTime(state.settings.lastBackupAt)} · iCloud Drive`; toast('Backup bewaard'); });
+      bbtn.onclick = () => doSave(bbtn, makeBackup, 'Backup maken…', async () => { await markBackedUp(); last.textContent = `Laatste: ${fmtDateTime(state.settings.lastBackupAt)}`; toast(viaShare() ? 'Backup bewaard' : 'Backup gedownload'); });
       const xbtn = h('button', { class: 'srow' }, 'Exporteer Excel-lijst (.xlsx)', h('span', { class: 'val' }, icon('chev')));
-      xbtn.onclick = () => doShare(xbtn, exportExcel, null, () => toast('Excel-lijst bewaard'));
+      xbtn.onclick = () => doSave(xbtn, exportExcel, null, () => toast(viaShare() ? 'Excel-lijst bewaard' : 'Excel-lijst gedownload'));
       const persisted = await navigator.storage?.persisted?.().catch(() => false);
       s.body.replaceChildren(
         h('div', { class: 'bar' }, h('span', { style: 'display:flex;align-items:center;gap:10px' }, mark(36, 22), h('h2', null, 'Instellingen')),
@@ -27,7 +27,7 @@ export function openSettings() {
         h('div', { class: 'bcard' },
           h('div', { class: 'hd' }, mark(40, 25), h('span', { style: 'display:flex;flex-direction:column' }, h('b', null, 'Volledige backup'), last)),
           bbtn,
-          h('p', { class: 'hint', style: 'margin:0' }, 'Eén Excel-bestand met je hele collectie, ook handig zonder de app. Hiermee zet je alles in één keer terug. Kies “Bewaar in Bestanden” en je map in iCloud Drive.')),
+          h('p', { class: 'hint', style: 'margin:0' }, `Eén Excel-bestand met je hele collectie, ook handig zonder de app. Hiermee zet je alles in één keer terug. ${viaShare() ? 'Kies “Bewaar in Bestanden” en je map in iCloud Drive.' : 'Het bestand komt in je map Downloads.'}`)),
         h('div', { class: 'card' },
           h('button', { class: 'srow', onclick: () => startRestore(s) }, 'Herstel uit backup', h('span', { class: 'val' }, icon('chev'))),
           xbtn,
@@ -66,7 +66,7 @@ function viewChoice() {
   return seg;
 }
 
-async function doShare(btn, make, busyText, onDone) {
+async function doSave(btn, make, busyText, onDone) {
   if (btn.dataset.ready) return;
   const label = btn.innerHTML;
   btn.disabled = true;
@@ -76,7 +76,7 @@ async function doShare(btn, make, busyText, onDone) {
     const f = file.file || file;
     btn.disabled = false;
     try {
-      if (await shareFile(f)) await onDone();
+      if (await saveFile(f)) await onDone();
       btn.innerHTML = label;
     } catch (e) {
       if (e.code !== 'needs-tap') throw e;
@@ -87,9 +87,9 @@ async function doShare(btn, make, busyText, onDone) {
       btn.addEventListener('click', async function once() {
         btn.removeEventListener('click', once);
         delete btn.dataset.ready;
-        try { if (await shareFile(f)) await onDone(); } catch (err) { toast('Bewaren lukte niet'); }
+        try { if (await saveFile(f)) await onDone(); } catch (err) { toast('Bewaren lukte niet'); }
         btn.innerHTML = label;
-        btn.onclick = () => doShare(btn, make, busyText, onDone);
+        btn.onclick = () => doSave(btn, make, busyText, onDone);
       });
     }
   } catch (e) {
@@ -135,7 +135,7 @@ async function undoRestore(pre, settingsSheet) {
     s.el.style.top = '40%';
     s.body.append(h('h2', null, 'Stand van vóór herstel'),
       h('p', { class: 'hint', style: 'margin:0' }, `Bewaard op ${fmtDateTime(pre.at)}. Je kunt hem als bestand bewaren, of meteen terugzetten.`),
-      h('button', { class: 'btn soft', onclick: () => shareFile(file).catch(() => toast('Bewaren lukte niet')) }, 'Bewaar als bestand'),
+      h('button', { class: 'btn soft', onclick: () => saveFile(file).catch(() => toast('Bewaren lukte niet')) }, 'Bewaar als bestand'),
       h('button', { class: 'btn dark', onclick: async () => {
         const parsed = await readBackup(file);
         await restore(parsed);

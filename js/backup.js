@@ -23,13 +23,17 @@ export async function makeBackup() {
   await loadFflate();
   const [albums, artists, wishlist, blobs] = await Promise.all([db.all('albums'), db.all('artists'), db.all('wishlist'), db.all('blobs')]);
   const { sheets, manifest } = await toSheets({ albums, artists, wishlist, blobs, settings: state.settings, recent: state.recent, createdAt: nowISO() });
-  return { file: new File([buildXlsx(sheets)], `Vinyl van Hemel – ${stamp()}.xlsx`, { type: XLSX_TYPE }), manifest };
+  return { file: new File([buildXlsx(sheets)], `Vinyl van Hemel - ${stamp()}.xlsx`, { type: XLSX_TYPE }), manifest };
 }
 
-/** Deelmenu (Bewaar in Bestanden). Geeft true als gedeeld/bewaard. Gooit 'needs-tap' als iOS een nieuwe tik wil. */
-export async function shareFile(file) {
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: file.name }); return true; } catch (e) {
+// Alleen in de app op het beginscherm van een iPhone of iPad (navigator.standalone bestaat alleen daar).
+// Een download opent er een voorbeeldscherm zonder weg terug, dus daar gaat bewaren via het deelmenu.
+export const viaShare = () => navigator.standalone === true && !!navigator.canShare;
+
+/** Bewaart een bestand: gewone download, of het deelmenu (zie viaShare). Geeft true als het gelukt is. Gooit 'needs-tap' als iOS een nieuwe tik wil. */
+export async function saveFile(file) {
+  if (viaShare() && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return true; } catch (e) {
       if (e.name === 'AbortError') return false;
       if (e.name === 'NotAllowedError') { const err = new Error('needs-tap'); err.code = 'needs-tap'; throw err; }
       throw e;
@@ -92,5 +96,5 @@ export async function exportExcel() {
     { name: 'Collectie', rows: coll, widths: [24, 32, 7, 16, 7, 14, 20, 9, 18, 14, 12, 9, 9, 40, 14] },
     { name: 'Wishlist', rows: wish, widths: [24, 32, 7, 11, 14] },
   ]);
-  return new File([u8], `Vinyl van Hemel – ${stamp()}.xlsx`, { type: XLSX_TYPE });
+  return new File([u8], `Vinyl van Hemel - ${stamp()}.xlsx`, { type: XLSX_TYPE });
 }
