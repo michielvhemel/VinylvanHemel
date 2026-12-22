@@ -11,6 +11,14 @@ export const CHANGELOG = [
     ],
   },
   {
+    version: '1.0.25', date: '22 december 2026', title: 'Een lichtere druk',
+    intro: 'Albums en artiesten geven snel en subtiel mee als je erop tikt.',
+    items: [
+      'De hoes zakt iets minder diep in en veert vlotter terug.',
+      'Ook de tegels bij Artiesten zakken nu onder je vinger in, groot en klein even diep.',
+    ],
+  },
+  {
     version: '1.0.24', date: '22 december 2026', title: 'Albums die meegeven',
     intro: 'Tik op een album en je voelt hem onder je vinger inzakken.',
     items: [
