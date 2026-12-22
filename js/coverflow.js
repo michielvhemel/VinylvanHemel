@@ -3,26 +3,30 @@ import { h, clamp, reduceMotion } from './util.js';
 import { state, albumsSorted, onChange } from './store.js';
 import { coverEl, thumbEl } from './common.js';
 import { openAlbum } from './album.js';
-import { currentPanel, onPanel } from './panorama.js';
 import { topLayer } from './sheet.js';
 
 let el = null, items = [], pos = 0;
 const mq = matchMedia('(orientation: landscape) and (max-height: 600px)');
 
 export function initCoverFlow() {
+  // Liggend staat Cover Flow vast in het paneel Albums, in plaats van het raster. Hij schuift dus
+  // mee bij het wisselen van paneel en het raster komt er nooit even onder vandaan.
   const check = () => {
-    const want = mq.matches && state.settings.coverFlow && state.albums.length > 0 && currentPanel() === 0;
+    const want = mq.matches && state.settings.coverFlow && state.albums.length > 0;
     if (want && !el) show(); else if (!want && el) hide();
   };
   mq.addEventListener ? mq.addEventListener('change', check) : mq.addListener(check);
-  onPanel(check);
+  // iOS meldt een draai niet altijd als de app op dat moment op de achtergrond stond
+  addEventListener('resize', check);
+  document.addEventListener('visibilitychange', check);
   onChange((w) => { check(); if (el && (w === 'albums' || w === 'all')) build(); });
   check();
 }
 
 function show() {
   el = h('div', { class: 'cf', role: 'region', 'aria-label': 'Cover Flow' });
-  document.getElementById('app').append(el); // onder de liggende balk en onder alle sheets
+  document.querySelector('.pano-inner').append(el);
+  document.getElementById('p0').classList.add('cf-on');
   build();
   let x0 = null, p0 = 0, t0 = 0, moved = false, touched = -1e4;
   el.addEventListener('touchstart', (e) => { stopGlide(); x0 = e.touches[0].clientX; p0 = pos; t0 = performance.now(); moved = false; }, { passive: true });
@@ -31,9 +35,10 @@ function show() {
     const dx = e.touches[0].clientX - x0;
     if (!moved && Math.abs(dx) <= 10) return; // een tik met een trillende vinger blijft een tik
     moved = true;
+    if (e.cancelable) e.preventDefault(); // de panelen blijven staan
     pos = clamp(p0 - dx / 90, 0, items.length - 1);
     layout(true);
-  }, { passive: true });
+  }, { passive: false });
   el.addEventListener('touchend', (e) => {
     if (x0 == null) return;
     const v = (e.changedTouches[0].clientX - x0) / Math.max(1, performance.now() - t0);
@@ -49,13 +54,24 @@ function show() {
     pos = clamp(Math.round(pos - v * 3), 0, items.length - 1);
     layout();
   }, { passive: false });
+  // Trackpad of muiswiel bladert door de platen; zonder dit schuift het hele scherm naar Artiesten
+  let wheelEnd;
+  el.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    stopGlide();
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    pos = clamp(pos + (e.deltaMode ? d * 16 : d) / 90, 0, items.length - 1);
+    layout(true);
+    clearTimeout(wheelEnd);
+    wheelEnd = setTimeout(() => { if (!el) return; pos = Math.round(pos); layout(); }, 120);
+  }, { passive: false });
   el.addEventListener('touchcancel', () => { if (x0 == null) return; x0 = null; pos = Math.round(pos); layout(); });
   // Alleen voor muis en toetsenbordhulp; na een vinger is de tik hierboven al afgehandeld
   el.addEventListener('click', (e) => { if (performance.now() - touched > 500) tap(e.clientX, e.target); });
   addEventListener('keydown', onKey);
 }
 function onKey(e) {
-  if (!el || topLayer()) return;
+  if (!el || topLayer() || Math.abs(el.getBoundingClientRect().left) > 1) return;
   stopGlide();
   if (e.key === 'ArrowRight') { pos = Math.min(items.length - 1, Math.round(pos) + 1); layout(); }
   if (e.key === 'ArrowLeft') { pos = Math.max(0, Math.round(pos) - 1); layout(); }
@@ -87,7 +103,7 @@ function glideTo(i) {
   };
   glide = requestAnimationFrame(step);
 }
-function hide() { stopGlide(); pos = Math.round(pos); el?.remove(); el = null; removeEventListener('keydown', onKey); }
+function hide() { stopGlide(); pos = Math.round(pos); el?.remove(); el = null; document.getElementById('p0').classList.remove('cf-on'); removeEventListener('keydown', onKey); }
 
 function build() {
   stopGlide();

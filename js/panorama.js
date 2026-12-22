@@ -49,9 +49,9 @@ export function mountPanorama(root) {
   [els.mark, els.h1, els.mini] = title.children;
 
   if (SDA) root.classList.add('sda');
-  pano.addEventListener('scroll', onPanoEvent, { passive: true });
+  pano.addEventListener('scroll', schedule, { passive: true });
   panels.forEach((p, i) => {
-    p.addEventListener('scroll', () => { tops[i] = p.scrollTop; schedule(); pullIndicator(p); snapSoon(i); }, { passive: true });
+    p.addEventListener('scroll', () => { tops[i] = p.scrollTop; markSoon(i); schedule(); pullIndicator(p); snapSoon(i); }, { passive: true });
     p.addEventListener('touchstart', () => { touching = true; clearTimeout(snapTimer); }, { passive: true });
     for (const t of ['touchend', 'touchcancel']) p.addEventListener(t, () => { touching = false; snapSoon(i); }, { passive: true });
     if (i < 2) p.addEventListener('touchend', () => { if (p.scrollTop < -72) pullRefresh(); });
@@ -76,7 +76,7 @@ const SDA = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('animatio
 const ROOMY = matchMedia('(min-width: 600px) and (min-height: 601px)');
 const pw = () => PW;
 function measure() {
-  const old = PW;
+  const old = PW, turned = innerWidth !== IW;
   PW = els.panels[0].offsetWidth || 352;
   IW = innerWidth;
   // Na kantelen op hetzelfde paneel blijven
@@ -89,28 +89,40 @@ function measure() {
     if (SDA) OFFS.forEach((o, k) => els.root.style.setProperty(`--o${k}`, `${-o}px`));
   }
   if (artistCols && albumCols() !== artistCols) renderArtists();
+  if (turned) els.panels.forEach((p, i) => restore(i));
   onPano(true);
 }
-// Het paneel waarop het vegen tot rust kwam (Cover Flow hoort alleen bij Albums)
-let settled = 0, settleTimer;
-const settleFns = new Set();
-export const currentPanel = () => settled;
-export const onPanel = (fn) => settleFns.add(fn);
-function settle(i) {
-  if (i === settled) return;
-  settled = i;
-  settleFns.forEach((fn) => fn(i));
+// Bij kantelen past er een ander aantal platen op een rij. Onthoud welke plaat bovenaan stond, zodat
+// je daarna op dezelfde plek in je collectie bent. Pas na zelf scrollen telt een nieuwe plaat.
+const marks = [null, null, null, null];
+let markTimer, restored = 0;
+const tilesOf = (i) => [...els.panels[i].querySelectorAll('.tile,.atile')];
+const topLine = (i) => els.panels[i].getBoundingClientRect().top + (portrait ? 97 : 60); // onderkant van de balk
+function markSoon(i) {
+  if (performance.now() - restored < 400) return;
+  clearTimeout(markTimer);
+  markTimer = setTimeout(() => {
+    if (innerWidth !== IW) return;
+    const y = topLine(i) + 24;
+    const n = els.panels[i].scrollTop > 0 ? tilesOf(i).findIndex((t) => t.getBoundingClientRect().bottom > y) : -1;
+    marks[i] = n < 0 ? null : n;
+  }, 100);
+}
+function restore(i) {
+  clearTimeout(markTimer);
+  const all = tilesOf(i), t = marks[i] == null ? null : all[marks[i]];
+  if (!t) return;
+  restored = performance.now();
+  const p = els.panels[i];
+  const y = t.getBoundingClientRect().top;
+  const firstRow = y - all[0].getBoundingClientRect().top < 1; // dan gewoon helemaal bovenaan
+  p.scrollTo({ top: firstRow ? 0 : p.scrollTop + y - topLine(i) - 8, behavior: 'instant' });
+  tops[i] = p.scrollTop;
 }
 export function go(i) {
-  if (i) settle(i); // Cover Flow meteen weg, zodat je het paneel ziet schuiven
   els.pano.scrollTo({ left: i * pw(), behavior: reduceMotion() ? 'auto' : 'smooth' });
 }
 let ticking = false;
-function onPanoEvent() {
-  clearTimeout(settleTimer);
-  settleTimer = setTimeout(() => settle(cur), 140);
-  schedule();
-}
 function schedule() {
   if (ticking) return;
   ticking = true;
@@ -157,7 +169,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 const glassAt = (top) => clamp((top - 60) / 36, 0, 1);
 
 function drawHeader(x, f, force) {
-  els.lbar.classList.toggle('on', tops[cur] > 40);
+  els.lbar.classList.toggle('on', tops[cur] > 40 && !els.panels[cur].classList.contains('cf-on'));
   if (!portrait) return;
   const i = Math.min(Math.floor(f), 2), t = f - i;
   let top = mix(clamp(tops[i], 0, BAR), clamp(tops[i + 1], 0, BAR), t);

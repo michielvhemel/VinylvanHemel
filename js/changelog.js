@@ -2,6 +2,15 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.29', date: '22 december 2026', title: 'Je albums blijven op hun plek',
+    intro: 'Kantel je iPhone en je bent nog precies waar je was.',
+    items: [
+      'Liggend zie je bij Albums steeds Cover Flow. Het raster schiet er niet meer even tussendoor.',
+      'Liever het raster? Kies onder ••• bij Albums liggend welke weergave je wilt.',
+      'In het raster blijven dezelfde platen in beeld als je kantelt, en verspringt er niets meer tijdens het scrollen.',
+    ],
+  },
+  {
     version: '1.0.28', date: '22 december 2026', title: 'Altijd een frisse start',
     intro: 'Veeg naar een ander tabblad en je begint weer bovenaan.',
     items: [
