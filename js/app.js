@@ -25,7 +25,11 @@ async function main() {
   const photosSoon = () => { clearTimeout(photoTimer); photoTimer = setTimeout(() => fetchArtistPhotos(), 3000); };
   onChange((what) => { if (what === 'albums' || what === 'all') photosSoon(); });
   photosSoon();
-  setTimeout(() => hqCovers(), 7000);
+  // Ontbrekende of onscherpe covers: ook na een herstel
+  let coverTimer;
+  const coversSoon = () => { clearTimeout(coverTimer); coverTimer = setTimeout(() => hqCovers(), 7000); };
+  onChange((what) => { if (what === 'all') coversSoon(); });
+  coversSoon();
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     // Updates: nieuwe versie direct oppakken (ook als de app alleen hervat wordt)

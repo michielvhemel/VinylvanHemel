@@ -1,0 +1,312 @@
+// Vertaalt de collectie naar tabbladen in de Excel-backup en weer terug.
+// Elk gegeven staat op één plek: leesbaar in een eigen kolom, of (ids, bronnen) in de kolom App-gegevens.
+// Wat Michiel in Excel aanpast, komt dus vanzelf mee terug.
+import { uuid, norm, nowISO, collator, fmtDateTime, plural } from './util.js';
+import { cleanArtistName } from './store.js';
+import { imageInfo } from './xlsx.js';
+
+const VERSION = 2; // 1 = .vvh
+const APP = 'Vinyl van Hemel';
+const REST = 'App-gegevens';
+const MAX = 32000; // Excel staat 32.767 tekens per cel toe
+
+// ---------- Datums ----------
+const pad = (n) => String(n).padStart(2, '0');
+const localDay = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const toSerial = (day) => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(day || ''); return m ? Math.round(Date.UTC(+m[1], m[2] - 1, +m[3]) / 864e5) + 25569 : day || ''; };
+const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+function toDay(v, d1904) {
+  let y, m, d;
+  if (typeof v === 'number') {
+    const t = new Date((Math.floor(v) + (d1904 ? 1462 : 0) - 25569) * 864e5);
+    return isNaN(t) ? undefined : t.toISOString().slice(0, 10);
+  }
+  const s = String(v).trim().toLowerCase();
+  let x = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
+  if (x) [, y, m, d] = x;
+  else if ((x = /^(\d{1,2})[-/. ](\d{1,2})[-/. ](\d{4})$/.exec(s))) [, d, m, y] = x;
+  else if ((x = /^(\d{1,2}) ([a-z]+)\.? (\d{4})$/.exec(s))) { [, d, , y] = x; m = MONTHS.indexOf(x[2] === 'maart' ? 'mrt' : x[2].slice(0, 3)) + 1; }
+  const t = new Date(Date.UTC(+y, m - 1, +d));
+  return !isNaN(t) && t.getUTCMonth() === m - 1 && t.getUTCDate() === +d ? t.toISOString().slice(0, 10) : undefined;
+}
+
+// ---------- Kolommen ----------
+// [kop, veld, soort, breedte, groep]; veld met een punt staat in een deel van de plaat
+const ALBUM = [
+  ['Artiest', 'artist', 'text', 26], ['Album', 'title', 'text', 34], ['Jaar', 'year', 'int', 8], ['Genre', 'genre', 'text', 18],
+  ['Rating', 'rating', 'int', 9, 'eigen'], ['Gekocht op', 'purchaseDate', 'date', 14, 'eigen'], ['Gekocht bij', 'purchasePlace', 'text', 20, 'eigen'],
+  ['Prijs (€)', 'price', 'money', 11, 'eigen'], ['Notities', 'notes', 'text', 44, 'eigen'], ['Toegevoegd op', 'addedAt', 'stamp', 16, 'eigen'],
+  ['Aantal nummers', null, 'int', 17, 'extra'], ['Label', 'pressing.label', 'text', 20, 'extra'], ['Catalogusnr.', 'pressing.catno', 'text', 16, 'extra'],
+  ['Land', 'pressing.country', 'text', 14, 'extra'], ['Persjaar', 'pressing.year', 'int', 11, 'extra'], ['Apple Music', 'appleUrl', 'text', 24, 'extra'],
+];
+const WISH = [
+  ['Artiest', 'artist', 'text', 26], ['Album', 'title', 'text', 34], ['Jaar', 'year', 'int', 8], ['Genre', 'genre', 'text', 18],
+  ['Prioriteit', 'priority', 'text', 12, 'eigen'], ['Toegevoegd op', 'addedAt', 'stamp', 16, 'eigen'], ['Apple Music', 'appleUrl', 'text', 24, 'extra'],
+];
+const TRACK = [['Kant', 'side', 'text', 8], ['Positie', 'position', 'text', 10], ['Nummer', 'title', 'text', 44], ['Duur', 'duration', 'dur', 9]];
+const STYLE = { text: 'text', dur: 'text', date: 'date', stamp: 'date', money: 'money', int: 'int' };
+
+const get = (o, path) => path.split('.').reduce((v, k) => v?.[k], o);
+function put(o, path, v) {
+  const [a, b] = path.split('.');
+  if (b) (o[a] = o[a] || {})[b] = v; else o[a] = v;
+}
+/** Alles wat geen eigen kolom heeft */
+function rest(item, cols, skip = []) {
+  const o = structuredClone(item);
+  for (const k of skip) delete o[k];
+  for (const [, f, kind] of cols) {
+    if (!f || kind === 'stamp') continue; // van tijdstempels blijft de precieze tijd bewaard
+    const [a, b] = f.split('.');
+    if (b) { if (o[a]) delete o[a][b]; } else delete o[a];
+  }
+  if (o.pressing && !Object.values(o.pressing).some((v) => v != null)) delete o.pressing;
+  return o;
+}
+const toCell = (v, kind) => (v == null || v === '' ? '' : kind === 'date' ? toSerial(v) : kind === 'stamp' ? toSerial(localDay(v)) : v);
+const sheet = (name, cols, rows, more = {}) => ({
+  name, rows: [cols.map((c) => c[0]), ...rows], widths: cols.map((c) => c[3]), heads: cols.map((c) => c[4]),
+  styles: cols.map((c) => (c[4] === 'app' ? 'code' : STYLE[c[2]])), filter: cols.length, ...more,
+});
+const APPCOL = [REST, null, 'text', 16, 'app'];
+const LINK = ['App-code', null, 'text', 16, 'app'];
+
+// ---------- Backup maken ----------
+async function picture(rec) {
+  try { return await toPicture(rec); } catch (e) { console.warn('backup-afbeelding', rec.id, e); return null; }
+}
+async function toPicture(rec) {
+  const read = async (b) => new Uint8Array(await b.arrayBuffer());
+  let data = await read(rec.blob), info = imageInfo(data);
+  if (!info) { // Excel kent alleen JPEG en PNG
+    const bmp = await createImageBitmap(rec.blob);
+    const c = document.createElement('canvas');
+    c.width = bmp.width; c.height = bmp.height;
+    c.getContext('2d').drawImage(bmp, 0, 0);
+    data = await read(await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.92)));
+    info = imageInfo(data);
+  }
+  return { data, ...info };
+}
+const byArtist = (a, b) => collator.compare(a.artist, b.artist) || (a.year || 9999) - (b.year || 9999) || collator.compare(a.title, b.title);
+
+export async function toSheets({ albums, artists, wishlist, blobs, settings, recent, createdAt }) {
+  const recs = new Map(blobs.map((b) => [b.id, b]));
+  albums = [...albums].sort(byArtist);
+  wishlist = [...wishlist].sort(byArtist);
+  artists = [...artists].sort((a, b) => collator.compare(a.name, b.name));
+
+  // Een notitie die niet in één cel past, loopt door in de kolommen ernaast
+  const more = Math.max(0, ...albums.map((a) => Math.ceil((a.notes || '').length / MAX) - 1));
+  const albumCols = [...ALBUM, ...Array.from({ length: more }, (_, i) => [`Notities vervolg ${i + 1}`, null, 'text', 20, 'eigen']), APPCOL];
+  const collectie = albums.map((a) => [
+    ...ALBUM.map(([, f, kind]) => (!f ? a.tracks?.length || '' : f === 'rating' ? a.rating || '' : f === 'notes' ? (a.notes || '').slice(0, MAX) : toCell(get(a, f), kind))),
+    ...Array.from({ length: more }, (_, i) => (a.notes || '').slice(MAX * (i + 1), MAX * (i + 2))),
+    JSON.stringify(rest(a, ALBUM, ['tracks'])),
+  ]);
+  const nummers = albums.flatMap((a) => (a.tracks || []).map((t) => [a.artist, a.title, ...TRACK.map(([, f, kind]) => toCell(t[f], kind)), a.id]));
+  const wish = wishlist.map((w) => [...WISH.map(([, f, kind]) => toCell(get(w, f), kind)), JSON.stringify(rest(w, WISH))]);
+
+  const hoezen = [], hoesPics = [], seen = new Set();
+  const cover = async (x, where) => {
+    const rec = recs.get(x.coverBlobId);
+    if (!rec || seen.has(rec.id)) return;
+    seen.add(rec.id);
+    const pic = await picture(rec);
+    if (!pic) return;
+    hoezen.push(['', x.artist, x.title, where, rec.id]);
+    hoesPics.push({ row: hoezen.length, name: `hoes ${rec.id}`, alt: `${x.artist} – ${x.title}`, ...pic });
+  };
+  for (const a of albums) await cover(a, 'Collectie');
+  for (const w of wishlist) await cover(w, 'Wishlist');
+
+  const artiesten = [], fotoPics = [];
+  for (const a of artists) {
+    const c = a.photoCredit, rec = recs.get(a.photoBlobId);
+    artiesten.push(['', a.name, albums.filter((x) => x.artistId === a.id).length, c ? [c.by, c.license].filter(Boolean).join(' · ') : '', JSON.stringify(rest(a, [['', 'name']]))]);
+    const pic = rec && await picture(rec);
+    if (pic) fotoPics.push({ row: artiesten.length, name: `foto ${rec.id}`, alt: a.name, ...pic });
+  }
+
+  const counts = { albums: albums.length, wishlist: wishlist.length, artists: artists.length, images: hoesPics.length + fotoPics.length, tracks: nummers.length };
+  // Toegangscodes gaan nooit mee: dit bestand is gewoon leesbaar
+  const safe = Object.fromEntries(Object.entries(settings || {}).filter(([k]) => !/token|secret|password|wachtwoord|herstelcode/i.test(k)));
+  const manifest = { app: APP, version: VERSION, createdAt, counts };
+  const over = [
+    ['Gemaakt op', fmtDateTime(createdAt)],
+    ['Inhoud', `${plural(counts.albums, 'plaat', 'platen')}, ${counts.wishlist} op je wishlist, ${plural(counts.tracks, 'nummer', 'nummers')}, ${plural(counts.images, 'hoes of foto', 'hoezen en foto’s')}`],
+    ['Kleuren van de kolommen', 'Crème: de plaat zelf. Goud: wat je zelf hebt ingevuld. Lavendel: aangevuld door de app. Grijs: alleen voor de app.'],
+    ['Alles terugzetten', 'Open de app, tik op ••• en kies “Herstel uit backup”. De app wordt dan precies wat er in dit bestand staat.'],
+    ['Zelf iets aanpassen', 'Dat kan op de tabbladen Collectie, Wishlist en Nummers, behalve in de grijze kolommen en bij Aantal nummers. Verwijder je een rij in Collectie of Wishlist, dan is die plaat na het terugzetten ook weg. Een nieuwe rij wordt een nieuwe plaat.'],
+    ['Discogs', 'Je Discogs-token staat om veiligheidsredenen niet in dit bestand. Koppel Discogs op een nieuw toestel opnieuw.'],
+    [REST, JSON.stringify({ ...manifest, settings: safe, recent })],
+  ];
+  return {
+    manifest,
+    sheets: [
+      sheet('Collectie', albumCols, collectie),
+      sheet('Wishlist', [...WISH, APPCOL], wish),
+      sheet('Nummers', [['Artiest', 0, 'text', 26], ['Album', 0, 'text', 34], ...TRACK.map((c) => [...c.slice(0, 4), 'extra']), LINK], nummers),
+      sheet('Artiesten', [['Foto', 0, '', 13], ['Artiest', 0, 'text', 30], ['Platen', 0, 'int', 10], ['Fotomaker en licentie', 0, 'text', 40, 'extra'], APPCOL], artiesten, { pics: fotoPics, rowHeight: 64, filter: 0 }),
+      sheet('Hoezen', [['Hoes', 0, '', 13], ['Artiest', 0, 'text', 26], ['Album', 0, 'text', 34], ['Staat in', 0, 'text', 12], LINK], hoezen, { pics: hoesPics, rowHeight: 64, filter: 0 }),
+      { name: 'Over dit bestand', rows: [['Onderdeel', 'Uitleg'], ...over], widths: [26, 100], styles: ['text', 'wrap'] },
+    ],
+  };
+}
+
+// ---------- Backup lezen ----------
+const key = (v) => norm(String(v ?? ''));
+/** Rijen als object op kolomkop. Numbers zet soms een titelregel boven de tabel of plakt iets achter de naam. */
+function table(book, name, need) {
+  for (const s of book.sheets.filter((x) => key(x.name).startsWith(key(name)))) {
+    const at = s.rows.findIndex((r, i) => i < 10 && r && need.every((n) => r.some((v) => key(v) === key(n))));
+    if (at < 0) continue;
+    const heads = Array.from(s.rows[at], key);
+    const list = [];
+    s.rows.forEach((r, i) => {
+      if (i <= at || !r.some((v) => v != null && String(v).trim() !== '')) return;
+      const o = { row: i };
+      heads.forEach((h, c) => { if (h && !(h in o)) o[h] = r[c] ?? ''; });
+      list.push(o);
+    });
+    return { list, pics: s.pics };
+  }
+  return null;
+}
+const json = (v) => { try { const o = JSON.parse(v); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { return {}; } };
+
+function fromRow(row, cols, d1904, bad) {
+  const o = json(row[key(REST)]);
+  for (const [head, f, kind] of cols) {
+    if (!f || !(key(head) in row)) continue;
+    const v = row[key(head)];
+    if (v === '' || v == null) { if (kind !== 'stamp') put(o, f, undefined); continue; }
+    if (kind === 'text') put(o, f, String(v));
+    else if (kind === 'dur') put(o, f, typeof v === 'number' ? duration(v) : String(v));
+    else if (kind === 'int' || kind === 'money') {
+      const n = typeof v === 'number' ? v : parseFloat(String(v).replace(/[^\d.,-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
+      if (isNaN(n)) bad.push(head); else put(o, f, kind === 'int' ? Math.round(n) : n);
+    } else {
+      const day = toDay(v, d1904);
+      if (!day) bad.push(head);
+      else if (kind === 'date') put(o, f, day);
+      else if (!o[f] || localDay(o[f]) !== day) put(o, f, new Date(`${day}T12:00:00`).toISOString());
+    }
+  }
+  return o;
+}
+// Excel maakt van een getypte 3:45 een tijdstip van 3 uur en 45 minuten
+const duration = (n) => { const m = Math.round(n * 1440); return `${Math.floor(m / 60)}:${pad(m % 60)}`; };
+
+export function fromSheets(book) {
+  const d = book.date1904, bad = [], warnings = [];
+  const main = table(book, 'Collectie', ['Artiest', 'Album', REST]);
+  if (!main) throw new Error('Dit Excel-bestand is geen backup van Vinyl van Hemel.');
+  const over = table(book, 'Over dit bestand', ['Onderdeel', 'Uitleg']);
+  const info = json(over?.list.find((r) => key(r.onderdeel) === key(REST))?.uitleg);
+  if (info.version > VERSION) throw new Error('Deze backup komt uit een nieuwere versie van de app.');
+
+  // Afbeeldingen: op naam, of anders op de rij waar ze staan
+  const images = new Map();
+  const collect = (t, idOf) => {
+    const loose = [];
+    for (const p of t?.pics || []) {
+      const id = /^(?:hoes|foto) (\S+)$/.exec(p.name)?.[1];
+      if (id && !images.has(id)) images.set(id, p.data); else loose.push(p);
+    }
+    for (const p of loose) {
+      const row = t.list.find((r) => r.row === p.row), id = row && idOf(row);
+      if (id && !images.has(id)) images.set(id, p.data);
+    }
+  };
+  collect(table(book, 'Hoezen', ['Artiest', 'Album', 'App-code']), (r) => String(r['app-code'] || ''));
+  const people = table(book, 'Artiesten', ['Artiest', REST]);
+  collect(people, (r) => json(r[key(REST)]).photoBlobId);
+
+  const used = new Set();
+  let missing = 0;
+  const picked = (o, field) => {
+    if (!o[field]) return;
+    if (images.has(o[field]) && !used.has(o[field])) { used.add(o[field]); return true; }
+    delete o[field];
+    missing++;
+    return false;
+  };
+  const items = (t, cols, make) => {
+    const ids = new Set();
+    return (t?.list || []).filter((r) => key(r.album) || key(r.artiest)).map((r) => {
+      const o = make(fromRow(r, cols, d, bad), r);
+      if (!o.id || ids.has(o.id)) o.id = uuid(); // nieuwe of gekopieerde rij
+      ids.add(o.id);
+      o.title = (o.title || '').trim() || 'Zonder titel';
+      o.artist = cleanArtistName(o.artist) || 'Onbekende artiest';
+      o.addedAt = o.addedAt || nowISO();
+      if (picked(o, 'coverBlobId') === false) { delete o.coverHQ; delete o.coverSource; }
+      return o;
+    });
+  };
+  const albums = items(main, ALBUM, (o, r) => {
+    o.rating = Math.min(5, Math.max(0, o.rating || 0));
+    o.notes = o.notes || '';
+    for (let i = 1; r[key(`Notities vervolg ${i}`)]; i++) o.notes += r[key(`Notities vervolg ${i}`)];
+    if (o.pressing && !Object.values(o.pressing).some((v) => v != null)) delete o.pressing;
+    o.updatedAt = o.updatedAt || nowISO();
+    o.tracks = [];
+    return o;
+  });
+  const wishTable = table(book, 'Wishlist', ['Artiest', 'Album']);
+  const wishlist = items(wishTable, WISH, (o) => { o.priority = key(o.priority) === 'hoog' ? 'hoog' : 'ooit'; return o; });
+
+  const byId = new Map(albums.map((a) => [a.id, a]));
+  const byName = new Map(albums.map((a) => [`${key(a.artist)}|${key(a.title)}`, a]));
+  const songs = table(book, 'Nummers', ['Artiest', 'Album', 'Nummer']);
+  let songCount = 0; // ook van platen die iemand zelf uit Collectie heeft gehaald
+  for (const r of songs?.list || []) {
+    const a = byId.get(String(r['app-code'] || '')) || (r['app-code'] ? null : byName.get(`${key(r.artiest)}|${key(r.album)}`));
+    if (!a) { songCount++; continue; }
+    const t = fromRow(r, TRACK, d, bad);
+    if (!t.title) continue;
+    a.tracks.push({ side: t.side || '', position: t.position || '', title: t.title, duration: t.duration || '' });
+    songCount++;
+  }
+
+  // Artiesten: de naam in Collectie telt. Is een artiest daar overal hernoemd, dan houdt hij zijn foto.
+  const known = (people?.list || []).filter((r) => key(r.artiest)).map((r) => ({ ...json(r[key(REST)]), name: String(r.artiest).trim() }));
+  const artists = new Map();
+  const claim = (a, x) => { artists.set(key(a.artist), x); a.artistId = x.id; a.artist = x.name; };
+  const open = albums.filter((a) => {
+    const x = artists.get(key(a.artist)) || known.find((k) => k.id && key(k.name) === key(a.artist));
+    if (x) claim(a, x);
+    return !x;
+  });
+  const taken = new Set([...artists.values()].map((x) => x.id));
+  for (const a of open) {
+    let x = artists.get(key(a.artist));
+    if (!x) {
+      const old = known.find((k) => k.id && k.id === a.artistId && !taken.has(k.id));
+      x = old ? { ...old, name: a.artist } : { id: uuid(), name: a.artist };
+      taken.add(x.id);
+    }
+    claim(a, x);
+  }
+  for (const x of artists.values()) if (picked(x, 'photoBlobId') === false) { delete x.photoCredit; delete x.photoCheckedAt; }
+
+  // Eerlijk zeggen wat er niet (meer) in het bestand zit
+  const was = info.counts || {};
+  if (missing) warnings.push(`${plural(missing, 'hoes of foto zit', 'hoezen of foto’s zitten')} niet meer in dit bestand. De app zoekt die online opnieuw. Eigen foto’s komen niet terug.`);
+  if (was.albums != null && was.albums !== albums.length) warnings.push(`Bij het maken stonden er ${plural(was.albums, 'plaat', 'platen')} in, nu ${albums.length}.`);
+  if (was.wishlist != null && was.wishlist !== wishlist.length) warnings.push(`Je wishlist had ${was.wishlist} platen, nu ${wishlist.length}.`);
+  if (was.tracks != null && songCount < was.tracks) warnings.push(`Er ontbreken ${plural(was.tracks - songCount, 'nummer', 'nummers')} van tracklists.`);
+  if (bad.length) warnings.push(`${plural(bad.length, 'cel is', 'cellen zijn')} niet te lezen en ${bad.length === 1 ? 'blijft' : 'blijven'} leeg (${[...new Set(bad)].join(', ')}).`);
+
+  const clean = (list) => list.map((o) => JSON.parse(JSON.stringify(o)));
+  const blobs = [...used].map((id) => {
+    const u8 = images.get(id), type = imageInfo(u8)?.ext === 'png' ? 'image/png' : 'image/jpeg';
+    return { id, blob: new Blob([u8], { type }), type };
+  });
+  return {
+    manifest: { app: APP, version: info.version || VERSION, createdAt: info.createdAt, counts: { ...was, albums: albums.length, wishlist: wishlist.length } },
+    data: { albums: clean(albums), artists: clean([...artists.values()]), wishlist: clean(wishlist), settings: info.settings, recent: info.recent },
+    blobs, warnings,
+  };
+}
