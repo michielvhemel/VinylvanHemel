@@ -127,8 +127,8 @@ export function ratingEl(value, onchange) {
       const on = i < cur;
       b.setAttribute('aria-checked', String(i + 1 === cur));
       const s = b.firstChild;
-      s.style.transform = `translateY(${on ? 0 : 10}px)`;
-      s.style.opacity = on ? 1 : 0.28;
+      s.style.transform = `translateY(${on ? 0 : 4}px)`;
+      s.style.opacity = on ? 1 : 0.32;
     });
   };
   for (let n = 1; n <= 5; n++) {

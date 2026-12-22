@@ -5,6 +5,7 @@ import { openSheet, actionSheet } from './sheet.js';
 import { coverEl, thumbEl, imgInto } from './common.js';
 import { openAlbum, openWish } from './album.js';
 import { downscale, fetchArtistPhotos, hasToken } from './api.js';
+import { tint } from './color.js';
 
 export function openArtist(id) {
   const a = artistById(id);
@@ -34,6 +35,7 @@ export function openArtist(id) {
         albums.length ? list(albums, (x) => [x.year, x.genre].filter(Boolean).join(' · ') || ' ', openAlbum) : null,
         wishes.length ? h('span', { class: 'seclabel' }, 'Op je wishlist') : null,
         wishes.length ? list(wishes, (x) => [x.year, x.priority].filter(Boolean).join(' · '), openWish) : null));
+      tint(s.el, { coverBlobId: art.photoBlobId, coverUrl: art.photoUrl }, latestAlbumOf(id));
     };
     draw();
   }, { cls: 'wide' });

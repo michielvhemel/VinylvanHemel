@@ -2,6 +2,16 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.10', date: '22 december 2026', title: 'Elke plaat zijn eigen kleur',
+    intro: 'Open een album of artiest en het scherm kleurt mee.',
+    items: [
+      'Albums krijgen de meest opvallende kleur van de hoes, artiesten die van hun foto of een hoes. Tekst en knoppen passen zich aan, zodat alles goed leesbaar blijft.',
+      'Logo, titel en kopjes krimpen in één vloeiende beweging mee met je vinger, en groeien net zo weer terug.',
+      'Laat je halverwege los, dan schuift de kop vanzelf open of dicht.',
+      'Voorbij het eerste en laatste paneel verschijnt geen andere achtergrondkleur meer.',
+    ],
+  },
+  {
     version: '1.0.9', date: '22 december 2026', title: 'Zoeken achter glas',
     intro: 'Zoek zonder uit het oog te verliezen waar je was.',
     items: ['Het scherm waar je vandaan komt, schemert zacht door het zoekvenster heen, ook terwijl je typt.'],
