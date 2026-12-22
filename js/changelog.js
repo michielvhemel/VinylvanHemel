@@ -2,6 +2,15 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.26', date: '22 december 2026', title: 'Thuis op elk scherm',
+    intro: 'Vinyl van Hemel past zich nu aan je telefoon of tablet aan.',
+    items: [
+      'Op een tablet zie je meer platen en artiesten naast elkaar, met dezelfde marges als op je iPhone.',
+      'Open je daar een album of artiest, dan staat de hoes of foto links en de rest ernaast.',
+      'Ook je wishlist en Toevoegen benutten de hele breedte.',
+    ],
+  },
+  {
     version: '1.0.24', date: '22 december 2026', title: 'Albums die meegeven',
     intro: 'Tik op een album en je voelt hem onder je vinger inzakken.',
     items: [

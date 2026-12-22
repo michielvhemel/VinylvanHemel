@@ -15,7 +15,7 @@
   --sb:max(env(safe-area-inset-bottom),16px);
   --sl:max(env(safe-area-inset-left),20px);
   --sr:max(env(safe-area-inset-right),20px);
-  --pw:min(100vw,480px);
+  --pw:100vw; --slide:1;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#fff;color:var(--night);font-family:var(--font);
@@ -394,7 +394,7 @@ img{display:block}
 .sda .pano{scroll-timeline:--pano x}
 .sda .big-title{animation:vvhTitle linear both;animation-timeline:--pano}
 .sda .trow{animation:vvhTabs linear both;animation-timeline:--pano}
-@keyframes vvhTitle{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(var(--pw) * -1.65 * var(--reach,1)),0,0)}}
+@keyframes vvhTitle{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(var(--pw) * -1.65 * var(--reach,1) * var(--slide)),0,0)}}
 @keyframes vvhTabs{0%{transform:translate3d(var(--o0,0px),0,0)}33.333%{transform:translate3d(var(--o1,0px),0,0)}66.667%{transform:translate3d(var(--o2,0px),0,0)}100%{transform:translate3d(var(--o3,0px),0,0)}}
 .pano-inner,.trow,.big-title{backface-visibility:hidden}
 .panel{contain:layout paint}
@@ -409,7 +409,7 @@ img{display:block}
    binnen de veilige randen (notch links of rechts, streepje onderaan). */
 .lbar{display:none}
 @media (orientation:landscape) and (max-height:600px){
-  :root{--st:max(env(safe-area-inset-top),8px);--pw:100vw;--lh:calc(env(safe-area-inset-top) + 56px)}
+  :root{--st:max(env(safe-area-inset-top),8px);--lh:calc(env(safe-area-inset-top) + 56px)}
   .big-title,.tabs,.topbar,.searchbtn,.fab{display:none}
   .lbar{position:absolute;left:0;right:0;top:0;height:var(--lh);padding:env(safe-area-inset-top) var(--sr) 0 var(--sl);z-index:10;
     display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid transparent;transition:background .25s,border-color .25s}
@@ -425,23 +425,13 @@ img{display:block}
   .ptr{top:calc(var(--lh) + 4px)}
   .grid3{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:16px 12px}
   .awrap{--gap:12px}
-  .wishes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .wishes .swipe:nth-last-child(2):nth-child(odd){border-bottom:0}
-  .addpanel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px;align-items:start}
-  .addpanel .searchfield{grid-area:1/1}
-  .addpanel .tiles2{grid-area:2/1}
-  .addpanel .subline{grid-area:1/2;align-self:end}
-  .addpanel .recent{grid-area:2/2}
   .empty{padding:8px 16px;gap:6px}
   .empty p{max-width:420px}
 
   .sheet{left:var(--sl);right:var(--sr);top:calc(var(--st) + 1px)!important}
-  .sheet.wide{max-width:760px}
-  .sheet.wide .body{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;align-items:start;align-content:start}
-  .sheet.wide .side{position:sticky;top:8px;gap:8px}
+  .sheet.wide .side{gap:8px}
   .side .alb-cover{width:min(34vh,144px);height:min(34vh,144px);flex-basis:auto}
-  .art-photo{height:min(52vh,220px);margin:0;border-radius:var(--r-card)}
-  .art-photo .fade{display:none}
+  .art-photo{height:min(52vh,220px)}
   .sheet .navbar{position:sticky;top:0;z-index:4;background:#F2F2F7}
   .asheet{bottom:var(--sb);max-height:calc(100% - var(--sb) - 12px);overflow-y:auto}
   .asheet button{height:48px}
@@ -464,4 +454,37 @@ img{display:block}
 /* Smalle iPhones: het plaatje alleen is genoeg */
 @media (orientation:landscape) and (max-height:600px) and (max-width:740px){
   .lbar .name span{display:none}
+}
+@media (orientation:landscape) and (max-height:600px) and (max-width:600px){
+  .lbar{gap:8px}
+  .ltabs{gap:12px}
+  .ltabs .tab{font-size:15px}
+}
+
+/* ---------- Ruim scherm (tablet, opengeklapte telefoon) ----------
+   Zelfde marges, tussenruimtes en tegelgrootte als op de iPhone; er past alleen meer naast elkaar.
+   Titel en kopjes passen hier helemaal en blijven staan (ROOMY in js/panorama.js is dezelfde grens). */
+@media (min-width:600px) and (min-height:601px){
+  :root{--slide:0}
+  .grid3{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}
+  .cam .frame{left:50%;right:auto;top:50%;width:min(64vw,56vh);transform:translate(-50%,-50%)}
+  .cam .frame.bar{width:min(76vw,560px);height:22%}
+}
+/* Liggende telefoon en ruim scherm: wishlist en Toevoegen in twee kolommen */
+@media (orientation:landscape) and (max-height:600px),(min-width:600px) and (min-height:601px){
+  .wishes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wishes .swipe:nth-last-child(2):nth-child(odd){border-bottom:0}
+  .addpanel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px;align-items:start}
+  .addpanel .searchfield{grid-area:1/1}
+  .addpanel .tiles2{grid-area:2/1}
+  .addpanel .subline{grid-area:1/2;align-self:end}
+  .addpanel .recent{grid-area:2/2}
+}
+/* Album en artiest: hoes of foto links, de rest rechts */
+@media (orientation:landscape) and (max-height:600px),(min-width:740px) and (min-height:601px){
+  .sheet.wide{max-width:760px}
+  .sheet.wide .body{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;align-items:start;align-content:start}
+  .sheet.wide .side{position:sticky;top:8px}
+  .sheet.wide .art-photo{margin:0;border-radius:var(--r-card)}
+  .sheet.wide .art-photo .fade{display:none}
 }
