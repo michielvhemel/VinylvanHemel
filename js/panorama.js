@@ -51,7 +51,7 @@ export function mountPanorama(root) {
   if (SDA) root.classList.add('sda');
   pano.addEventListener('scroll', schedule, { passive: true });
   panels.forEach((p, i) => {
-    p.addEventListener('scroll', () => { tops[i] = p.scrollTop; schedule(); pullIndicator(p); snapSoon(i); }, { passive: true });
+    p.addEventListener('scroll', () => { tops[i] = p.scrollTop; markSoon(i); schedule(); pullIndicator(p); snapSoon(i); }, { passive: true });
     p.addEventListener('touchstart', () => { touching = true; clearTimeout(snapTimer); }, { passive: true });
     for (const t of ['touchend', 'touchcancel']) p.addEventListener(t, () => { touching = false; snapSoon(i); }, { passive: true });
     if (i < 2) p.addEventListener('touchend', () => { if (p.scrollTop < -72) pullRefresh(); });
@@ -74,7 +74,7 @@ let PW = 352, IW = 0, OFFS = [0, 92, 204, 306];
 const SDA = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('animation-timeline: --a') && CSS.supports('timeline-scope: --a');
 const pw = () => PW;
 function measure() {
-  const old = PW;
+  const old = PW, turned = innerWidth !== IW;
   PW = els.panels[0].offsetWidth || 352;
   IW = innerWidth;
   // Na kantelen op hetzelfde paneel blijven
@@ -87,7 +87,33 @@ function measure() {
     if (SDA) OFFS.forEach((o, k) => els.root.style.setProperty(`--o${k}`, `${-o}px`));
   }
   if (artistCols && albumCols() !== artistCols) renderArtists();
+  if (turned) els.panels.forEach((p, i) => restore(i));
   onPano(true);
+}
+// Bij kantelen past er een ander aantal platen op een rij. Onthoud welke plaat bovenaan stond, zodat
+// je daarna op dezelfde plek in je collectie bent. Pas na zelf scrollen telt een nieuwe plaat.
+const marks = [null, null, null, null];
+let markTimer, restored = 0;
+const tilesOf = (i) => [...els.panels[i].querySelectorAll('.tile,.atile')];
+const topLine = (i) => els.panels[i].getBoundingClientRect().top + (portrait ? 97 : 60); // onderkant van de balk
+function markSoon(i) {
+  if (performance.now() - restored < 400) return;
+  clearTimeout(markTimer);
+  markTimer = setTimeout(() => {
+    if (innerWidth !== IW) return;
+    const y = topLine(i) + 24;
+    const n = els.panels[i].scrollTop > 0 ? tilesOf(i).findIndex((t) => t.getBoundingClientRect().bottom > y) : -1;
+    marks[i] = n < 0 ? null : n;
+  }, 100);
+}
+function restore(i) {
+  clearTimeout(markTimer);
+  const t = marks[i] == null ? null : tilesOf(i)[marks[i]];
+  if (!t) return;
+  restored = performance.now();
+  const p = els.panels[i];
+  p.scrollTo({ top: p.scrollTop + t.getBoundingClientRect().top - topLine(i) - 8, behavior: 'instant' });
+  tops[i] = p.scrollTop;
 }
 export function go(i) {
   els.pano.scrollTo({ left: i * pw(), behavior: reduceMotion() ? 'auto' : 'smooth' });

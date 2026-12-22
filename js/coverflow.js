@@ -35,9 +35,10 @@ function show() {
     const dx = e.touches[0].clientX - x0;
     if (!moved && Math.abs(dx) <= 10) return; // een tik met een trillende vinger blijft een tik
     moved = true;
+    if (e.cancelable) e.preventDefault(); // de panelen blijven staan
     pos = clamp(p0 - dx / 90, 0, items.length - 1);
     layout(true);
-  }, { passive: true });
+  }, { passive: false });
   el.addEventListener('touchend', (e) => {
     if (x0 == null) return;
     const v = (e.changedTouches[0].clientX - x0) / Math.max(1, performance.now() - t0);
@@ -52,6 +53,17 @@ function show() {
     }
     pos = clamp(Math.round(pos - v * 3), 0, items.length - 1);
     layout();
+  }, { passive: false });
+  // Trackpad of muiswiel bladert door de platen; zonder dit schuift het hele scherm naar Artiesten
+  let wheelEnd;
+  el.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    stopGlide();
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    pos = clamp(pos + (e.deltaMode ? d * 16 : d) / 90, 0, items.length - 1);
+    layout(true);
+    clearTimeout(wheelEnd);
+    wheelEnd = setTimeout(() => { if (!el) return; pos = Math.round(pos); layout(); }, 120);
   }, { passive: false });
   el.addEventListener('touchcancel', () => { if (x0 == null) return; x0 = null; pos = Math.round(pos); layout(); });
   // Alleen voor muis en toetsenbordhulp; na een vinger is de tik hierboven al afgehandeld
