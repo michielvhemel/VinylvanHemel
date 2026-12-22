@@ -1,14 +1,25 @@
 // Service worker: app werkt offline. Zware onderdelen (tekstherkenning, barcode) worden bij eerste gebruik bewaard.
-const VERSION = 'vvh-1.0.30';
+const VERSION = 'vvh-1.0.31';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/util.js', 'js/db.js', 'js/store.js', 'js/api.js', 'js/sheet.js', 'js/common.js', 'js/color.js',
   'js/panorama.js', 'js/press.js', 'js/tiles.js', 'js/album.js', 'js/add.js', 'js/camera.js', 'js/ocr.js', 'js/search.js', 'js/artist.js', 'js/artistphoto.js',
-  'js/settings.js', 'js/changelog.js', 'js/backup.js', 'js/backupsheets.js', 'js/xlsx.js', 'js/coverflow.js', 'js/opening.js',
+  'js/settings.js', 'js/changelog.js', 'js/backup.js', 'js/backupsheets.js', 'js/xlsx.js', 'js/coverflow.js', 'js/opening.js', 'js/startup.js',
   'vendor/fflate.js', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon.svg',
 ];
+const FILES = new Set(SHELL.map((f) => new URL(f, self.registration.scope).href));
+// Elke versie wordt in één keer en vers opgehaald. Met het versienummer in het adres kan er geen oud
+// bestand van een tussenstation tussen zitten. Mislukt er één, dan blijft de vorige versie gewoon werken.
+async function store() {
+  const cache = await caches.open(VERSION);
+  await Promise.all([...FILES].map(async (url) => {
+    const res = await fetch(`${url}?v=${VERSION}`, { cache: 'reload' });
+    if (!res.ok) throw new Error(`${url}: ${res.status}`);
+    await cache.put(url, res);
+  }));
+}
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(store().then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== 'vvh-vendor').map((k) => caches.delete(k)))).then(() => self.clients.claim()));
@@ -26,9 +37,8 @@ self.addEventListener('fetch', (e) => {
     }));
     return;
   }
-  // App-bestanden: eerst netwerk (dan heb je altijd de nieuwste versie), anders cache
-  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then((res) => {
-    if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); }
-    return res;
-  }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match('index.html'))));
+  // App-bestanden: meteen van de iPhone zelf, dus zonder op internet te wachten. Een nieuwe versie komt
+  // binnen via een nieuwe service worker (zie js/app.js). Al het andere, zoals voorbeeld/, gaat gewoon via het netwerk.
+  const file = url.origin + url.pathname;
+  if (FILES.has(file)) e.respondWith(caches.open(VERSION).then((c) => c.match(file)).then((hit) => hit || fetch(e.request)));
 });

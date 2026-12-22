@@ -1,6 +1,6 @@
 // Artiestfoto's van Wikimedia Commons, opgezocht via Wikidata.
 // Alleen foto's onder CC BY, CC BY-SA of CC0. "Public domain" slaan we bewust over: dat geldt vaak alleen in Amerika.
-import { state, artistById, albumsOfArtist, saveArtist, delBlob } from './store.js';
+import { state, artistById, albumsOfArtist, saveArtist, artistsChanged, delBlob } from './store.js';
 import { appleSearch, appleArtistIds, nameKey, storeImage } from './api.js';
 import { nowISO, sleep } from './util.js';
 
@@ -133,7 +133,7 @@ async function store(id, patch, replace) {
   const a = artistById(id);
   if (!a || (!replace && (a.photoBlobId || a.useCover))) { if (patch.photoBlobId) await delBlob(patch.photoBlobId); return false; }
   if (patch.photoBlobId) patch.useCover = false;
-  await saveArtist({ ...a, ...patch });
+  await saveArtist({ ...a, ...patch }, { silent: true });
   if (patch.photoBlobId && a.photoBlobId) await delBlob(a.photoBlobId);
   return true;
 }
@@ -182,7 +182,10 @@ export async function fetchArtistPhotos({ force, only, replace } = {}) {
     const list = state.artists.filter((a) => (!only || a.id === only) && wanted(a, force, replace));
     let n = 0;
     try {
-      for (let i = 0; i < list.length; i += BATCH) n += await handle(list.slice(i, i + BATCH), replace);
+      for (let i = 0; i < list.length; i += BATCH) {
+        // Per groepje één keer opnieuw tekenen, in plaats van na elke foto
+        try { n += await handle(list.slice(i, i + BATCH), replace); } finally { artistsChanged(); }
+      }
     } catch (e) { console.warn('artiestfoto', e); if (only) throw e; } // geen verbinding of te druk: volgende keer verder
     return n;
   })();

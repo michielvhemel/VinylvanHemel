@@ -5,7 +5,7 @@ import { openFull, openSheet, actionSheet } from './sheet.js';
 import { discogsBarcode, appleUPC, mbBarcode, hasToken, assignSides } from './api.js';
 import { searchOnline, resultRow, offline } from './add.js';
 import { openAdd } from './add.js';
-import { recognize, parseTracklist, prepare, goodLines, matchScore } from './ocr.js';
+import { recognize, warmUp, parseTracklist, prepare, goodLines, matchScore } from './ocr.js';
 
 // ---------- Barcode-detector (native of ZXing-WASM, lokaal) ----------
 let detectorP = null;
@@ -27,6 +27,14 @@ function getDetector() {
     })().catch((e) => { detectorP = null; throw e; });
   }
   return detectorP;
+}
+
+// Rustig na het openen alvast ophalen (1 MB), zodat de eerste scan meteen begint. sw.js bewaart de bestanden.
+export async function preloadScanner() {
+  if ('BarcodeDetector' in window || !navigator.serviceWorker?.controller || navigator.connection?.saveData) return;
+  for (const f of ['vendor/zxing/barcode-detector.js', 'vendor/zxing/zxing_reader.wasm']) {
+    try { if (!await caches.match(f)) await (await fetch(f)).arrayBuffer(); } catch { return; } // geen verbinding: dan pas bij gebruik
+  }
 }
 
 async function startStream(video) {
@@ -77,6 +85,7 @@ export function openCamera(mode = 'barcode') {
       shutter.style.display = m === 'hoes' ? '' : 'none';
       hint.textContent = m === 'barcode' ? 'Richt op de barcode op de achterkant' : 'Zet de voorkant van de hoes in het kader';
       clearTimeout(timer);
+      if (m === 'hoes') warmUp(); // tekstherkenning ophalen terwijl je richt
       if (m === 'barcode' && stream) scanLoop();
     };
     [['hoes', 'Hoes'], ['barcode', 'Barcode']].forEach(([m, l]) => modes.append(h('button', { 'data-m': m, onclick: () => setMode(m) }, l)));

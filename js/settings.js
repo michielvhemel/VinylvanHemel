@@ -5,6 +5,7 @@ import { openSheet } from './sheet.js';
 import { makeBackup, saveFile, viaShare, markBackedUp, readBackup, restore, preRestoreInfo } from './backup.js';
 import { testToken, diagnose } from './api.js';
 import { APP_VERSION, CHANGELOG } from './changelog.js';
+import { startup } from './startup.js';
 
 const IPHONE = /iPhone/.test(navigator.userAgent);
 const DIT = IPHONE ? 'deze iPhone' : 'dit toestel';
@@ -181,10 +182,12 @@ function openDiag() {
   }, { cls: 'grey' });
 }
 
+const secs = (ms) => `${(ms / 1000).toFixed(2).replace('.', ',')} s`;
 function openDevInfo() {
   openSheet((s) => {
     s.body.append(h('div', { class: 'bar' }, h('h2', null, 'Ontwikkelaarsinfo'), h('button', { class: 'rbtn glass', 'aria-label': 'Sluiten', onclick: () => s.close() }, icon('close'))),
-      h('div', { class: 'bcard' }, h('div', { class: 'hd' }, mark(40, 25), h('span', { style: 'display:flex;flex-direction:column' }, h('b', null, 'Vinyl van Hemel'), h('span', null, `Versie ${APP_VERSION}`)))),
+      h('div', { class: 'bcard' }, h('div', { class: 'hd' }, mark(40, 25), h('span', { style: 'display:flex;flex-direction:column' }, h('b', null, 'Vinyl van Hemel'), h('span', null, `Versie ${APP_VERSION}`))),
+        h('p', { class: 'hint', style: 'margin:0' }, `Laatste start: platen klaar na ${secs(startup.ready)}, langste hapering ${secs(startup.hitch)}`)),
       h('span', { class: 'seclabel' }, 'Versiegeschiedenis'),
       ...CHANGELOG.map((v) => h('article', { class: 'bcard vers' },
         h('div', { class: 'top' }, h('span', null, `Versie ${v.version}`), h('span', null, v.date)),
