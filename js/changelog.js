@@ -2,6 +2,15 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.16', date: '22 december 2026', title: 'Je artiesten, speels in beeld',
+    intro: 'Hoe meer platen je van een artiest hebt, hoe groter de tegel.',
+    items: [
+      'Artiesten staan nu in hetzelfde rooster als je albums, met kleine, middelgrote en grote vierkante tegels.',
+      'Alles sluit precies op elkaar aan, zonder lege plekken. Soms krijgt een artiest daarvoor een iets ander formaat.',
+      'Kantel je de iPhone, dan deelt het overzicht zich opnieuw in.',
+    ],
+  },
+  {
     version: '1.0.15', date: '22 december 2026', title: 'Meteen in de juiste kleur',
     intro: 'Open een album of artiest en de kleur is er al.',
     items: [

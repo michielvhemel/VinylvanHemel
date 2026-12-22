@@ -8,6 +8,7 @@ import { openAdd } from './add.js';
 import { openCamera } from './camera.js';
 import { openSearch } from './search.js';
 import { openSettings } from './settings.js';
+import { layoutTiles } from './tiles.js';
 import { fetchTracksFor, fetchArtistPhotos, storeImage, appleCover } from './api.js';
 
 const NAMES = ['Albums', 'Artiesten', 'Wishlist', 'Toevoegen'];
@@ -83,6 +84,7 @@ function measure() {
     OFFS = btns.map((b) => b.offsetLeft - base);
     if (SDA) OFFS.forEach((o, k) => els.root.style.setProperty(`--o${k}`, `${-o}px`));
   }
+  if (artistCols && albumCols() !== artistCols) renderArtists();
   onPano(true);
 }
 // Het paneel waarop het vegen tot rust kwam (Cover Flow hoort alleen bij Albums)
@@ -235,6 +237,14 @@ export function renderAlbums() {
   box.replaceChildren(h('span', { class: 'subline' }, plural(list.length, 'plaat', 'platen')), grid);
 }
 
+// Evenveel kolommen als het albumrooster: drie staand, meer als de iPhone gekanteld is
+function albumCols() {
+  const g = inner(0).querySelector('.grid3');
+  const n = g ? getComputedStyle(g).gridTemplateColumns.split(' ').filter((v) => v.endsWith('px')).length : 0;
+  return Math.max(3, n);
+}
+let artistCols = 0;
+
 export function renderArtists() {
   const list = artistsWithCounts();
   const box = inner(1);
@@ -242,18 +252,19 @@ export function renderArtists() {
     box.replaceChildren(h('span', { class: 'subline' }, '0 artiesten'), h('p', { class: 'hint' }, 'Zodra je platen toevoegt, verschijnen hier je artiesten. Hoe meer platen, hoe groter de tegel.'));
     return;
   }
-  const grid = h('div', { class: 'agrid' });
-  for (const a of list) {
-    const size = a.count >= 6 ? 's3' : a.count >= 3 ? 's2' : 's1';
-    const t = h('button', { class: 'atile ' + size, onclick: () => openArtist(a.id), 'aria-label': `${a.name}, ${plural(a.count, 'plaat', 'platen')}` });
+  artistCols = albumCols();
+  const grid = h('div', { class: 'agrid', style: `--cols:${artistCols}` });
+  for (const { i, size, x, y } of layoutTiles(list.map((a) => a.count), artistCols).tiles) {
+    const a = list[i];
+    const t = h('button', { class: `atile s${size}`, style: `grid-area:${y + 1}/${x + 1}/span ${size}/span ${size}`, onclick: () => openArtist(a.id), 'aria-label': `${a.name}, ${plural(a.count, 'plaat', 'platen')}` });
     if (!imgInto(t, a.photoBlobId, a.photoUrl)) {
       const l = latestAlbumOf(a.id);
-      if (!(l && imgInto(t, l.coverBlobId, l.coverUrl))) t.append(h('span', { style: 'position:absolute;right:10px;top:10px;width:64px;height:64px', html: '' }, icon('person')));
+      if (!(l && imgInto(t, l.coverBlobId, l.coverUrl))) t.append(h('span', { style: 'position:absolute;left:25%;top:10%;width:50%;height:50%', html: '' }, icon('person')));
     }
     t.append(h('span', { class: 'lbl glass' }, h('b', { class: 'one' }, a.name), h('span', { class: 'one' }, plural(a.count, 'plaat', 'platen'))));
     grid.append(t);
   }
-  box.replaceChildren(h('span', { class: 'subline' }, plural(list.length, 'artiest', 'artiesten')), grid);
+  box.replaceChildren(h('span', { class: 'subline' }, plural(list.length, 'artiest', 'artiesten')), h('div', { class: 'awrap' }, grid));
 }
 
 export function renderWish() {
