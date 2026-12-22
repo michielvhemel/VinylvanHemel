@@ -72,6 +72,8 @@ export function mountPanorama(root) {
 let PW = 352, IW = 0, OFFS = [0, 92, 204, 306];
 // Scroll-gestuurde animatie (Safari 26+): titel en kopjes schuiven bij het vegen op de GPU, zonder JavaScript per frame.
 const SDA = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('animation-timeline: --a') && CSS.supports('timeline-scope: --a');
+// Ruim scherm (zelfde grens als in app.css): titel en kopjes passen helemaal en schuiven niet mee
+const ROOMY = matchMedia('(min-width: 600px) and (min-height: 601px)');
 const pw = () => PW;
 function measure() {
   const old = PW;
@@ -83,7 +85,7 @@ function measure() {
   portrait = btns[0].offsetWidth > 0; // liggend zijn deze kopjes verborgen
   if (portrait) {
     const base = btns[0].offsetLeft;
-    OFFS = btns.map((b) => b.offsetLeft - base);
+    OFFS = btns.map((b) => (ROOMY.matches ? 0 : b.offsetLeft - base));
     if (SDA) OFFS.forEach((o, k) => els.root.style.setProperty(`--o${k}`, `${-o}px`));
   }
   if (artistCols && albumCols() !== artistCols) renderArtists();
@@ -155,7 +157,7 @@ function drawHeader(x, f, force) {
   const p = Math.min(1, top / SHRINK);
 
   // Met SDA loopt het opzij schuiven via CSS; --reach bepaalt hieronder alleen hoe ver
-  if (!SDA) els.title.style.transform = `translate3d(${-0.55 * x * (1 - p)}px,0,0)`;
+  if (!SDA) els.title.style.transform = `translate3d(${ROOMY.matches ? 0 : -0.55 * x * (1 - p)}px,0,0)`;
 
   const key = `${top.toFixed(2)}|${glass.toFixed(3)}`;
   if (key === drawn && !force) return;
@@ -241,7 +243,7 @@ export function renderAlbums() {
   box.replaceChildren(h('span', { class: 'subline' }, plural(list.length, 'plaat', 'platen')), grid);
 }
 
-// Evenveel kolommen als het albumrooster: drie staand, meer als de iPhone gekanteld is
+// Evenveel kolommen als het albumrooster: drie op een staande telefoon, meer op een breder scherm
 function albumCols() {
   const g = inner(0).querySelector('.grid3');
   const n = g ? getComputedStyle(g).gridTemplateColumns.split(' ').filter((v) => v.endsWith('px')).length : 0;

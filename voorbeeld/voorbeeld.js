@@ -1,4 +1,4 @@
-// Voorbeeldvenster: toont de echte app op iPhone 14-formaat en volgt wijzigingen vanzelf.
+// Voorbeeldvenster: toont de echte app op het formaat van een telefoon of tablet en volgt wijzigingen vanzelf.
 const REPO = 'michielvhemel/VinylvanHemel';
 const CONTROLE_MS = 2 * 60 * 1000; // GitHub staat zonder inloggen 60 verzoeken per uur toe
 const $ = (id) => document.getElementById(id);
@@ -107,18 +107,29 @@ function kies(id) {
   toon();
 }
 
-// ---------- iPhone nabootsen in de app ----------
-// Een iframe kent geen veilige randen: vul env(safe-area-inset-*) met de waarden van een iPhone 14.
-// Staand is boven 0, omdat de app onder de statusbalk begint.
-const RANDEN = {
-  staand: { top: 0, right: 0, bottom: 34, left: 0 },
-  liggend: { top: 0, right: 47, bottom: 21, left: 47 },
-};
+// ---------- Toestel nabootsen in de app ----------
+// Maten in punten, staand. balk = hoogte van de statusbalk; onder = [staand, liggend] en zij = vrije randen.
+const TOESTELLEN = [
+  { id: 'iphone-14', naam: 'iPhone 14', b: 390, h: 844, balk: 47, onder: [34, 21], zij: 47, camera: 'inkeping', hoek: 47 },
+  { id: 'iphone-se', naam: 'iPhone SE', b: 375, h: 667, balk: 20, onder: [0, 0], zij: 0, hoek: 6 },
+  { id: 'iphone-17-pro-max', naam: 'iPhone 17 Pro Max', b: 440, h: 956, balk: 62, onder: [34, 21], zij: 62, camera: 'eiland', hoek: 55 },
+  { id: 'android', naam: 'Android-telefoon', b: 360, h: 800, balk: 32, onder: [24, 24], zij: 0, hoek: 30 },
+  { id: 'ipad-mini', naam: 'iPad mini', b: 744, h: 1133, balk: 24, onder: [20, 20], zij: 0, hoek: 20, tablet: true },
+  { id: 'ipad-air', naam: 'iPad Air 11 inch', b: 820, h: 1180, balk: 24, onder: [20, 20], zij: 0, hoek: 20, tablet: true },
+  { id: 'ipad-pro', naam: 'iPad Pro 13 inch', b: 1032, h: 1376, balk: 24, onder: [20, 20], zij: 0, hoek: 24, tablet: true },
+];
+let toestel = TOESTELLEN.find((t) => t.id === localStorage.getItem('vvh-voorbeeld-toestel')) || TOESTELLEN[0];
+const maten = () => (liggend() ? [toestel.h, toestel.b] : [toestel.b, toestel.h]);
+// Een iframe kent geen veilige randen: vul env(safe-area-inset-*) met die van het gekozen toestel.
+// Boven is 0, omdat de app onder de statusbalk begint (een liggende telefoon heeft er geen).
+const randen = () => (liggend()
+  ? { top: 0, right: toestel.zij, bottom: toestel.onder[1], left: toestel.zij }
+  : { top: 0, right: 0, bottom: toestel.onder[0], left: 0 });
 const liggend = () => document.body.classList.contains('liggend');
 function zetRanden() {
   const doc = app.contentDocument;
   if (!doc?.documentElement) return;
-  for (const [kant, px] of Object.entries(RANDEN[liggend() ? 'liggend' : 'staand'])) {
+  for (const [kant, px] of Object.entries(randen())) {
     doc.documentElement.style.setProperty(`--iphone-${kant}`, `${px}px`);
   }
 }
@@ -192,7 +203,7 @@ function tekenLijst() {
 }
 let echt = localStorage.getItem('vvh-voorbeeld-100') === '1';
 function pasMaatAan() {
-  const [b, h] = liggend() ? [844 + 28, 390 + 28] : [390 + 28, 844 + 28];
+  const [b, h] = maten().map((m) => m + 28);
   const podium = $('podium');
   const schaal = echt ? 1 : Math.min(1, (podium.clientWidth - 36) / b, (podium.clientHeight - 36) / h);
   $('telefoon').style.transform = `scale(${schaal})`;
@@ -200,14 +211,34 @@ function pasMaatAan() {
   $('plek').style.height = `${h * schaal}px`;
   $('maat').setAttribute('aria-pressed', String(echt));
 }
-$('draai').addEventListener('click', () => { document.body.classList.toggle('liggend'); zetRanden(); pasMaatAan(); });
+function toonToestel() {
+  const [b, h] = maten();
+  const stijl = $('telefoon').style;
+  stijl.setProperty('--w', `${b}px`);
+  stijl.setProperty('--h', `${h}px`);
+  stijl.setProperty('--balk', `${liggend() && !toestel.tablet ? 0 : toestel.balk}px`);
+  stijl.setProperty('--hoek', `${toestel.hoek}px`);
+  $('inkeping').className = toestel.camera || '';
+  $('inkeping').hidden = !toestel.camera;
+  $('streep').hidden = !toestel.onder[0];
+  $('formaat').textContent = `${toestel.naam} · ${b} × ${h}`;
+  zetRanden();
+  pasMaatAan();
+}
+$('toestel').append(...TOESTELLEN.map((t) => new Option(t.naam, t.id, false, t === toestel)));
+$('toestel').addEventListener('change', (e) => {
+  toestel = TOESTELLEN.find((t) => t.id === e.target.value);
+  localStorage.setItem('vvh-voorbeeld-toestel', toestel.id);
+  toonToestel();
+});
+$('draai').addEventListener('click', () => { document.body.classList.toggle('liggend'); toonToestel(); });
 $('herlaad').addEventListener('click', herlaad);
 $('maat').addEventListener('click', () => { echt = !echt; localStorage.setItem('vvh-voorbeeld-100', echt ? '1' : '0'); pasMaatAan(); });
 addEventListener('resize', pasMaatAan);
 
 const klok = () => { $('klok').textContent = new Date().toLocaleTimeString('nl-NL', { hour: 'numeric', minute: '2-digit' }); };
 klok(); setInterval(klok, 5000);
-pasMaatAan();
+toonToestel();
 toon();
 controleer();
 setInterval(() => { if (!document.hidden) controleer(); }, CONTROLE_MS);
