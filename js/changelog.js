@@ -2,6 +2,14 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.20', date: '22 december 2026', title: 'Open zonder onderbreking',
+    intro: 'De app herinnert je niet meer aan een backup.',
+    items: [
+      'De melding over een backup bij het openen is weg, net als de schakelaar ervoor in Instellingen.',
+      'Een backup maak je nog steeds zelf wanneer je wilt, via ••• in de app.',
+    ],
+  },
+  {
     version: '1.0.18', date: '22 december 2026', title: 'Een zachtere zonsopkomst',
     intro: 'De app opent meteen in één vloeiend kleurverloop.',
     items: [

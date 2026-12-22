@@ -30,7 +30,6 @@ export function openSettings() {
           xbtn,
           pre ? h('button', { class: 'srow', onclick: () => undoRestore(pre, s) }, h('span', { style: 'display:flex;flex-direction:column' }, 'Stand van vóór herstel', h('span', { class: 'muted', style: 'font-size:12px' }, `${fmtDateTime(pre.at)} · ${plural(pre.counts.albums, 'plaat', 'platen')}`)), h('span', { class: 'val' }, icon('chev'))) : null),
         h('div', { class: 'card' },
-          h('div', { class: 'srow' }, h('span', { style: 'display:flex;flex-direction:column' }, 'Herinner me wekelijks', h('span', { class: 'muted', style: 'font-size:12px' }, 'aan een backup, als je de app opent')), toggle(st.weeklyBackupReminder, (v) => setSettings({ weeklyBackupReminder: v }), 'Herinner me wekelijks aan een backup')),
           h('div', { class: 'srow' }, 'Cover Flow bij kantelen', toggle(st.coverFlow, (v) => setSettings({ coverFlow: v }), 'Cover Flow bij kantelen'))),
         h('span', { class: 'seclabel' }, 'Bronnen'),
         h('div', { class: 'card' },
