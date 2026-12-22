@@ -2,6 +2,14 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.28', date: '22 december 2026', title: 'Altijd een frisse start',
+    intro: 'Veeg naar een ander tabblad en je begint weer bovenaan.',
+    items: [
+      'Albums, Artiesten, Wishlist en Toevoegen openen altijd bovenaan, ook als je er eerder naar beneden had gescrold.',
+      'Open en sluit je een album of artiest, dan blijf je gewoon op dezelfde plek.',
+    ],
+  },
+  {
     version: '1.0.26', date: '22 december 2026', title: 'Thuis op elk scherm',
     intro: 'Vinyl van Hemel past zich nu aan je telefoon of tablet aan.',
     items: [
