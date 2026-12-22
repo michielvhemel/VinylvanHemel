@@ -4,11 +4,13 @@
 // aantal platen het dichtst bij het benodigde formaat ligt.
 const SIZES = [1, 2, 3];
 
-/** Vanaf hoeveel platen een tegel middelgroot (mid) of groot (big) hoort te zijn. */
+/**
+ * Vanaf hoeveel platen een tegel middelgroot (mid) of groot (big) hoort te zijn. Uitgangspunt: 2 en 3 platen.
+ * Heeft de middelste artiest er al veel, dan schuiven de grenzen mee.
+ */
 function limits(counts) {
-  const mean = counts.reduce((a, b) => a + b, 0) / counts.length;
-  const mid = Math.max(2, 0.8 * mean);
-  return { mid, big: Math.max(3, 1.6 * mean, 0.6 * Math.max(...counts)) };
+  const median = [...counts].sort((a, b) => a - b)[counts.length >> 1];
+  return { mid: Math.max(2, 0.8 * median), big: Math.max(3, 1.5 * median) };
 }
 // Hoeveel platen iemand van een formaat af zit; 0 = past precies
 function off(count, size, { mid, big }) {
@@ -56,7 +58,9 @@ function* options(counts, cols) {
       const area = 9 * big + 4 * mid + small;
       if (area % cols || !fits(2 * mid, 3 * big, area / cols)) continue;
       const total = (k) => sums[3][big][k] + sums[2][big + mid][k] - sums[2][big][k] + sums[1][n][k] - sums[1][big + mid][k];
-      list.push({ big, mid, cost: total(0), moved: total(1) });
+      // In drie kolommen: grote tegels die direct onder elkaar zouden komen, liever kleiner maken
+      const stacked = cols === 3 ? Math.max(0, big - 1 - mid - (small - 2 * mid) / 3) : 0;
+      list.push({ big, mid, cost: total(0) + 2 * stacked, moved: total(1) });
     }
   }
   list.sort((a, b) => a.cost - b.cost || a.moved - b.moved || b.mid - a.mid);

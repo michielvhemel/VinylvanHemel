@@ -3,8 +3,9 @@ import { load, state } from './store.js';
 import { mountPanorama } from './panorama.js';
 import { playOpening } from './opening.js';
 import { initCoverFlow } from './coverflow.js';
-import { fetchArtistPhotos, hasToken, upgradeCovers } from './api.js';
-import { saveAlbum, saveWish, delBlob, refresh } from './store.js';
+import { upgradeCovers } from './api.js';
+import { fetchArtistPhotos } from './artistphoto.js';
+import { saveAlbum, saveWish, delBlob, refresh, onChange } from './store.js';
 import { initColors } from './color.js';
 
 async function main() {
@@ -19,7 +20,11 @@ async function main() {
   initCoverFlow();
 
   if (state.albums.length) navigator.storage?.persist?.().catch(() => {});
-  if (hasToken()) setTimeout(() => fetchArtistPhotos(), 6000);
+  // Artiestfoto's: kort na het openen, en opnieuw als er platen bij komen
+  let photoTimer;
+  const photosSoon = () => { clearTimeout(photoTimer); photoTimer = setTimeout(() => fetchArtistPhotos(), 3000); };
+  onChange((what) => { if (what === 'albums' || what === 'all') photosSoon(); });
+  photosSoon();
   setTimeout(() => hqCovers(), 7000);
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {

@@ -2,12 +2,21 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
-    version: '1.0.21', date: '22 december 2026', title: 'Je artiesten, speels in beeld',
+    version: '1.0.23', date: '22 december 2026', title: 'Je artiesten, speels in beeld',
     intro: 'Hoe meer platen je van een artiest hebt, hoe groter de tegel.',
     items: [
       'Artiesten staan nu in hetzelfde rooster als je albums, met kleine, middelgrote en grote vierkante tegels.',
       'Alles sluit precies op elkaar aan, zonder lege plekken. Soms krijgt een artiest daarvoor een iets ander formaat.',
       'Kantel je de iPhone, dan deelt het overzicht zich opnieuw in.',
+    ],
+  },
+  {
+    version: '1.0.22', date: '22 december 2026', title: 'De artiest in beeld',
+    intro: 'Bij Artiesten zie je nu foto’s van de artiesten zelf.',
+    items: [
+      'De app zoekt vanzelf een foto bij je artiesten en bewaart die op je iPhone.',
+      'Alleen foto’s die duidelijk vrij te gebruiken zijn, met de maker en de licentie op de artiestpagina.',
+      'Geen vrije foto gevonden? Dan blijft de hoes staan, of je kiest zelf een foto met de cameraknop.',
     ],
   },
   {

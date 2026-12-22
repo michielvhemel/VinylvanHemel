@@ -9,7 +9,8 @@ import { openCamera } from './camera.js';
 import { openSearch } from './search.js';
 import { openSettings } from './settings.js';
 import { layoutTiles } from './tiles.js';
-import { fetchTracksFor, fetchArtistPhotos, storeImage, appleCover } from './api.js';
+import { fetchTracksFor, storeImage, appleCover } from './api.js';
+import { fetchArtistPhotos } from './artistphoto.js';
 
 const NAMES = ['Albums', 'Artiesten', 'Wishlist', 'Toevoegen'];
 let els = {};
