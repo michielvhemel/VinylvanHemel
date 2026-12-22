@@ -357,8 +357,9 @@ img{display:block}
 .ok{color:#248A3D;font-weight:600}
 
 /* Cover Flow */
-.cf{position:absolute;inset:0;background:linear-gradient(180deg,#fff 0%,#FDF7E9 100%);z-index:9;display:flex;flex-direction:column;overflow:hidden;touch-action:none;animation:cfIn .25s ease both}
+.cf{position:absolute;left:0;top:0;bottom:0;width:var(--pw);background:linear-gradient(180deg,#fff 0%,#FDF7E9 100%);z-index:9;display:flex;flex-direction:column;overflow:hidden;touch-action:none;animation:cfIn .25s ease both}
 @keyframes cfIn{from{opacity:0}}
+.cf-on .panel-inner{visibility:hidden}
 .cf .stage{position:absolute;left:0;right:0;top:8%;height:62%;perspective:900px}
 .cf .it{position:absolute;left:50%;top:50%;width:min(46vh,240px);aspect-ratio:1/1;margin-left:calc(min(46vh,240px) / -2);margin-top:calc(min(46vh,240px) / -2);transition:transform .35s var(--ease-spring);will-change:transform}
 .cf .it .cover{border-radius:6px;box-shadow:0 20px 40px rgba(0,0,0,.25)}

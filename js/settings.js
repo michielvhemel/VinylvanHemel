@@ -1,5 +1,5 @@
 // Instellingen: backup, herstel, Excel, schakelaars, bronnen
-import { h, icon, mark, toggle, toast, fmtDateTime, pickFile, plural, loader } from './util.js';
+import { h, icon, mark, toast, fmtDateTime, pickFile, plural, loader } from './util.js';
 import { state, setSettings } from './store.js';
 import { openSheet } from './sheet.js';
 import { makeBackup, shareFile, markBackedUp, readBackup, restore, exportExcel, preRestoreInfo } from './backup.js';
@@ -30,7 +30,7 @@ export function openSettings() {
           xbtn,
           pre ? h('button', { class: 'srow', onclick: () => undoRestore(pre, s) }, h('span', { style: 'display:flex;flex-direction:column' }, 'Stand van vóór herstel', h('span', { class: 'muted', style: 'font-size:12px' }, `${fmtDateTime(pre.at)} · ${plural(pre.counts.albums, 'plaat', 'platen')}`)), h('span', { class: 'val' }, icon('chev'))) : null),
         h('div', { class: 'card' },
-          h('div', { class: 'srow' }, 'Cover Flow bij kantelen', toggle(st.coverFlow, (v) => setSettings({ coverFlow: v }), 'Cover Flow bij kantelen'))),
+          h('div', { class: 'srow' }, 'Albums liggend', viewChoice())),
         h('span', { class: 'seclabel' }, 'Bronnen'),
         h('div', { class: 'card' },
           h('button', { class: 'srow', onclick: () => openToken(draw) }, 'Discogs', h('span', { class: 'val' }, st.discogsToken ? h('span', { class: 'ok' }, 'Verbonden') : 'Koppelen', icon('chev'))),
@@ -48,6 +48,19 @@ export function openSettings() {
     };
     draw();
   }, { cls: 'grey' });
+}
+
+// Liggend: Cover Flow of het raster
+function viewChoice() {
+  const seg = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Albums in liggende stand', style: 'width:176px' });
+  const draw = () => [...seg.children].forEach((b, i) => {
+    const on = (i === 0) === !!state.settings.coverFlow;
+    b.setAttribute('aria-checked', String(on)); b.setAttribute('aria-selected', String(on));
+  });
+  [['Cover Flow', true], ['Raster', false]].forEach(([label, v]) => seg.append(
+    h('button', { role: 'radio', onclick: async () => { await setSettings({ coverFlow: v }); draw(); } }, label)));
+  draw();
+  return seg;
 }
 
 async function doShare(btn, make, busyText, onDone) {

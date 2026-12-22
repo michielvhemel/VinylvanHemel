@@ -49,7 +49,7 @@ export function mountPanorama(root) {
   [els.mark, els.h1, els.mini] = title.children;
 
   if (SDA) root.classList.add('sda');
-  pano.addEventListener('scroll', onPanoEvent, { passive: true });
+  pano.addEventListener('scroll', schedule, { passive: true });
   panels.forEach((p, i) => {
     p.addEventListener('scroll', () => { tops[i] = p.scrollTop; schedule(); pullIndicator(p); snapSoon(i); }, { passive: true });
     p.addEventListener('touchstart', () => { touching = true; clearTimeout(snapTimer); }, { passive: true });
@@ -89,26 +89,10 @@ function measure() {
   if (artistCols && albumCols() !== artistCols) renderArtists();
   onPano(true);
 }
-// Het paneel waarop het vegen tot rust kwam (Cover Flow hoort alleen bij Albums)
-let settled = 0, settleTimer;
-const settleFns = new Set();
-export const currentPanel = () => settled;
-export const onPanel = (fn) => settleFns.add(fn);
-function settle(i) {
-  if (i === settled) return;
-  settled = i;
-  settleFns.forEach((fn) => fn(i));
-}
 export function go(i) {
-  if (i) settle(i); // Cover Flow meteen weg, zodat je het paneel ziet schuiven
   els.pano.scrollTo({ left: i * pw(), behavior: reduceMotion() ? 'auto' : 'smooth' });
 }
 let ticking = false;
-function onPanoEvent() {
-  clearTimeout(settleTimer);
-  settleTimer = setTimeout(() => settle(cur), 140);
-  schedule();
-}
 function schedule() {
   if (ticking) return;
   ticking = true;
@@ -145,7 +129,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 const glassAt = (top) => clamp((top - 60) / 36, 0, 1);
 
 function drawHeader(x, f, force) {
-  els.lbar.classList.toggle('on', tops[cur] > 40);
+  els.lbar.classList.toggle('on', tops[cur] > 40 && !els.panels[cur].classList.contains('cf-on'));
   if (!portrait) return;
   const i = Math.min(Math.floor(f), 2), t = f - i;
   let top = mix(clamp(tops[i], 0, BAR), clamp(tops[i + 1], 0, BAR), t);

@@ -3,26 +3,30 @@ import { h, clamp, reduceMotion } from './util.js';
 import { state, albumsSorted, onChange } from './store.js';
 import { coverEl, thumbEl } from './common.js';
 import { openAlbum } from './album.js';
-import { currentPanel, onPanel } from './panorama.js';
 import { topLayer } from './sheet.js';
 
 let el = null, items = [], pos = 0;
 const mq = matchMedia('(orientation: landscape) and (max-height: 600px)');
 
 export function initCoverFlow() {
+  // Liggend staat Cover Flow vast in het paneel Albums, in plaats van het raster. Hij schuift dus
+  // mee bij het wisselen van paneel en het raster komt er nooit even onder vandaan.
   const check = () => {
-    const want = mq.matches && state.settings.coverFlow && state.albums.length > 0 && currentPanel() === 0;
+    const want = mq.matches && state.settings.coverFlow && state.albums.length > 0;
     if (want && !el) show(); else if (!want && el) hide();
   };
   mq.addEventListener ? mq.addEventListener('change', check) : mq.addListener(check);
-  onPanel(check);
+  // iOS meldt een draai niet altijd als de app op dat moment op de achtergrond stond
+  addEventListener('resize', check);
+  document.addEventListener('visibilitychange', check);
   onChange((w) => { check(); if (el && (w === 'albums' || w === 'all')) build(); });
   check();
 }
 
 function show() {
   el = h('div', { class: 'cf', role: 'region', 'aria-label': 'Cover Flow' });
-  document.getElementById('app').append(el); // onder de liggende balk en onder alle sheets
+  document.querySelector('.pano-inner').append(el);
+  document.getElementById('p0').classList.add('cf-on');
   build();
   let x0 = null, p0 = 0, t0 = 0, moved = false, touched = -1e4;
   el.addEventListener('touchstart', (e) => { stopGlide(); x0 = e.touches[0].clientX; p0 = pos; t0 = performance.now(); moved = false; }, { passive: true });
@@ -55,7 +59,7 @@ function show() {
   addEventListener('keydown', onKey);
 }
 function onKey(e) {
-  if (!el || topLayer()) return;
+  if (!el || topLayer() || Math.abs(el.getBoundingClientRect().left) > 1) return;
   stopGlide();
   if (e.key === 'ArrowRight') { pos = Math.min(items.length - 1, Math.round(pos) + 1); layout(); }
   if (e.key === 'ArrowLeft') { pos = Math.max(0, Math.round(pos) - 1); layout(); }
@@ -87,7 +91,7 @@ function glideTo(i) {
   };
   glide = requestAnimationFrame(step);
 }
-function hide() { stopGlide(); pos = Math.round(pos); el?.remove(); el = null; removeEventListener('keydown', onKey); }
+function hide() { stopGlide(); pos = Math.round(pos); el?.remove(); el = null; document.getElementById('p0').classList.remove('cf-on'); removeEventListener('keydown', onKey); }
 
 function build() {
   stopGlide();
