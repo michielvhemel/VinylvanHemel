@@ -4,8 +4,7 @@ import { state, setSettings } from './store.js';
 import { openSheet } from './sheet.js';
 import { makeBackup, shareFile, markBackedUp, readBackup, restore, exportExcel, preRestoreInfo } from './backup.js';
 import { testToken, fetchArtistPhotos, diagnose } from './api.js';
-
-export const APP_VERSION = '1.0.6';
+import { APP_VERSION, CHANGELOG } from './changelog.js';
 
 export function openSettings() {
   openSheet((s) => {
@@ -42,7 +41,10 @@ export function openSettings() {
         h('div', { class: 'card' },
           h('div', { class: 'srow' }, 'Op deze iPhone', h('span', { class: 'val' }, `${plural(state.albums.length, 'plaat', 'platen')} · ${state.wishlist.length} wishlist`)),
           h('div', { class: 'srow' }, 'Blijvende opslag', h('span', { class: 'val' }, persisted ? h('span', { class: 'ok' }, 'Aan') : 'Door iOS beheerd'))),
-        h('p', { class: 'hint', style: 'text-align:center' }, `Vinyl van Hemel ${APP_VERSION} · alles staat alleen op je iPhone`));
+        h('span', { class: 'seclabel' }, 'Over'),
+        h('div', { class: 'card' },
+          h('button', { class: 'srow', onclick: () => openDevInfo() }, 'Ontwikkelaarsinfo', h('span', { class: 'val' }, `Versie ${APP_VERSION}`, icon('chev')))),
+        h('p', { class: 'hint', style: 'text-align:center' }, 'Alles staat alleen op je iPhone'));
     };
     draw();
   }, { cls: 'grey' });
@@ -163,5 +165,17 @@ function openDiag() {
       h('p', { class: 'hint', style: 'margin:0' }, `Versie ${APP_VERSION} · online volgens iOS: ${navigator.onLine ? 'ja' : 'nee'} · ${navigator.serviceWorker?.controller ? 'offline-modus actief' : 'zonder offline-modus'}`),
       list, h('p', { class: 'hint', style: 'margin:0' }, 'Maak een screenshot van dit scherm als iets rood is.'));
     diagnose((name, ok, detail) => list.append(h('div', { class: 'srow' }, name, h('span', { class: 'val', style: `color:${ok ? '#248A3D' : '#D70015'};font-size:13px;text-align:right` }, detail))));
+  }, { cls: 'grey' });
+}
+
+function openDevInfo() {
+  openSheet((s) => {
+    s.body.append(h('div', { class: 'bar' }, h('h2', null, 'Ontwikkelaarsinfo'), h('button', { class: 'rbtn glass', 'aria-label': 'Sluiten', onclick: () => s.close() }, icon('close'))),
+      h('div', { class: 'bcard' }, h('div', { class: 'hd' }, mark(40, 25), h('span', { style: 'display:flex;flex-direction:column' }, h('b', null, 'Vinyl van Hemel'), h('span', null, `Versie ${APP_VERSION}`)))),
+      h('span', { class: 'seclabel' }, 'Versiegeschiedenis'),
+      ...CHANGELOG.map((v) => h('article', { class: 'bcard vers' },
+        h('div', { class: 'top' }, h('span', null, `Versie ${v.version}`), h('span', null, v.date)),
+        h('h3', null, v.title), h('p', null, v.intro),
+        h('ul', null, ...v.items.map((t) => h('li', null, t))))));
   }, { cls: 'grey' });
 }
