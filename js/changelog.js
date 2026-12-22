@@ -2,6 +2,11 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.9', date: '22 december 2026', title: 'Zoeken achter glas',
+    intro: 'Zoek zonder uit het oog te verliezen waar je was.',
+    items: ['Het scherm waar je vandaan komt, schemert zacht door het zoekvenster heen, ook terwijl je typt.'],
+  },
+  {
     version: '1.0.7', date: '22 december 2026', title: 'Wat is er nieuw',
     intro: 'Volg hoe Vinyl van Hemel zich ontwikkelt.',
     items: ['Ontwikkelaarsinfo toont per versie wat er is veranderd. Je vindt het onder •••.'],
