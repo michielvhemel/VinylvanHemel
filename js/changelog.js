@@ -2,11 +2,29 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
-    version: '1.0.27', date: '22 december 2026', title: 'Cover Flow blijft staan',
-    intro: 'Kantel je iPhone en je albums staan altijd in dezelfde weergave.',
+    version: '1.0.29', date: '22 december 2026', title: 'Je albums blijven op hun plek',
+    intro: 'Kantel je iPhone en je bent nog precies waar je was.',
     items: [
       'Liggend zie je bij Albums steeds Cover Flow. Het raster schiet er niet meer even tussendoor.',
       'Liever het raster? Kies onder ••• bij Albums liggend welke weergave je wilt.',
+      'In het raster blijven dezelfde platen in beeld als je kantelt, en verspringt er niets meer tijdens het scrollen.',
+    ],
+  },
+  {
+    version: '1.0.28', date: '22 december 2026', title: 'Altijd een frisse start',
+    intro: 'Veeg naar een ander tabblad en je begint weer bovenaan.',
+    items: [
+      'Albums, Artiesten, Wishlist en Toevoegen openen altijd bovenaan, ook als je er eerder naar beneden had gescrold.',
+      'Open en sluit je een album of artiest, dan blijf je gewoon op dezelfde plek.',
+    ],
+  },
+  {
+    version: '1.0.26', date: '22 december 2026', title: 'Thuis op elk scherm',
+    intro: 'Vinyl van Hemel past zich nu aan je telefoon of tablet aan.',
+    items: [
+      'Op een tablet zie je meer platen en artiesten naast elkaar, met dezelfde marges als op je iPhone.',
+      'Open je daar een album of artiest, dan staat de hoes of foto links en de rest ernaast.',
+      'Ook je wishlist en Toevoegen benutten de hele breedte.',
     ],
   },
   {
