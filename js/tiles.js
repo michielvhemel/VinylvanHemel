@@ -1,11 +1,21 @@
 // Tegelindeling voor Artiesten: vierkanten van 1, 2 of 3 vakken breed die samen precies een rechthoek vullen.
-// Het aantal platen bepaalt het formaat. Past dat niet zonder gat, dan wijken de artiesten af
-// waarvan het aantal platen het dichtst bij het benodigde formaat ligt.
-
-// Aantal platen dat bij elk formaat hoort
-const RANGE = { 1: [1, 2], 2: [3, 5], 3: [6, Infinity] };
+// Het formaat hangt af van het aantal platen, vergeleken met de rest van de collectie. Zo ontstaat ook met een
+// paar artiesten met veel platen een mix. Past het niet zonder gat, dan wijken de artiesten af waarvan het
+// aantal platen het dichtst bij het benodigde formaat ligt.
 const SIZES = [1, 2, 3];
-const off = (count, size) => Math.max(RANGE[size][0] - count, count - RANGE[size][1], 0);
+
+/** Vanaf hoeveel platen een tegel middelgroot (mid) of groot (big) hoort te zijn. */
+function limits(counts) {
+  const mean = counts.reduce((a, b) => a + b, 0) / counts.length;
+  const mid = Math.max(2, 0.8 * mean);
+  return { mid, big: Math.max(3, 1.6 * mean, 0.6 * Math.max(...counts)) };
+}
+// Hoeveel platen iemand van een formaat af zit; 0 = past precies
+function off(count, size, { mid, big }) {
+  const min = size === 3 ? big : size === 2 ? mid : 0;
+  const max = size === 3 ? Infinity : size === 2 ? big : mid;
+  return count < min ? min - count : count >= max ? count - max + 0.5 : 0;
+}
 
 /**
  * @param {number[]} counts aantal platen per artiest, in de gewenste volgorde (A-Z)
@@ -29,11 +39,12 @@ export function layoutTiles(counts, cols) {
 function* options(counts, cols) {
   const n = counts.length;
   const order = counts.map((_, i) => i).sort((a, b) => counts[b] - counts[a] || a - b);
+  const lim = limits(counts);
   const sums = {};
   for (const s of SIZES) {
     sums[s] = [[0, 0]];
     order.forEach((i, k) => {
-      const d = off(counts[i], s), [cost, moved] = sums[s][k];
+      const d = off(counts[i], s, lim), [cost, moved] = sums[s][k];
       sums[s].push([cost + d, moved + (d ? 1 : 0)]);
     });
   }
@@ -79,7 +90,15 @@ function pack(sizes, cols) {
   const dead = new Set();
   let budget = 4000 + sizes.length * 20;
 
-  const step = (lastMid) => {
+  // In drie kolommen vult een grote tegel de hele breedte. Zet er dan steeds iets kleiners tussen.
+  // Bovenaan komt alleen een grote als er anders te weinig kleinere rijen zijn om ze allemaal te scheiden.
+  const bigNow = () => {
+    const bigs = queue[3].length - used[3], mids = queue[2].length - used[2], ones = queue[1].length - used[1];
+    const rows = mids + (ones - 2 * mids) / 3;
+    return tiles.length ? bigs >= rows : bigs > rows;
+  };
+
+  const step = (lastMid, afterBig) => {
     const y = Math.min(...sky);
     if (tiles.length === sizes.length) return sky.every((v) => v === y);
     if (budget-- < 0) return false;
@@ -92,10 +111,17 @@ function pack(sizes, cols) {
       .sort((a, b) => queue[a][used[a]] - queue[b][used[b]]);
     // Wissel middelgrote tegels links en rechts af, dat oogt speelser
     if (next[0] === 2 && x === lastMid && room === 3 && next.includes(1)) next.unshift(...next.splice(next.indexOf(1), 1));
+    if (cols === 3 && next.includes(3)) {
+      const now = !afterBig && bigNow();
+      if (now || afterBig || !tiles.length) {
+        next.splice(next.indexOf(3), 1);
+        if (now) next.unshift(3); else next.push(3);
+      }
+    }
     for (const s of next) {
       tiles.push({ i: queue[s][used[s]++], size: s, x, y });
       for (let k = 0; k < s; k++) sky[x + k] += s;
-      if (step(s === 2 ? x : lastMid)) return true;
+      if (step(s === 2 ? x : lastMid, s === 3)) return true;
       for (let k = 0; k < s; k++) sky[x + k] -= s;
       used[s]--;
       tiles.pop();
@@ -103,5 +129,5 @@ function pack(sizes, cols) {
     dead.add(key);
     return false;
   };
-  return step(-1) ? tiles : null;
+  return step(-1, false) ? tiles : null;
 }
