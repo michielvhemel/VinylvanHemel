@@ -3,23 +3,23 @@ import { h, icon, recHalf, debounce, loader, emptyState, toast, nowISO, uuid } f
 import { state, newAlbum, saveAlbum, saveWish, addRecent, inCollection, onWishlist } from './store.js';
 import { openSheet } from './sheet.js';
 import { coverEl } from './common.js';
-import { discogsSearch, appleSearch, mbSearch, hasToken, resolveResult, storeImage, DiscogsError } from './api.js';
+import { arrange, discogsSearch, appleSearch, mbSearch, hasToken, resolveResult, storeImage, DiscogsError } from './api.js';
 import { openCamera } from './camera.js';
 import { openAlbum } from './album.js';
 import { openSettings } from './settings.js';
 
 export async function searchOnline(q) {
   if (hasToken()) {
-    try { return { source: 'Discogs', results: await discogsSearch(q) }; } catch (e) {
+    try { return { source: 'Discogs', ...arrange(q, await discogsSearch(q)) }; } catch (e) {
       if (e instanceof DiscogsError && e.message === 'token-ongeldig') toast('Discogs-token werkt niet. Ik zoek via Apple.');
       else if (!(e instanceof DiscogsError)) throw e;
     }
   }
   try {
     const res = await appleSearch(q);
-    if (res.length) return { source: 'Apple Music', results: res };
+    if (res.length) return { source: 'Apple Music', ...arrange(q, res) };
   } catch (e) { console.warn('apple', e); }
-  return { source: 'MusicBrainz', results: await mbSearch(q) };
+  return { source: 'MusicBrainz', ...arrange(q, await mbSearch(q)) };
 }
 
 export async function addToCollection(r) {
@@ -33,7 +33,7 @@ export async function addToWishlist(r) {
   return saveWish({
     id: uuid(), title: fields.title, artist: fields.artist, year: fields.year, genre: fields.genre,
     coverBlobId: fields.coverBlobId, coverUrl: fields.coverUrl, coverSource: fields.coverSource,
-    priority: 'ooit', discogsMasterId: fields.discogsMasterId || r.masterId, appleId: r.appleId, addedAt: nowISO(),
+    priority: 'ooit', discogsMasterId: fields.discogsMasterId || r.masterId, appleId: r.appleId, appleUrl: r.appleUrl, addedAt: nowISO(),
   });
 }
 
@@ -82,14 +82,18 @@ export function openAdd(initial = '') {
       if (q.length < 2) { idle(); return; }
       out.replaceChildren(loader(`Zoeken${hasToken() ? ' in Discogs' : ''}…`));
       try {
-        const { source, results } = await searchOnline(q);
+        const { source, results, artist, count } = await searchOnline(q);
         if (my !== seq) return;
         if (!results.length) {
           out.replaceChildren(emptyState({ title: 'Niets gevonden', text: 'Probeer een andere spelling, of fotografeer de hoes of de barcode.', button: 'Scan in plaats daarvan', onclick: () => { s.close(); openCamera('barcode'); } }));
           return;
         }
-        out.replaceChildren(h('span', { class: 'seclabel' }, `Resultaten uit ${source}`),
-          h('div', { class: 'card' }, ...results.map((r) => resultRow(r, { onAdded: () => addRecent(q) }))));
+        const card = (list) => h('div', { class: 'card' }, ...list.map((r) => resultRow(r, { onAdded: () => addRecent(q) })));
+        const rest = results.slice(count);
+        out.replaceChildren(
+          artist && h('span', { class: 'seclabel' }, `Albums van ${artist}`), artist && card(results.slice(0, count)),
+          rest.length && h('span', { class: 'seclabel' }, artist ? 'Ook gevonden' : 'Albums'), rest.length && card(rest),
+          h('p', { class: 'hint', style: 'margin:0' }, `Resultaten uit ${source}`));
       } catch (e) {
         console.error(e);
         if (my === seq) out.replaceChildren(failed(() => go(input.value), e));

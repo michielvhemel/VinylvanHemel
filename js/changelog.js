@@ -2,6 +2,16 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.14', date: '22 december 2026', title: 'Zoek je artiest, vind je plaat',
+    intro: 'Typ een naam en de albums van die artiest staan bovenaan.',
+    items: [
+      'Zoek je op een artiest, dan zie je eerst de albums van die artiest. Andere albums die erop lijken staan eronder, en losse singles blijven weg.',
+      'Zoeken via Apple Music werkt nu ook op de iPhone, met hoezen erbij.',
+      'Platen zonder hoes krijgen er vanzelf een, als er een passende hoes te vinden is.',
+      'Komt een plaat of hoes van Apple Music, dan open je hem daar met één tik vanaf de albumpagina.',
+    ],
+  },
+  {
     version: '1.0.12', date: '22 december 2026', title: 'Altijd binnen handbereik',
     intro: 'Sluit een venster in één veeg, waar je ook bent gebleven.',
     items: [

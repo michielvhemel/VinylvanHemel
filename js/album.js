@@ -5,7 +5,7 @@ import { coverEl } from './common.js';
 import { openSheet, actionSheet, layerBelow } from './sheet.js';
 import { openArtist } from './artist.js';
 import { openTrackScan } from './camera.js';
-import { downscale, appleCover, storeImage, assignSides } from './api.js';
+import { downscale, appleCover, storeImage, assignSides, appleLink } from './api.js';
 import { buy } from './panorama.js';
 import { tint } from './color.js';
 
@@ -40,7 +40,7 @@ function albumView(a, s, rerender) {
       s.close();
       if (!back) openArtist(a.artistId);
     } }, a.artist),
-    h('span', { class: 'muted', style: 'font-size:13px' }, [a.genre, a.year].filter(Boolean).join(' · ') || ' '));
+    h('span', { class: 'muted', style: 'font-size:13px' }, ...metaLine(a)));
   const rating = ratingEl(a.rating, async (v) => { const fresh = albumById(a.id); fresh.rating = v; await saveAlbum(fresh, { silent: true }); });
   const names = ['Nummers', 'Info', 'Notities', 'Persing'];
   const content = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
@@ -54,6 +54,14 @@ function albumView(a, s, rerender) {
   pick(lastTab);
   return [h('div', { class: 'side' }, bar, h('div', { class: 'alb-cover' }, coverEl(a, { alt: `Cover van ${a.title}` })), head, rating),
     h('div', { class: 'main' }, seg, content)];
+}
+
+// Genre · jaar · link naar Apple Music
+function metaLine(a) {
+  const text = [a.genre, a.year].filter(Boolean).join(' · ');
+  const url = appleLink(a);
+  if (!url) return [text || ' '];
+  return [text ? text + ' · ' : null, h('a', { class: 'amlink', href: url, target: '_blank', rel: 'noopener', 'aria-label': `${a.title} openen in Apple Music` }, 'Apple Music ↗')];
 }
 
 function share(a) {
@@ -238,7 +246,7 @@ export function openWish(id) {
     s.body.append(
       h('div', { class: 'side' }, h('div', { class: 'bar' }, h('button', { class: 'rbtn glass', 'aria-label': 'Sluiten', onclick: () => s.close() }, icon('down')), h('span', { class: 'chip', style: 'background:#FCF1F3;color:#1d1d1f' }, 'Op je wishlist')),
       h('div', { class: 'alb-cover' }, coverEl(w)),
-      h('div', { class: 'alb-head' }, h('h1', { class: 'one' }, w.title), h('span', { class: 'artist one' }, w.artist), h('span', { class: 'muted', style: 'font-size:13px' }, [w.genre, w.year].filter(Boolean).join(' · ') || ' '))),
+      h('div', { class: 'alb-head' }, h('h1', { class: 'one' }, w.title), h('span', { class: 'artist one' }, w.artist), h('span', { class: 'muted', style: 'font-size:13px' }, ...metaLine(w)))),
       h('div', { class: 'main' }, h('span', { class: 'seclabel', style: 'text-align:center' }, 'Prioriteit'), prio,
       h('button', { class: 'btn gold', style: 'margin-top:12px', onclick: () => { s.close(); buy(w); } }, 'Gekocht: zet in collectie'),
       h('button', { class: 'btn red', onclick: async () => { await deleteWish(w.id); s.close(); toast('Van wishlist gehaald'); } }, 'Verwijder van wishlist')));
