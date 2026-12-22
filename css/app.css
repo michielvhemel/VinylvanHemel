@@ -190,10 +190,19 @@ img{display:block}
 .hint{font-size:13px;color:var(--grey-2);line-height:1.45}
 .seclabel{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--grey-2);padding:8px 4px 0}
 
-/* Album- en artiestpagina in de kleur van hoes of foto (js/color.js). Vlakken gaan van de tekstkleur af, dus nooit slechter leesbaar */
-.sheet.tint{--c-card:rgba(255,255,255,.34);--c-line:rgba(29,29,31,.14);background:var(--c-bg);color:var(--c-fg);
-  transition:transform .38s cubic-bezier(.2,.9,.25,1),background-color .3s ease}
-.sheet.tint.dark{--c-card:rgba(0,0,0,.16);--c-line:rgba(255,255,255,.18)}
+/* Album- en artiestpagina in de kleur van hoes of foto (js/color.js). Hieronder de standaardkleuren.
+   Als @property kunnen ze samen vloeiend verkleuren wanneer de kleur pas na het openen bekend is. */
+@property --c-bg{syntax:"<color>";inherits:true;initial-value:#FEF4EC}
+@property --c-bg2{syntax:"<color>";inherits:true;initial-value:#FFFFFF}
+@property --c-fg{syntax:"<color>";inherits:true;initial-value:#1D1D1F}
+@property --c-fg2{syntax:"<color>";inherits:true;initial-value:#6E6E73}
+@property --c-accent{syntax:"<color>";inherits:true;initial-value:#8A6210}
+@property --c-card{syntax:"<color>";inherits:true;initial-value:#FFFFFF}
+@property --c-line{syntax:"<color>";inherits:true;initial-value:#E5E5EA}
+@property --c-seg{syntax:"<color>";inherits:true;initial-value:#E5E5EA}
+@property --c-label{syntax:"<color>";inherits:true;initial-value:#C8901A}
+.sheet.tint{background:linear-gradient(180deg,var(--c-bg),var(--c-bg2));color:var(--c-fg);
+  transition:transform .38s cubic-bezier(.2,.9,.25,1),--c-bg .45s ease,--c-bg2 .45s ease,--c-fg .45s ease,--c-fg2 .45s ease,--c-accent .45s ease,--c-card .45s ease,--c-line .45s ease,--c-seg .45s ease,--c-label .45s ease}
 .sheet.tint.drag{transition:none}
 .tint .grab{background:var(--c-fg);opacity:.35}
 .tint .glass{background:rgba(255,255,255,.8);color:var(--night)}
@@ -205,11 +214,11 @@ img{display:block}
 .tint .trk,.tint .kv{border-top-color:var(--c-line)}
 .tint .muted,.tint .hint,.tint .seclabel,.tint .row .txt span,.tint .sidehead,.tint .trk .p,.tint .trk .d,.tint .kv .k,.tint .note::placeholder{color:var(--c-fg2)}
 .tint .alb-head .artist{color:var(--c-accent)}
-.tint .seg{background:var(--c-card)}
+.tint .seg{background:var(--c-seg)}
 .tint .seg button{color:var(--c-fg)}
 .tint .seg button[aria-selected="true"]{background:#fff;color:var(--night)}
 .tint .rating path:first-child{fill:var(--c-fg)}
-.tint .rating path:last-child{fill:var(--c-bg)}
+.tint .rating path:last-child{fill:var(--c-label)}
 
 /* Forms */
 .form{background:#fff;border-radius:var(--r-card);overflow:hidden}

@@ -7,6 +7,7 @@ import { toast } from './util.js';
 import { fetchArtistPhotos, hasToken, upgradeCovers } from './api.js';
 import { saveAlbum, saveWish, delBlob, refresh } from './store.js';
 import { openSettings } from './settings.js';
+import { initColors } from './color.js';
 
 async function main() {
   playOpening();
@@ -15,6 +16,7 @@ async function main() {
     document.getElementById('app').textContent = 'De opslag kon niet geopend worden. Sluit de app helemaal af en open hem opnieuw.';
     return;
   }
+  await initColors();
   mountPanorama(document.getElementById('app'));
   initCoverFlow();
 
