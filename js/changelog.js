@@ -7,6 +7,15 @@ export const CHANGELOG = [
     items: ['Het scherm waar je vandaan komt, schemert zacht door het zoekvenster heen, ook terwijl je typt.'],
   },
   {
+    version: '1.0.8', date: '22 december 2026', title: 'Cover Flow luistert beter',
+    intro: 'Blader, tik en open. Zo vaak achter elkaar als je wilt.',
+    items: [
+      'Een plaat die je opent, blijft open tot je hem zelf sluit.',
+      'Tik op een plaat links of rechts en Cover Flow schuift er soepel naartoe.',
+      'Na het sluiten van een plaat kun je meteen verder bladeren.',
+    ],
+  },
+  {
     version: '1.0.7', date: '22 december 2026', title: 'Wat is er nieuw',
     intro: 'Volg hoe Vinyl van Hemel zich ontwikkelt.',
     items: ['Ontwikkelaarsinfo toont per versie wat er is veranderd. Je vindt het onder •••.'],
