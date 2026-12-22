@@ -1,10 +1,10 @@
-// Volledige backup (een gewoon Excel-bestand), herstel (alles vervangen) en Excel-export.
+// Volledige backup (een gewoon Excel-bestand) en herstel (alles vervangen).
 // Backups van vóór versie 1.0.30 (.vvh) blijven te herstellen.
 import { state, replaceAll, setSettings } from './store.js';
 import { db } from './db.js';
 import { buildXlsx, readXlsx } from './xlsx.js';
 import { toSheets, fromSheets } from './backupsheets.js';
-import { fmtDate, collator, nowISO } from './util.js';
+import { nowISO } from './util.js';
 
 const OLD_VERSION = 1; // van de .vvh-backups
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -80,21 +80,3 @@ export async function restore({ data, blobs }) {
   await replaceAll({ albums: data.albums || [], artists: data.artists || [], wishlist: data.wishlist || [], settings, recent: data.recent, blobs });
 }
 export async function preRestoreInfo() { return db.kvGet('preRestore', null); }
-
-export async function exportExcel() {
-  await loadFflate();
-  const albums = [...state.albums].sort((a, b) => collator.compare(a.artist, b.artist) || (a.year || 0) - (b.year || 0));
-  const coll = [['Artiest', 'Album', 'Jaar', 'Genre', 'Rating', 'Aankoopdatum', 'Aankoopplek', 'Prijs (€)', 'Label', 'Catalogusnr.', 'Land', 'Persjaar', 'Aantal nummers', 'Notities', 'Toegevoegd']];
-  for (const a of albums) {
-    const p = a.pressing || {};
-    coll.push([a.artist, a.title, a.year ?? '', a.genre ?? '', a.rating || '', a.purchaseDate ? fmtDate(a.purchaseDate) : '', a.purchasePlace ?? '', a.price ?? '',
-      p.label ?? '', p.catno ?? '', p.country ?? '', p.year ?? '', a.tracks?.length || 0, a.notes ?? '', fmtDate(a.addedAt)]);
-  }
-  const wish = [['Artiest', 'Album', 'Jaar', 'Prioriteit', 'Toegevoegd']];
-  for (const w of [...state.wishlist].sort((a, b) => collator.compare(a.artist, b.artist))) wish.push([w.artist, w.title, w.year ?? '', w.priority || 'ooit', fmtDate(w.addedAt)]);
-  const u8 = buildXlsx([
-    { name: 'Collectie', rows: coll, widths: [24, 32, 7, 16, 7, 14, 20, 9, 18, 14, 12, 9, 9, 40, 14] },
-    { name: 'Wishlist', rows: wish, widths: [24, 32, 7, 11, 14] },
-  ]);
-  return new File([u8], `Vinyl van Hemel - ${stamp()}.xlsx`, { type: XLSX_TYPE });
-}

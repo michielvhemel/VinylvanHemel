@@ -2,7 +2,7 @@
 import { h, icon, mark, toast, fmtDateTime, pickFile, plural, loader } from './util.js';
 import { state, setSettings } from './store.js';
 import { openSheet } from './sheet.js';
-import { makeBackup, saveFile, viaShare, markBackedUp, readBackup, restore, exportExcel, preRestoreInfo } from './backup.js';
+import { makeBackup, saveFile, viaShare, markBackedUp, readBackup, restore, preRestoreInfo } from './backup.js';
 import { testToken, diagnose } from './api.js';
 import { APP_VERSION, CHANGELOG } from './changelog.js';
 
@@ -17,8 +17,6 @@ export function openSettings() {
       const last = h('span', null, st.lastBackupAt ? `Laatste: ${fmtDateTime(st.lastBackupAt)}` : 'Nog geen backup gemaakt');
       const bbtn = h('button', { class: 'btn gold' }, 'Maak backup nu');
       bbtn.onclick = () => doSave(bbtn, makeBackup, 'Backup maken…', async () => { await markBackedUp(); last.textContent = `Laatste: ${fmtDateTime(state.settings.lastBackupAt)}`; toast(viaShare() ? 'Backup bewaard' : 'Backup gedownload'); });
-      const xbtn = h('button', { class: 'srow' }, 'Exporteer Excel-lijst (.xlsx)', h('span', { class: 'val' }, icon('chev')));
-      xbtn.onclick = () => doSave(xbtn, exportExcel, null, () => toast(viaShare() ? 'Excel-lijst bewaard' : 'Excel-lijst gedownload'));
       const persisted = await navigator.storage?.persisted?.().catch(() => false);
       s.body.replaceChildren(
         h('div', { class: 'bar' }, h('span', { style: 'display:flex;align-items:center;gap:10px' }, mark(36, 22), h('h2', null, 'Instellingen')),
@@ -30,7 +28,6 @@ export function openSettings() {
           h('p', { class: 'hint', style: 'margin:0' }, `Eén Excel-bestand met je hele collectie, ook handig zonder de app. Hiermee zet je alles in één keer terug. ${viaShare() ? 'Kies “Bewaar in Bestanden” en je map in iCloud Drive.' : 'Het bestand komt in je map Downloads.'}`)),
         h('div', { class: 'card' },
           h('button', { class: 'srow', onclick: () => startRestore(s) }, 'Herstel uit backup', h('span', { class: 'val' }, icon('chev'))),
-          xbtn,
           pre ? h('button', { class: 'srow', onclick: () => undoRestore(pre, s) }, h('span', { style: 'display:flex;flex-direction:column' }, 'Stand van vóór herstel', h('span', { class: 'muted', style: 'font-size:12px' }, `${fmtDateTime(pre.at)} · ${plural(pre.counts.albums, 'plaat', 'platen')}`)), h('span', { class: 'val' }, icon('chev'))) : null),
         h('div', { class: 'card' },
           h('div', { class: 'srow' }, 'Albums liggend', viewChoice())),
