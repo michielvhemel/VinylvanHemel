@@ -76,7 +76,13 @@ img{display:block}
 .cover img{width:100%;height:100%;object-fit:cover}
 .cover .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 .cover .ph svg{width:44%;height:auto;opacity:.85}
-.tile:active .cover,.row:active .cover{transform:scale(.97);transition:transform .1s}
+/* Indrukken (js/press.js): snel erin, rustig terug */
+.tile .cover{transition:transform .34s var(--ease-spring)}
+.tile .cover::after{content:"";position:absolute;inset:0;background:#000;opacity:0;transition:opacity .34s ease-out}
+.tile.press .cover{transform:scale(.93);transition:transform .11s ease-out}
+.tile.press .cover::after{opacity:.12;transition:opacity .11s ease-out}
+@media (prefers-reduced-motion:reduce){.tile.press .cover{transform:none}}
+.row:active .cover{transform:scale(.97);transition:transform .1s}
 
 /* Artists */
 .agrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:76px;gap:8px;grid-auto-flow:dense}
