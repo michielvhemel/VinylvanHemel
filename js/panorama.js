@@ -260,12 +260,13 @@ export function renderArtists() {
   const grid = h('div', { class: 'agrid', style: `--cols:${artistCols}` });
   for (const { i, size, x, y } of layoutTiles(list.map((a) => a.count), artistCols).tiles) {
     const a = list[i];
-    const t = h('button', { class: `atile s${size}`, style: `grid-area:${y + 1}/${x + 1}/span ${size}/span ${size}`, onclick: () => openArtist(a.id), 'aria-label': `${a.name}, ${plural(a.count, 'plaat', 'platen')}` });
+    const t = h('button', { class: `atile s${size}`, style: `grid-area:${y + 1}/${x + 1}/span ${size}/span ${size}`, 'aria-label': `${a.name}, ${plural(a.count, 'plaat', 'platen')}` });
     if (!imgInto(t, a.photoBlobId, a.photoUrl)) {
       const l = latestAlbumOf(a.id);
       if (!(l && imgInto(t, l.coverBlobId, l.coverUrl))) t.append(h('span', { style: 'position:absolute;left:25%;top:10%;width:50%;height:50%', html: '' }, icon('person')));
     }
     t.append(h('span', { class: 'lbl glass' }, h('b', { class: 'one' }, a.name), h('span', { class: 'one' }, plural(a.count, 'plaat', 'platen'))));
+    pressable(t, () => openArtist(a.id));
     grid.append(t);
   }
   box.replaceChildren(h('span', { class: 'subline' }, plural(list.length, 'artiest', 'artiesten')), h('div', { class: 'awrap' }, grid));

@@ -77,10 +77,10 @@ img{display:block}
 .cover .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 .cover .ph svg{width:44%;height:auto;opacity:.85}
 /* Indrukken (js/press.js): snel erin, rustig terug */
-.tile .cover{transition:transform .34s var(--ease-spring)}
-.tile .cover::after{content:"";position:absolute;inset:0;background:#000;opacity:0;transition:opacity .34s ease-out}
-.tile.press .cover{transform:scale(.93);transition:transform .11s ease-out}
-.tile.press .cover::after{opacity:.12;transition:opacity .11s ease-out}
+.tile .cover{transition:transform .26s var(--ease-spring)}
+.tile .cover::after{content:"";position:absolute;inset:0;background:#000;opacity:0;transition:opacity .26s ease-out}
+.tile.press .cover{transform:scale(.945);transition:transform .085s ease-out}
+.tile.press .cover::after{opacity:.1;transition:opacity .085s ease-out}
 @media (prefers-reduced-motion:reduce){.tile.press .cover{transform:none}}
 .row:active .cover{transform:scale(.97);transition:transform .1s}
 
@@ -93,7 +93,14 @@ img{display:block}
 .atile .lbl{position:absolute;left:8px;bottom:8px;right:8px;padding:6px 10px;border-radius:10px;display:flex;flex-direction:column;min-width:0}
 .atile .lbl b{font-size:13px;font-weight:700;line-height:16px}
 .atile .lbl span{font-size:11px;color:var(--grey-1)}
-.agrid .atile:active{transform:scale(.97);transition:transform .1s}
+/* Zelfde indrukken als de albums. Grote tegels schalen minder, zodat elke tegel evenveel pixels inzakt */
+.agrid .atile{--in:.945;transition:transform .26s var(--ease-spring)}
+.agrid .atile.s2{--in:.973}
+.agrid .atile.s3{--in:.982}
+.agrid .atile::after{content:"";position:absolute;inset:0;background:#000;opacity:0;transition:opacity .26s ease-out}
+.agrid .atile.press{transform:scale(var(--in));transition:transform .085s ease-out}
+.agrid .atile.press::after{opacity:.1;transition:opacity .085s ease-out}
+@media (prefers-reduced-motion:reduce){.agrid .atile.press{transform:none}}
 .atile.s1{border-radius:var(--r-cover)}
 .atile.s1 .lbl{left:5px;right:5px;bottom:5px;padding:4px 7px;border-radius:6px}
 .atile.s1 .lbl b{font-size:12px;line-height:15px}

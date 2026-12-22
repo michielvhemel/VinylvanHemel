@@ -2,7 +2,7 @@
 import { reduceMotion } from './util.js';
 
 const HOLD = 50;    // ms wachten na aanraken, zodat vegen en scrollen niets indrukken
-const DEPTH = 110;  // ms tot de tegel helemaal is ingezakt (gelijk aan .tile.press in app.css)
+const DEPTH = 85;   // ms tot de tegel helemaal is ingezakt (gelijk aan .tile.press in app.css)
 const SLOP = 8;     // px die een vinger mag trillen
 
 let scrolled = -1e4;
