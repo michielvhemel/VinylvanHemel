@@ -4,6 +4,7 @@ import { h, reduceMotion } from './util.js';
 const layers = () => document.getElementById('layers');
 const stack = [];
 export const topLayer = () => stack[stack.length - 1];
+export const layerBelow = (api) => stack[stack.indexOf(api) - 1];
 
 function frame(cb) { requestAnimationFrame(() => requestAnimationFrame(cb)); }
 

@@ -2,7 +2,7 @@
 import { h, icon, ratingEl, fmtDate, fmtPrice, plural, toast, debounce, pickFile, clamp, todayISO } from './util.js';
 import { state, albumById, saveAlbum, deleteAlbum, wishById, saveWish, deleteWish, putBlob, delBlob, artistById } from './store.js';
 import { coverEl } from './common.js';
-import { openSheet, actionSheet } from './sheet.js';
+import { openSheet, actionSheet, layerBelow } from './sheet.js';
 import { openArtist } from './artist.js';
 import { openTrackScan } from './camera.js';
 import { downscale, appleCover, storeImage, assignSides } from './api.js';
@@ -35,7 +35,11 @@ function albumView(a, s, rerender) {
       h('button', { class: 'rbtn glass', 'aria-label': 'Alles van deze plaat bewerken', onclick: () => openEdit(a.id, rerender) }, icon('pencil'))));
   const head = h('div', { class: 'alb-head' },
     h('h1', { class: 'one' }, a.title || 'Zonder titel'),
-    h('button', { class: 'artist one', onclick: () => { s.close(); openArtist(a.artistId); } }, a.artist),
+    h('button', { class: 'artist one', onclick: () => {
+      const back = layerBelow(s)?.artistId === a.artistId; // de artiest ligt er al onder
+      s.close();
+      if (!back) openArtist(a.artistId);
+    } }, a.artist),
     h('span', { class: 'muted', style: 'font-size:13px' }, [a.genre, a.year].filter(Boolean).join(' · ') || ' '));
   const rating = ratingEl(a.rating, async (v) => { const fresh = albumById(a.id); fresh.rating = v; await saveAlbum(fresh, { silent: true }); });
   const names = ['Nummers', 'Info', 'Notities', 'Persing'];
