@@ -166,6 +166,11 @@ img{display:block}
 .side,.main{display:flex;flex-direction:column;gap:12px;min-width:0}
 .side>*,.main>*{flex-shrink:0}
 .art-photo{position:relative;height:240px;margin:-8px -20px 0;overflow:hidden;background:linear-gradient(160deg,#F6F2FB,#FEF4EC)}
+/* Bij een staande foto zit het gezicht bovenin */
+.agrid img,.has-photo img{object-position:50% 25%}
+.credit{margin:0;font-size:11px;line-height:1.4;color:var(--grey-1);overflow-wrap:anywhere}
+.credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.tint .credit{color:var(--c-fg2)}
 .art-photo .fade{position:absolute;inset:auto 0 0 0;height:90px;background:linear-gradient(180deg,rgba(254,244,236,0),#FEF4EC)}
 
 /* Album page */

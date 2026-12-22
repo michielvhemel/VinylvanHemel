@@ -4,7 +4,8 @@ import { artistById, albumsOfArtist, wishesOfArtist, latestAlbumOf, saveArtist, 
 import { openSheet, actionSheet } from './sheet.js';
 import { coverEl, thumbEl, imgInto } from './common.js';
 import { openAlbum, openWish } from './album.js';
-import { downscale, fetchArtistPhotos, hasToken } from './api.js';
+import { downscale } from './api.js';
+import { fetchArtistPhotos } from './artistphoto.js';
 import { tint } from './color.js';
 
 export function openArtist(id) {
@@ -16,7 +17,7 @@ export function openArtist(id) {
     // Alles wat op deze pagina staat; verandert dat terwijl er een album bovenop ligt, dan tekenen we opnieuw
     const shown = () => {
       const art = artistById(id);
-      return art && JSON.stringify([albumsOfArtist(id), wishesOfArtist(art)].map((l) => l.map((x) => [x.id, x.title, x.year, x.genre, x.priority, x.coverBlobId, x.coverUrl])));
+      return art && JSON.stringify([[{ id: art.photoBlobId, coverUrl: art.photoUrl }], albumsOfArtist(id), wishesOfArtist(art)].map((l) => l.map((x) => [x.id, x.title, x.year, x.genre, x.priority, x.coverBlobId, x.coverUrl])));
     };
     let last;
     const draw = () => {
@@ -26,7 +27,8 @@ export function openArtist(id) {
       if (!art) { s.close(); return; }
       const albums = albumsOfArtist(id);
       const wishes = wishesOfArtist(art);
-      const photo = h('div', { class: 'art-photo' });
+      const own = art.photoBlobId || art.photoUrl;
+      const photo = h('div', { class: own ? 'art-photo has-photo' : 'art-photo' });
       const img = h('div', { class: 'atile', style: 'position:absolute;inset:0;border-radius:0;background:transparent' });
       if (!imgInto(img, art.photoBlobId, art.photoUrl)) {
         const l = latestAlbumOf(id);
@@ -40,7 +42,8 @@ export function openArtist(id) {
         h('button', { class: 'row', onclick: () => open(x.id) }, thumbEl(x), h('span', { class: 'txt' }, h('b', { class: 'one' }, x.title), h('span', { class: 'one' }, sub(x))))));
       s.body.replaceChildren(h('div', { class: 'side' }, photo,
         h('div', { style: 'display:flex;flex-direction:column;gap:2px' }, h('h2', { class: 'one', style: 'font-size:32px' }, art.name),
-          h('span', { class: 'muted', style: 'font-size:13px' }, `${plural(albums.length, 'plaat', 'platen')} in je collectie · ${wishes.length} op wishlist`))),
+          h('span', { class: 'muted', style: 'font-size:13px' }, `${plural(albums.length, 'plaat', 'platen')} in je collectie · ${wishes.length} op wishlist`),
+          art.photoBlobId && art.photoCredit ? credit(art.photoCredit) : null)),
         h('div', { class: 'main' }, albums.length ? h('span', { class: 'seclabel' }, 'In je collectie') : null,
         albums.length ? list(albums, (x) => [x.year, x.genre].filter(Boolean).join(' · ') || ' ', openAlbum) : null,
         wishes.length ? h('span', { class: 'seclabel' }, 'Op je wishlist') : null,
@@ -53,28 +56,36 @@ export function openArtist(id) {
   }, { cls: 'wide', onClose: () => off?.() });
 }
 
-async function changePhoto(art, redraw) {
+// Bronvermelding die bij de licentie van de foto hoort
+function credit(c) {
+  const link = (label, href) => (href ? h('a', { href, target: '_blank', rel: 'noopener' }, label) : label);
+  return h('p', { class: 'credit' }, 'Foto: ', link(c.by, c.page), ' · ', link(c.license, c.licenseUrl), ' · Wikimedia Commons · bijgesneden');
+}
+
+async function changePhoto({ id }, redraw) {
+  const art = artistById(id);
+  if (!art) return;
+  // Nieuwe foto (of geen) vastleggen; de oude verdwijnt samen met zijn bronvermelding
+  const set = async (patch) => {
+    const now = artistById(id);
+    if (!now) return;
+    await saveArtist({ ...now, photoBlobId: undefined, photoUrl: undefined, photoCredit: undefined, useCover: false, ...patch });
+    if (now.photoBlobId) await delBlob(now.photoBlobId);
+    redraw();
+  };
   const acts = [
     { label: 'Kies foto', fn: async () => {
       const f = await pickFile('image/*');
-      if (!f) return;
-      const id = await putBlob(await downscale(f, 900));
-      if (art.photoBlobId) await delBlob(art.photoBlobId);
-      await saveArtist({ ...art, photoBlobId: id, photoUrl: undefined, noPhoto: false });
-      redraw();
+      if (f) await set({ photoBlobId: await putBlob(await downscale(f, 900)) });
     } },
   ];
-  if (hasToken()) acts.push({ label: 'Haal opnieuw op bij Discogs', fn: async () => {
-    if (art.photoBlobId) await delBlob(art.photoBlobId);
-    await saveArtist({ ...art, photoBlobId: undefined, photoUrl: undefined, noPhoto: false });
-    toast('Foto ophalen…');
-    await fetchArtistPhotos();
+  if (!art.photoCredit) acts.push({ label: 'Zoek een foto', fn: async () => {
+    toast('Foto zoeken…');
+    let n = 0, failed = false;
+    try { n = await fetchArtistPhotos({ force: true, only: id, replace: true }); } catch { failed = true; }
+    if (!n) toast(failed ? 'Geen verbinding. Probeer het zo opnieuw.' : 'Geen vrije foto gevonden');
     redraw();
   } });
-  if (art.photoBlobId || art.photoUrl) acts.push({ label: 'Gebruik cover', danger: true, fn: async () => {
-    if (art.photoBlobId) await delBlob(art.photoBlobId);
-    await saveArtist({ ...art, photoBlobId: undefined, photoUrl: undefined, noPhoto: true });
-    redraw();
-  } });
+  if (art.photoBlobId || art.photoUrl) acts.push({ label: 'Gebruik hoes', danger: true, fn: () => set({ useCover: true }) });
   actionSheet({ title: 'Artiestfoto', actions: acts });
 }

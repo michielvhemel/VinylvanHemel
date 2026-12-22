@@ -2,6 +2,15 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.22', date: '22 december 2026', title: 'De artiest in beeld',
+    intro: 'Bij Artiesten zie je nu foto’s van de artiesten zelf.',
+    items: [
+      'De app zoekt vanzelf een foto bij je artiesten en bewaart die op je iPhone.',
+      'Alleen foto’s die duidelijk vrij te gebruiken zijn, met de maker en de licentie op de artiestpagina.',
+      'Geen vrije foto gevonden? Dan blijft de hoes staan, of je kiest zelf een foto met de cameraknop.',
+    ],
+  },
+  {
     version: '1.0.20', date: '22 december 2026', title: 'Open zonder onderbreking',
     intro: 'De app herinnert je niet meer aan een backup.',
     items: [

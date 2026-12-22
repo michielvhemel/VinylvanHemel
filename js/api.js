@@ -1,4 +1,4 @@
-// Online bronnen: Discogs (zoeken, nummers, persing, artiestfoto's) en Apple iTunes (covers).
+// Online bronnen: Discogs (zoeken, nummers, persing) en Apple iTunes (covers).
 import { state, putBlob, cleanArtistName, saveArtist } from './store.js';
 import { norm } from './util.js';
 
@@ -67,7 +67,7 @@ export function appleLink(a) {
 
 // ---------- Artiest herkennen ----------
 // Vergelijkbare naam: zonder accenten, leestekens, haakjes en 'The'
-const nameKey = (s) => norm(s).replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/&/g, ' and ').replace(/['’`]/g, '')
+export const nameKey = (s) => norm(s).replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/&/g, ' and ').replace(/['’`]/g, '')
   .replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/^the /, '');
 /**
  * Zet de albums van de gezochte artiest bovenaan, in de volgorde van de bron.
@@ -101,6 +101,11 @@ export function arrange(q, list) {
 export async function appleUPC(upc) {
   const d = await appleGet(`https://itunes.apple.com/lookup?upc=${encodeURIComponent(upc)}&entity=album&country=NL`);
   return (d.results || []).filter((r) => r.wrapperType === 'collection').map(fromApple);
+}
+/** Van albumnummers naar { collectionId, artistId, artistName }, in één vraag. */
+export async function appleArtistIds(albumIds) {
+  const d = await appleGet(`https://itunes.apple.com/lookup?id=${albumIds.map(encodeURIComponent).join(',')}&country=NL`);
+  return (d.results || []).filter((r) => r.wrapperType === 'collection' && r.artistId);
 }
 export async function appleTracks(appleId) {
   const d = await appleGet(`https://itunes.apple.com/lookup?id=${appleId}&entity=song&country=NL`);
@@ -180,7 +185,6 @@ export async function discogsBarcode(code) {
 }
 export const discogsMaster = (id) => dg(`/masters/${id}`);
 export const discogsRelease = (id) => dg(`/releases/${id}`);
-export const discogsArtist = (id) => dg(`/artists/${id}`);
 export async function testToken(token) {
   const res = await fetch(`${DG}/oauth/identity?token=${encodeURIComponent(token.trim())}`);
   if (!res.ok) return null;
@@ -320,36 +324,6 @@ export async function fetchTracksFor(album) {
   return [];
 }
 
-// ---------- Artiestfoto's (Discogs) ----------
-let photoBusy = false;
-export async function fetchArtistPhotos({ force } = {}) {
-  if (photoBusy || !hasToken()) return 0;
-  photoBusy = true;
-  let n = 0;
-  try {
-    for (const a of [...state.artists]) {
-      if (a.photoBlobId || (a.photoUrl && !force) || a.noPhoto) continue;
-      try {
-        let id = a.discogsArtistId;
-        if (!id) {
-          const d = await dg('/database/search', { q: a.name, type: 'artist', per_page: 3 });
-          const hit = (d.results || []).find((r) => norm(cleanArtistName(r.title)) === norm(a.name));
-          id = hit?.id;
-        }
-        if (!id) { await saveArtist({ ...a, noPhoto: true }); continue; }
-        const info = await discogsArtist(id);
-        const img = (info.images || []).find((i) => i.type === 'primary') || info.images?.[0];
-        if (!img) { await saveArtist({ ...a, discogsArtistId: id, noPhoto: true }); continue; }
-        const s = await storeImage(img.uri, 800);
-        await saveArtist({ ...a, discogsArtistId: id, photoBlobId: s.blobId, photoUrl: s.url });
-        n++;
-      } catch (e) { if (e instanceof DiscogsError && e.message !== 'fout-404') break; }
-      await new Promise((r) => setTimeout(r, 1100));
-    }
-  } finally { photoBusy = false; }
-  return n;
-}
-
 // ---------- MusicBrainz + Cover Art Archive (gratis, geen account, werkt overal) ----------
 const MB = 'https://musicbrainz.org/ws/2';
 let mbLast = 0;
@@ -449,6 +423,7 @@ export async function diagnose(report) {
   await t('Apple (fetch)', async () => { const r = await fetch(appleSearchURL('abbey road', 1)); if (!r.ok) throw new Error('HTTP ' + r.status); await r.json(); return 'werkt'; });
   await t('Apple (JSONP)', async () => { await jsonp(appleSearchURL('abbey road', 2), 8000); return 'werkt'; });
   await t('Cover Art Archive', async () => { const r = await fetch('https://coverartarchive.org/release-group/9162580e-5df4-32de-80cc-f45a8d8a9b1d/front-250'); if (!r.ok) throw new Error('HTTP ' + r.status); await r.blob(); return 'werkt'; });
+  await t('Artiestfoto’s', async () => { for (const u of ['https://www.wikidata.org/w/api.php?action=wbsearchentities&language=nl&limit=1&search=queen', 'https://commons.wikimedia.org/w/api.php?action=query&meta=siteinfo']) { const r = await fetch(`${u}&format=json&origin=*`); if (!r.ok) throw new Error('HTTP ' + r.status); await r.json(); } return 'werkt'; });
   await t('Discogs', async () => { if (!hasToken()) return 'geen token'; const u = await testToken(state.settings.discogsToken); if (!u) throw new Error('token geweigerd'); return 'werkt'; });
   await t('Barcode-scanner', async () => { const r = await fetch('vendor/zxing/zxing_reader.wasm', { method: 'HEAD' }); if (!r.ok) throw new Error('HTTP ' + r.status); return 'aanwezig'; });
   await t('Camera', async () => { if (!navigator.mediaDevices?.getUserMedia) throw new Error('niet beschikbaar'); return 'beschikbaar'; });

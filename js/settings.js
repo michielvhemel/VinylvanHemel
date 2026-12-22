@@ -3,7 +3,7 @@ import { h, icon, mark, toggle, toast, fmtDateTime, pickFile, plural, loader } f
 import { state, setSettings } from './store.js';
 import { openSheet } from './sheet.js';
 import { makeBackup, shareFile, markBackedUp, readBackup, restore, exportExcel, preRestoreInfo } from './backup.js';
-import { testToken, fetchArtistPhotos, diagnose } from './api.js';
+import { testToken, diagnose } from './api.js';
 import { APP_VERSION, CHANGELOG } from './changelog.js';
 
 export function openSettings() {
@@ -35,6 +35,7 @@ export function openSettings() {
         h('div', { class: 'card' },
           h('button', { class: 'srow', onclick: () => openToken(draw) }, 'Discogs', h('span', { class: 'val' }, st.discogsToken ? h('span', { class: 'ok' }, 'Verbonden') : 'Koppelen', icon('chev'))),
           h('div', { class: 'srow' }, 'Covers', h('span', { class: 'val' }, 'Apple, Discogs, MusicBrainz')),
+          h('div', { class: 'srow' }, 'Artiestfoto’s', h('span', { class: 'val' }, 'Wikimedia Commons')),
           h('button', { class: 'srow', onclick: () => openDiag() }, 'Test verbinding', h('span', { class: 'val' }, icon('chev')))),
         h('span', { class: 'seclabel' }, 'Opslag'),
         h('div', { class: 'card' },
@@ -141,12 +142,11 @@ function openToken(redraw) {
       save.disabled = false;
       if (!user) { status.textContent = 'Dit token werkt niet. Kopieer het nog eens helemaal.'; return; }
       await setSettings({ discogsToken: t });
-      status.replaceChildren(h('span', { class: 'ok' }, `Verbonden${user !== 'ok' ? ' als ' + user : ''}.`), ' Artiestfoto’s worden nu opgehaald.');
+      status.replaceChildren(h('span', { class: 'ok' }, `Verbonden${user !== 'ok' ? ' als ' + user : ''}.`));
       redraw();
-      fetchArtistPhotos();
     };
     s.body.append(h('div', { class: 'bar' }, h('h2', null, 'Discogs koppelen'), h('button', { class: 'rbtn glass', 'aria-label': 'Sluiten', onclick: () => s.close() }, icon('close'))),
-      h('p', { class: 'hint', style: 'margin:0;font-size:15px;color:#3a3a3c' }, 'Met een gratis Discogs-token zoekt de app in de grootste vinyldatabase: nummers per kant, persingen, barcodes en artiestfoto’s. Zonder token zoekt de app via Apple Music en MusicBrainz.'),
+      h('p', { class: 'hint', style: 'margin:0;font-size:15px;color:#3a3a3c' }, 'Met een gratis Discogs-token zoekt de app in de grootste vinyldatabase: nummers per kant, persingen en barcodes. Zonder token zoekt de app via Apple Music en MusicBrainz.'),
       h('ol', { class: 'hint', style: 'margin:0;padding-left:20px;font-size:15px;color:#3a3a3c;line-height:1.6' },
         h('li', null, 'Log in op discogs.com (of maak gratis een account).'),
         h('li', null, 'Open ', h('a', { class: 'link', href: 'https://www.discogs.com/settings/developers', target: '_blank', rel: 'noopener' }, 'Instellingen › Developers'), '.'),
