@@ -316,6 +316,9 @@ img{display:block}
 .rrow .acts{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
 .rrow .acts .btn{height:30px;font-size:13px;padding:0 12px;border-radius:15px;min-width:84px}
 .rrow .done{font-size:13px;font-weight:600;color:var(--gold-dark)}
+.rrow button.txt{text-align:left;min-height:44px;justify-content:center}
+.extra{display:flex;flex-direction:column;gap:12px}
+.backlink{display:flex;align-items:center;gap:6px;min-height:44px;align-self:flex-start}
 .rrow.pick{width:100%;text-align:left}
 .rrow.pick .chip{align-self:flex-start;color:var(--gold-dark)}
 .rrow.pick .txt .tip{color:var(--grey-1);white-space:normal}

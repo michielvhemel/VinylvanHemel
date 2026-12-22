@@ -4,7 +4,8 @@ import { state, albumById, wishById, newAlbum, saveAlbum, saveWish, deleteAlbum,
 import { openSheet } from './sheet.js';
 import { coverEl } from './common.js';
 import { resolveResult, mbSearch, mbAlike } from './api.js';
-import { searchOnline, failed } from './add.js';
+import { searchOnline } from './find.js';
+import { failed } from './add.js';
 
 const UNKNOWN = ['Zonder titel', 'Onbekende artiest'];
 const typed = (s) => (UNKNOWN.includes(s) ? '' : s || '');

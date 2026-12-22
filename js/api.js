@@ -22,7 +22,7 @@ function jsonp(url, timeout = 12000) {
 const art = (u, size = 1200) => (u ? u.replace(/\/\d+x\d+(bb)?\.(jpg|png|webp)$/, `/${size}x${size}bb.jpg`) : null);
 const fromApple = (r) => ({
   source: 'apple', key: 'a' + r.collectionId, appleId: r.collectionId, appleUrl: r.collectionViewUrl,
-  artistKey: r.artistId, single: /-\s*Single$/i.test(r.collectionName || ''),
+  artistKey: r.artistId, single: /-\s*Single$/i.test(r.collectionName || ''), ep: /-\s*EP$/i.test(r.collectionName || ''),
   title: (r.collectionName || '').replace(/\s*-\s*(Single|EP)$/i, ''),
   artist: r.artistName, year: r.releaseDate ? +r.releaseDate.slice(0, 4) : undefined,
   genre: r.primaryGenreName, cover: art(r.artworkUrl100), thumb: art(r.artworkUrl100, 200),
@@ -32,6 +32,7 @@ const fromApple = (r) => ({
 let applePause = 0;
 const appleCache = new Map(); // antwoorden van deze sessie: Apple staat maar zo'n 20 vragen per minuut toe
 export const appleAvailable = () => Date.now() >= applePause;
+export const applePauseLeft = () => Math.max(0, applePause - Date.now());
 async function appleGet(url) {
   if (appleCache.has(url)) return appleCache.get(url);
   if (!appleAvailable()) throw new Error('apple-pauze');
@@ -52,10 +53,38 @@ async function appleGet(url) {
   return d;
 }
 // Let op: geen media=music meesturen. Daarmee stuurt Apple een iPhone door naar de Muziek-app en komt er geen antwoord.
-const appleSearchURL = (term, limit) => `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=album&limit=${limit}&country=NL`;
+const appleSearchURL = (term, limit, entity = 'album') => `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=${entity}&limit=${limit}&country=NL`;
 export async function appleSearch(term, limit = 50) {
   const d = await appleGet(appleSearchURL(term, limit));
   return (d.results || []).filter((r) => r.collectionId).map(fromApple);
+}
+/** Albums waar de gevonden nummers op staan; `hits` telt hoeveel nummers dat er waren. */
+export async function appleSongAlbums(term, limit = 50) {
+  const d = await appleGet(appleSearchURL(term, limit, 'song'));
+  const albums = new Map();
+  for (const s of d.results || []) {
+    if (!s.collectionId) continue;
+    let a = albums.get(s.collectionId);
+    if (!a) {
+      // De link van een nummer wijst naar dat nummer; zonder ?i= opent het album
+      const url = (s.collectionViewUrl || '').replace(/([?&])i=\d+&?/, '$1').replace(/[?&]$/, '');
+      a = { ...fromApple({ ...s, collectionViewUrl: url || undefined, artistName: s.collectionArtistName || s.artistName, artistId: s.collectionArtistId || s.artistId }), hits: 0, dated: new Map() };
+      albums.set(s.collectionId, a);
+    }
+    a.hits++;
+    a.dated.set(nameKey(s.trackName), +(s.releaseDate || '').slice(0, 4));
+  }
+  // Op een verzamelaar heeft elk nummer zijn eigen jaar. Het jaar telt alleen als de meeste gevonden nummers het delen.
+  return [...albums.values()].map(({ dated, ...a }) => {
+    const count = new Map();
+    for (const y of dated.values()) count.set(y, (count.get(y) || 0) + 1);
+    const [year, n] = [...count].sort((x, y) => y[1] - x[1])[0];
+    return { ...a, year: n > 1 && n > dated.size / 2 ? year || undefined : undefined };
+  });
+}
+export async function appleArtistAlbums(artistId) {
+  const d = await appleGet(`https://itunes.apple.com/lookup?id=${encodeURIComponent(artistId)}&entity=album&limit=200&country=NL`);
+  return (d.results || []).filter((r) => r.wrapperType === 'collection').map(fromApple);
 }
 /** Link naar de plaat in Apple Music (alleen als de plaat of de hoes daarvandaan komt). */
 export function appleLink(a) {
@@ -107,8 +136,14 @@ export async function appleArtistIds(albumIds) {
   const d = await appleGet(`https://itunes.apple.com/lookup?id=${albumIds.map(encodeURIComponent).join(',')}&country=NL`);
   return (d.results || []).filter((r) => r.wrapperType === 'collection' && r.artistId);
 }
+const appleAlbum = (id) => appleGet(`https://itunes.apple.com/lookup?id=${id}&entity=song&country=NL`);
+/** Het jaar van de plaat zelf */
+async function appleYear(id) {
+  const c = ((await appleAlbum(id)).results || []).find((r) => r.wrapperType === 'collection');
+  return c?.releaseDate ? +c.releaseDate.slice(0, 4) : undefined;
+}
 export async function appleTracks(appleId) {
-  const d = await appleGet(`https://itunes.apple.com/lookup?id=${appleId}&entity=song&country=NL`);
+  const d = await appleAlbum(appleId);
   const songs = (d.results || []).filter((r) => r.wrapperType === 'track')
     .sort((a, b) => (a.discNumber - b.discNumber) || (a.trackNumber - b.trackNumber));
   const discs = [...new Set(songs.map((s) => s.discNumber))];
@@ -129,7 +164,7 @@ const msToDur = (ms) => { if (!ms) return ''; const s = Math.round(ms / 1000); r
 // Beste Apple-cover voor artiest + titel
 export async function appleCover(artist, title) {
   try {
-    const res = await appleSearch(`${artist} ${title}`, 10);
+    const res = await appleSongAlbums(`${artist} ${title}`, 25);
     const na = nameKey(artist), nt = nameKey(title);
     if (!na || !nt) return null;
     // Alleen een hoes van dezelfde artiest én hetzelfde album, anders liever geen
@@ -282,6 +317,7 @@ export async function resolveResult(r, { full = true } = {}) {
         out.tracks = await appleTracks(r.appleId);
         out.trackSource = out.tracks.length ? 'apple' : undefined;
       }
+      if (r.hits) out.year = await appleYear(r.appleId) || out.year; // via een nummer gevonden: jaar nog nakijken
     }
   } catch (e) { console.warn('details', e); }
   // Covers: eerst Apple, dan Discogs
@@ -350,10 +386,13 @@ export function mbAlike(artist, title) {
   return a && t ? mbQuery(`artist:(${a}) AND releasegroup:(${t})`) : Promise.resolve([]);
 }
 export async function mbSearch(q) {
-  const t = q.replace(/["\\]/g, ' ').trim();
-  // Op albumtitel én artiest; de losse woorden vangen "artiest album" samen op
-  const words = t.split(/\s+/).map((w) => `(releasegroup:"${w}" OR artist:"${w}")`).join(' AND ');
-  return mbQuery(words);
+  // Op albumtitel én artiest; de losse woorden vangen "artiest album" samen op. Langere woorden mogen een tikfout hebben.
+  const list = norm(q).replace(/[’`]/g, "'").split(/[^\p{L}\p{N}']+/u).filter((w) => /[\p{L}\p{N}]/u.test(w)).slice(0, 10);
+  if (!list.length) return [];
+  return mbQuery(list.map((w) => {
+    const typo = w.length > 4 && !w.includes("'") ? ` OR releasegroup:${w}~1 OR artist:${w}~1` : '';
+    return `(releasegroup:"${w}" OR artist:"${w}"${typo})`;
+  }).join(' AND '));
 }
 function mbAlbums(d) {
   const extra = (g) => (g['secondary-types'] || []).length ? 1 : 0; // live en verzamel na de gewone albums
@@ -366,7 +405,7 @@ function mbAlbums(d) {
     }));
 }
 export async function mbBarcode(code) {
-  const d = await mb('/release/', { query: `barcode:${code}`, limit: 10 });
+  const d = await mb('/release/', { query: `barcode:(${[...new Set([code, code.replace(/^0+/, ''), code.padStart(13, '0')])].join(' OR ')})`, limit: 10 });
   return (d.releases || []).map((r) => ({
     source: 'mb', key: 'r' + r.id, mbReleaseId: r.id, rgId: r['release-group']?.id,
     title: r.title, artist: credit(r['artist-credit']), year: r.date ? +r.date.slice(0, 4) : undefined,
