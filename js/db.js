@@ -37,6 +37,8 @@ export const db = {
   putMany: (s, list) => tx(s, 'readwrite', (t) => { const o = t.objectStore(s); for (const v of list) o.put(v); }),
   del: (s, id) => tx(s, 'readwrite', (t) => { t.objectStore(s).delete(id); }),
   clear: (stores) => tx(stores, 'readwrite', (t) => { for (const s of stores) t.objectStore(s).clear(); }),
+  // Alles in één keer vervangen: lukt het niet helemaal, dan blijft de oude inhoud staan
+  replace: (map) => tx(Object.keys(map), 'readwrite', (t) => { for (const [s, list] of Object.entries(map)) { const o = t.objectStore(s); o.clear(); for (const v of list) o.put(v); } }),
   async kvGet(key, dflt) { const r = await db.get('kv', key); return r ? r.value : dflt; },
   kvSet: (key, value) => db.put('kv', { key, value }),
 };

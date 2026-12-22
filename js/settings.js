@@ -27,7 +27,7 @@ export function openSettings() {
         h('div', { class: 'bcard' },
           h('div', { class: 'hd' }, mark(40, 25), h('span', { style: 'display:flex;flex-direction:column' }, h('b', null, 'Volledige backup'), last)),
           bbtn,
-          h('p', { class: 'hint', style: 'margin:0' }, 'Eén bestand met alles: platen, nummers, notities, rating, wishlist en covers. Kies “Bewaar in Bestanden” en je map in iCloud Drive.')),
+          h('p', { class: 'hint', style: 'margin:0' }, 'Eén Excel-bestand met je hele collectie, ook handig zonder de app. Hiermee zet je alles in één keer terug. Kies “Bewaar in Bestanden” en je map in iCloud Drive.')),
         h('div', { class: 'card' },
           h('button', { class: 'srow', onclick: () => startRestore(s) }, 'Herstel uit backup', h('span', { class: 'val' }, icon('chev'))),
           xbtn,
@@ -104,7 +104,7 @@ async function startRestore(settingsSheet) {
   if (!file) return;
   let parsed;
   try { parsed = await readBackup(file); } catch (e) { toast(e.message); return; }
-  const { manifest } = parsed;
+  const { manifest, warnings } = parsed;
   openSheet((s) => {
     s.el.style.top = '30%';
     const go = h('button', { class: 'btn dark' }, 'Vervang alles');
@@ -120,8 +120,9 @@ async function startRestore(settingsSheet) {
     s.body.append(
       h('h2', { style: 'text-align:center;margin-top:8px' }, 'Alles vervangen?'),
       h('div', { class: 'bcard' }, h('div', { class: 'hd' }, mark(40, 25), h('span', { style: 'display:flex;flex-direction:column;min-width:0' },
-        h('b', { class: 'one' }, file.name.replace(/\.vvh$/, '')),
-        h('span', null, `${plural(manifest.counts.albums, 'plaat', 'platen')} · ${manifest.counts.wishlist} op wishlist · ${fmtDateTime(manifest.createdAt)}`)))),
+        h('b', { class: 'one' }, file.name.replace(/\.(vvh|xlsx)$/i, '')),
+        h('span', null, `${plural(manifest.counts.albums, 'plaat', 'platen')} · ${manifest.counts.wishlist} op wishlist${manifest.createdAt ? ` · ${fmtDateTime(manifest.createdAt)}` : ''}`)))),
+      ...warnings.map((w) => h('p', { class: 'hint', style: 'margin:0;color:#8A6210' }, w)),
       h('p', { class: 'hint', style: 'margin:0' }, 'De app wordt precies de stand van deze backup. Wat je daarna hebt toegevoegd of gewijzigd, verdwijnt.'),
       h('p', { class: 'hint', style: 'margin:0' }, 'Vóór het herstellen bewaart de app automatisch een backup van de huidige stand. Die vind je terug in Instellingen.'),
       go, h('button', { class: 'btn soft', onclick: () => s.close() }, 'Annuleer'));
@@ -129,7 +130,7 @@ async function startRestore(settingsSheet) {
 }
 
 async function undoRestore(pre, settingsSheet) {
-  const file = new File([pre.file], pre.name || 'voor-herstel.vvh');
+  const file = new File([pre.file], pre.name || 'voor-herstel.vvh', { type: pre.file.type });
   openSheet((s) => {
     s.el.style.top = '40%';
     s.body.append(h('h2', null, 'Stand van vóór herstel'),
@@ -169,7 +170,7 @@ function openToken(redraw) {
         h('li', null, 'Tik op “Generate new token” en kopieer de code.'),
         h('li', null, 'Plak hem hieronder en tik op Bewaar.')),
       h('div', { class: 'card' }, h('div', { class: 'srow' }, input)), save, status,
-      h('p', { class: 'hint', style: 'margin:0' }, `Het token blijft alleen op ${DIT} (en in je eigen backup).`));
+      h('p', { class: 'hint', style: 'margin:0' }, `Het token blijft alleen op ${DIT} en gaat niet mee in je backup.`));
   }, { cls: 'grey' });
 }
 

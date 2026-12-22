@@ -2,6 +2,16 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.30', date: '22 december 2026', title: 'Je backup, nu gewoon in Excel',
+    intro: 'Eén bestand dat je zelf kunt lezen en waarmee je alles in één keer terugzet.',
+    items: [
+      'Je platen, wishlist, nummers, artiesten en hoezen staan elk overzichtelijk op een eigen tabblad.',
+      'Pas je iets aan in Excel, dan komt dat mee als je de backup terugzet.',
+      'Vóór het terugzetten zie je of er iets in het bestand ontbreekt. Je oudere backups blijven werken.',
+      'Je Discogs-token gaat niet meer mee in de backup, zodat je het bestand veilig kunt bewaren.',
+    ],
+  },
+  {
     version: '1.0.29', date: '22 december 2026', title: 'Je albums blijven op hun plek',
     intro: 'Kantel je iPhone en je bent nog precies waar je was.',
     items: [

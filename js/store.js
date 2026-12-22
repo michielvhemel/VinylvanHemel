@@ -192,12 +192,8 @@ export async function addRecent(q) {
 }
 
 export async function replaceAll({ albums, artists, wishlist, settings, recent, blobs }) {
-  await db.clear(['albums', 'artists', 'wishlist', 'blobs']);
+  await db.replace({ albums, artists, wishlist, blobs });
   resetBlobCache();
-  await db.putMany('blobs', blobs);
-  await db.putMany('albums', albums);
-  await db.putMany('artists', artists);
-  await db.putMany('wishlist', wishlist);
   Object.assign(state, { albums, artists, wishlist });
   if (settings) await setSettings(settings);
   if (recent) { state.recent = recent; await db.kvSet('recent', recent); }
