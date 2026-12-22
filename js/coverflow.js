@@ -1,26 +1,28 @@
 // Cover Flow bij liggende iPhone
-import { h, mark, clamp } from './util.js';
+import { h, clamp } from './util.js';
 import { state, albumsSorted, onChange } from './store.js';
 import { coverEl, thumbEl } from './common.js';
 import { openAlbum } from './album.js';
+import { currentPanel, onPanel } from './panorama.js';
+import { topLayer } from './sheet.js';
 
-let el = null, items = [], pos = 0, suppressed = false;
+let el = null, items = [], pos = 0;
 const mq = matchMedia('(orientation: landscape) and (max-height: 600px)');
 
 export function initCoverFlow() {
   const check = () => {
-    const want = mq.matches && state.settings.coverFlow && state.albums.length > 0 && !suppressed;
-    if (!mq.matches) suppressed = false;
+    const want = mq.matches && state.settings.coverFlow && state.albums.length > 0 && currentPanel() === 0;
     if (want && !el) show(); else if (!want && el) hide();
   };
   mq.addEventListener ? mq.addEventListener('change', check) : mq.addListener(check);
-  onChange((w) => { if (w === 'settings') check(); if (el && (w === 'albums' || w === 'all')) build(); });
+  onPanel(check);
+  onChange((w) => { check(); if (el && (w === 'albums' || w === 'all')) build(); });
   check();
 }
 
 function show() {
   el = h('div', { class: 'cf', role: 'region', 'aria-label': 'Cover Flow' });
-  document.body.append(el);
+  document.getElementById('app').append(el); // onder de liggende balk en onder alle sheets
   build();
   let x0 = null, p0 = 0, t0 = 0, moved = false;
   el.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; p0 = pos; t0 = performance.now(); moved = false; }, { passive: true });
@@ -44,7 +46,7 @@ function show() {
   addEventListener('keydown', onKey);
 }
 function onKey(e) {
-  if (!el) return;
+  if (!el || topLayer()) return;
   if (e.key === 'ArrowRight') { pos = Math.min(items.length - 1, Math.round(pos) + 1); layout(); }
   if (e.key === 'ArrowLeft') { pos = Math.max(0, Math.round(pos) - 1); layout(); }
   if (e.key === 'Enter') tap(innerWidth / 2);
@@ -56,7 +58,7 @@ function tap(x) {
   const w = el.querySelector('.it')?.offsetWidth || 200;
   if (Math.abs(x - innerWidth / 2) < w / 2) {
     const a = items[Math.round(pos)];
-    if (a) { suppressed = true; hide(); openAlbum(a.id); }
+    if (a) openAlbum(a.id);
   }
 }
 function hide() { el?.remove(); el = null; removeEventListener('keydown', onKey); }
@@ -65,7 +67,6 @@ function build() {
   items = albumsSorted();
   pos = clamp(Math.round(pos), 0, Math.max(0, items.length - 1));
   el.replaceChildren(
-    h('div', { class: 'brand' }, mark(28, 17), 'Vinyl van Hemel'),
     h('div', { class: 'stage' }),
     h('div', { class: 'meta' }, h('b', { class: 'one' }), h('span', { class: 'one' })),
     h('div', { class: 'prog' }, h('i')));

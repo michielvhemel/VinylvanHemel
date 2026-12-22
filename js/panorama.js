@@ -33,8 +33,17 @@ export function mountPanorama(root) {
     h('button', { class: 'plus', 'aria-label': 'Plaat toevoegen', onclick: () => openAdd() }, icon('plus')),
     h('button', { class: 'more', 'aria-label': 'Meer: backup en instellingen', onclick: () => openSettings() }, icon('more')));
 
-  root.append(pano, tabs, coll, search, fab);
-  els = { root, pano, title, panels, tabs, crow, coll };
+  // Liggend: alles in één lage balk, zodat er hoogte overblijft voor de platen
+  const ltabs = h('nav', { class: 'ltabs', 'aria-label': 'Panelen' }, ...mkTabs());
+  const lbar = h('div', { class: 'lbar' },
+    h('div', { class: 'name' }, mark(28, 17), h('span', null, 'Vinyl van Hemel')), ltabs,
+    h('div', { class: 'acts' },
+      h('button', { class: 'rbtn', 'aria-label': 'Zoeken', onclick: () => openSearch() }, icon('search')),
+      h('button', { class: 'rbtn', 'aria-label': 'Meer: backup en instellingen', onclick: () => openSettings() }, icon('more')),
+      h('button', { class: 'rbtn add', 'aria-label': 'Plaat toevoegen', onclick: () => openAdd() }, icon('plus'))));
+
+  root.append(pano, tabs, coll, search, fab, lbar);
+  els = { root, pano, title, panels, tabs, crow, coll, ltabs, lbar };
 
   if (SDA) root.classList.add('sda');
   pano.addEventListener('scroll', onPanoEvent, { passive: true });
@@ -55,28 +64,48 @@ export function mountPanorama(root) {
   document.fonts?.ready?.then(() => requestAnimationFrame(measure));
 }
 
-let PW = 352, OFFS = [0, 92, 204, 306];
+let PW = 352, IW = 0, OFFS = [0, 92, 204, 306];
 // Scroll-gestuurde animatie (Safari 26+): titel en kopjes bewegen op de GPU, zonder JavaScript per frame.
 const SDA = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('animation-timeline: --a') && CSS.supports('timeline-scope: --a');
 const pw = () => PW;
 function measure() {
+  const old = PW;
   PW = els.panels[0].offsetWidth || 352;
+  IW = innerWidth;
+  // Na kantelen op hetzelfde paneel blijven
+  if (PW !== old) els.pano.scrollTo({ left: cur * PW, behavior: 'instant' });
   const btns = [...els.tabs.children];
-  const base = btns[0].offsetLeft;
-  OFFS = btns.map((b) => b.offsetLeft - base);
-  if (SDA) OFFS.forEach((o, k) => els.root.style.setProperty(`--o${k}`, `${-o}px`));
+  if (btns[0].offsetWidth) { // liggend zijn deze kopjes verborgen
+    const base = btns[0].offsetLeft;
+    OFFS = btns.map((b) => b.offsetLeft - base);
+    if (SDA) OFFS.forEach((o, k) => els.root.style.setProperty(`--o${k}`, `${-o}px`));
+  }
   onPano(true);
 }
+// Het paneel waarop het vegen tot rust kwam (Cover Flow hoort alleen bij Albums)
+let settled = 0, settleTimer;
+const settleFns = new Set();
+export const currentPanel = () => settled;
+export const onPanel = (fn) => settleFns.add(fn);
+function settle(i) {
+  if (i === settled) return;
+  settled = i;
+  settleFns.forEach((fn) => fn(i));
+}
 export function go(i) {
+  if (i) settle(i); // Cover Flow meteen weg, zodat je het paneel ziet schuiven
   els.pano.scrollTo({ left: i * pw(), behavior: reduceMotion() ? 'auto' : 'smooth' });
 }
 let ticking = false;
 function onPanoEvent() {
+  clearTimeout(settleTimer);
+  settleTimer = setTimeout(() => settle(cur), 140);
   if (ticking) return;
   ticking = true;
   requestAnimationFrame(() => { ticking = false; onPano(); });
 }
 function onPano(force) {
+  if (force !== true && innerWidth !== IW) { measure(); return; }
   const x = els.pano.scrollLeft;
   const f = clamp(x / PW, 0, 3);
   if (!SDA) {
@@ -90,7 +119,7 @@ function onPano(force) {
   const idx = Math.round(f);
   if (idx !== cur || force === true) {
     cur = idx;
-    [els.tabs, els.crow].forEach((row) => [...row.children].forEach((b, k) => {
+    [els.tabs, els.crow, els.ltabs].forEach((row) => [...row.children].forEach((b, k) => {
       if (k === idx) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     }));
     updateCollapsed();
@@ -101,6 +130,7 @@ function updateCollapsed() {
   if (c === collapsed) return;
   collapsed = c;
   els.coll.classList.toggle('on', c);
+  els.lbar.classList.toggle('on', c);
   els.coll.setAttribute('aria-hidden', String(!c));
   els.title.style.opacity = c ? 0 : 1;
   els.tabs.style.opacity = c ? 0 : 1;
@@ -189,7 +219,7 @@ export function renderWish() {
         h('button', { class: 'btn soft sm', style: 'margin:12px auto 0', onclick: () => openAdd() }, 'Plaat zoeken')));
     return;
   }
-  const card = h('div', { class: 'card' });
+  const card = h('div', { class: 'card wishes' });
   for (const w of list) card.append(wishRow(w));
   box.replaceChildren(card);
 }
@@ -244,6 +274,7 @@ export async function buy(w) {
 
 export function renderAdd() {
   const box = inner(3);
+  box.classList.add('addpanel');
   const recent = state.recent.length
     ? h('div', { class: 'card' }, ...state.recent.map((r) => h('button', { class: 'lrow', onclick: () => openAdd(r) }, h('span', { class: 'one' }, r))))
     : h('p', { class: 'hint', style: 'margin:0' }, 'Nog niets gezocht.');
@@ -252,5 +283,5 @@ export function renderAdd() {
     h('div', { class: 'tiles2' },
       h('button', { class: 'bigtile dark', onclick: () => openCamera('barcode') }, icon('barcode'), 'Scan barcode'),
       h('button', { class: 'bigtile', onclick: () => openCamera('hoes') }, icon('camera'), 'Foto van hoes')),
-    h('span', { class: 'subline', style: 'margin-top:8px' }, 'Recent gezocht'), recent);
+    h('span', { class: 'subline', style: 'margin-top:8px' }, 'Recent gezocht'), h('div', { class: 'recent' }, recent));
 }
