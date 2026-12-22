@@ -130,7 +130,17 @@ function onPano(force) {
       if (k === idx) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     }));
   }
+  rewind(x);
   drawHeader(x, f, force === true);
+}
+// Elk tabblad begint weer bovenaan. Dat gebeurt pas als het helemaal uit beeld is, dus je ziet het
+// nooit verspringen; een veeg die je halverwege terugneemt, laat alles staan.
+function rewind(x) {
+  els.panels.forEach((p, i) => {
+    if (!tops[i] || ((i + 1) * PW > x + 1 && i * PW < x + IW - 1)) return;
+    p.scrollTo({ top: 0, behavior: 'instant' });
+    tops[i] = 0;
+  });
 }
 
 // ---------- Krimpende kop ----------
