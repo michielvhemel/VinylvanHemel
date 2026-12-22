@@ -1,6 +1,6 @@
 // Zoeken: lokaal in albums, artiesten, nummers en wishlist
 import { h, icon, norm, emptyState, collator } from './util.js';
-import { state, artistsWithCounts } from './store.js';
+import { state, artistsWithCounts, sizeFor } from './store.js';
 import { openFull } from './sheet.js';
 import { coverEl, thumbEl, imgInto } from './common.js';
 import { openAlbum, openWish } from './album.js';
@@ -43,7 +43,7 @@ function render(res, q, f) {
     h('button', { class: 'row', onclick: close(() => openAlbum(a.id)) }, thumbEl(a), h('span', { class: 'txt' }, h('b', { class: 'one' }, a.title), h('span', { class: 'one' }, [a.artist, a.year].filter(Boolean).join(' · ')))))));
   if (artists.length) out.push(h('span', { class: 'seclabel' }, 'Artiesten'), h('div', { class: 'hscroll hide-sb' }, ...artists.map((a) => {
     const t = h('button', { class: 'atile', onclick: close(() => openArtist(a.id)) });
-    imgInto(t, a.photoBlobId, a.photoUrl);
+    imgInto(t, a.photoBlobId, a.photoUrl, sizeFor(120));
     t.append(h('span', { class: 'lbl glass' }, h('b', { class: 'one' }, a.name), h('span', null, `${a.count} ${a.count === 1 ? 'plaat' : 'platen'}`)));
     return t;
   })));

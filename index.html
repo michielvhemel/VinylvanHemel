@@ -19,6 +19,22 @@
 <div id="app" aria-live="polite"></div>
 <div id="layers"></div>
 <div id="toast" class="toast glass" role="status" aria-live="polite"></div>
+<!-- Openingsscherm: staat hier al klaar, zodat de plaat opkomt terwijl de app nog laadt (zie js/opening.js) -->
+<div class="opening" aria-hidden="true">
+<div class="base"></div><div class="sky"></div><div class="glow"></div>
+<div class="recwrap"><div class="rec"><svg width="200" height="200" viewBox="0 0 200 200"><circle cx="100" cy="100" r="100" fill="#1d1d1f"/><circle cx="100" cy="100" r="84" fill="none" stroke="rgba(255,255,255,0.14)"/><circle cx="100" cy="100" r="70" fill="none" stroke="rgba(255,255,255,0.14)"/><circle cx="100" cy="100" r="56" fill="none" stroke="rgba(255,255,255,0.14)"/><path d="M33.3 61.5A77 77 0 0 1 61.5 33.3M148.3 59.5A63 63 0 0 1 162 89.1" fill="none" stroke="#8e8e93" stroke-width="3" stroke-linecap="round"/><circle cx="100" cy="100" r="28" fill="#C8901A"/><circle cx="100" cy="100" r="3.5" fill="#1d1d1f"/></svg></div></div>
+<div class="hz"></div><div class="hz hz2"></div>
+<div class="word"><span style="font-weight:800">Vinyl</span><span style="font-weight:400">van Hemel</span></div>
+</div>
+<script>
+// Na een update gaat de opening verder waar hij was ('skip': helemaal overslaan)
+(function () {
+  var from = sessionStorage.getItem('vvh-opening'), el = document.querySelector('.opening');
+  sessionStorage.removeItem('vvh-opening');
+  if (from === 'skip' || matchMedia('(prefers-reduced-motion: reduce)').matches) el.remove();
+  else if (from) el.style.setProperty('--from', '-' + from + 'ms');
+})();
+</script>
 <noscript>Deze app heeft JavaScript nodig.</noscript>
 <script type="module" src="js/app.js"></script>
 </body>

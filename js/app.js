@@ -1,15 +1,20 @@
 // Vinyl van Hemel – start
 import { load, state } from './store.js';
 import { mountPanorama } from './panorama.js';
-import { playOpening } from './opening.js';
+import { playOpening, openingAt, reloadAt } from './opening.js';
+import { watchHitches, markReady } from './startup.js';
+import { topLayer } from './sheet.js';
+import { preloadScanner } from './camera.js';
 import { initCoverFlow } from './coverflow.js';
 import { upgradeCovers } from './api.js';
 import { fetchArtistPhotos } from './artistphoto.js';
-import { saveAlbum, saveWish, delBlob, refresh, onChange } from './store.js';
+import { saveAlbum, saveWish, delBlob, refresh, onChange, prepareCovers } from './store.js';
 import { initColors } from './color.js';
 
 async function main() {
   playOpening();
+  watchHitches();
+  followUpdates();
   try { await load(); } catch (e) {
     console.error(e);
     document.getElementById('app').textContent = 'De opslag kon niet geopend worden. Sluit de app helemaal af en open hem opnieuw.';
@@ -18,6 +23,7 @@ async function main() {
   await initColors();
   mountPanorama(document.getElementById('app'));
   initCoverFlow();
+  markReady();
 
   if (state.albums.length) navigator.storage?.persist?.().catch(() => {});
   // Artiestfoto's: kort na het openen, en opnieuw als er platen bij komen
@@ -30,21 +36,38 @@ async function main() {
   const coversSoon = () => { clearTimeout(coverTimer); coverTimer = setTimeout(() => hqCovers(), 7000); };
   onChange((what) => { if (what === 'all') coversSoon(); });
   coversSoon();
+  // Klaarzetten voor straks: de scanner, en hoezen in de maat van de albumpagina en Cover Flow
+  setTimeout(() => { preloadScanner(); prepareCovers().catch(() => {}); }, 9000);
+  onChange((what) => { if (what === 'albums' || what === 'all') prepareCovers().catch(() => {}); });
+}
 
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    // Updates: nieuwe versie direct oppakken (ook als de app alleen hervat wordt)
-    const hadController = !!navigator.serviceWorker.controller;
-    let reloading = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!hadController || reloading) return;
-      reloading = true;
-      location.reload();
+// Nieuwe versie: tijdens de opening wisselen we meteen, zonder dat de opening opnieuw begint. Daarna wachten
+// we tot de app op de achtergrond staat en er geen venster open is. Anders komt hij bij de volgende start.
+const SWAP_UNTIL = 3000; // ms; daarna wordt de app onder de opening zichtbaar
+function followUpdates() {
+  const sw = navigator.serviceWorker;
+  if (!sw || location.protocol === 'file:') return;
+  const hadController = !!sw.controller;
+  let fresh = false, swapping = false;
+  // Het herladen zelf meldt ook 'verborgen'; dat mag de plek in de opening niet overschrijven
+  const swap = (at) => { if (!swapping) { swapping = true; reloadAt(at); } };
+  sw.addEventListener('controllerchange', async () => {
+    if (!hadController || fresh) return;
+    fresh = true;
+    // Pas herladen als de nieuwe versie helemaal klaarstaat, anders bevriest het beeld even
+    const next = sw.controller;
+    while (next.state === 'activating') await new Promise((r) => next.addEventListener('statechange', r, { once: true }));
+    const at = openingAt();
+    if (at != null && at < SWAP_UNTIL) swap(at);
+    else if (document.hidden && !topLayer()) swap('skip');
+  });
+  sw.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+    reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) reg.update().catch(() => {});
+      else if (fresh && !topLayer()) swap('skip');
     });
-    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
-      reg.update().catch(() => {});
-      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
-    }).catch((e) => console.warn('sw', e));
-  }
+  }).catch((e) => console.warn('sw', e));
 }
 main();
 

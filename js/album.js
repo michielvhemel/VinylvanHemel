@@ -1,6 +1,6 @@
 // Albumpagina (sheet), bewerken en wishlist-detail
 import { h, icon, ratingEl, fmtDate, fmtPrice, plural, toast, debounce, pickFile, clamp, todayISO } from './util.js';
-import { state, albumById, saveAlbum, deleteAlbum, wishById, saveWish, deleteWish, putBlob, delBlob, artistById } from './store.js';
+import { state, albumById, saveAlbum, deleteAlbum, wishById, saveWish, deleteWish, putBlob, delBlob, artistById, sizeFor } from './store.js';
 import { coverEl } from './common.js';
 import { openSheet, actionSheet, layerBelow } from './sheet.js';
 import { openArtist } from './artist.js';
@@ -52,7 +52,7 @@ function albumView(a, s, rerender) {
   };
   names.forEach((n, i) => seg.append(h('button', { role: 'tab', onclick: () => pick(i) }, n)));
   pick(lastTab);
-  return [h('div', { class: 'side' }, bar, h('div', { class: 'alb-cover' }, coverEl(a, { alt: `Cover van ${a.title}` })), head, rating),
+  return [h('div', { class: 'side' }, bar, h('div', { class: 'alb-cover' }, coverEl(a, { alt: `Cover van ${a.title}`, size: sizeFor(144) })), head, rating),
     h('div', { class: 'main' }, seg, content)];
 }
 
@@ -245,7 +245,7 @@ export function openWish(id) {
     } }, p === 'hoog' ? 'Hoog' : 'Ooit')));
     s.body.append(
       h('div', { class: 'side' }, h('div', { class: 'bar' }, h('button', { class: 'rbtn glass', 'aria-label': 'Sluiten', onclick: () => s.close() }, icon('down')), h('span', { class: 'chip', style: 'background:#FCF1F3;color:#1d1d1f' }, 'Op je wishlist')),
-      h('div', { class: 'alb-cover' }, coverEl(w)),
+      h('div', { class: 'alb-cover' }, coverEl(w, { size: sizeFor(144) })),
       h('div', { class: 'alb-head' }, h('h1', { class: 'one' }, w.title), h('span', { class: 'artist one' }, w.artist), h('span', { class: 'muted', style: 'font-size:13px' }, ...metaLine(w)))),
       h('div', { class: 'main' }, h('span', { class: 'seclabel', style: 'text-align:center' }, 'Prioriteit'), prio,
       h('button', { class: 'btn gold', style: 'margin-top:12px', onclick: () => { s.close(); buy(w); } }, 'Gekocht: zet in collectie'),

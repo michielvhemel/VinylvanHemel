@@ -1,6 +1,6 @@
 // Cover Flow bij liggende iPhone
 import { h, clamp, reduceMotion } from './util.js';
-import { state, albumsSorted, onChange } from './store.js';
+import { state, albumsSorted, onChange, sizeFor } from './store.js';
 import { coverEl, thumbEl } from './common.js';
 import { openAlbum } from './album.js';
 import { topLayer } from './sheet.js';
@@ -129,7 +129,7 @@ function layout(dragging) {
     keep.add(a.id);
     let n = nodes.get(a.id);
     if (!n || !stage.contains(n)) {
-      n = h('div', { class: 'it' }, coverEl(a), h('div', { class: 'refl', 'aria-hidden': 'true' }, thumbEl(a)));
+      n = h('div', { class: 'it' }, coverEl(a, { size: sizeFor(W * 1.12) }), h('div', { class: 'refl', 'aria-hidden': 'true' }, thumbEl(a)));
       nodes.set(a.id, n);
       stage.append(n);
     }

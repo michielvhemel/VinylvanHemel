@@ -1,6 +1,6 @@
 // Gegevens in het geheugen + opslag in IndexedDB.
 import { db } from './db.js';
-import { uuid, norm, nowISO, todayISO, collator } from './util.js';
+import { uuid, norm, nowISO, todayISO, collator, sleep } from './util.js';
 
 export const state = {
   albums: [], artists: [], wishlist: [],
@@ -20,45 +20,127 @@ export async function load() {
 }
 
 // ---------- Blobs (covers en foto's) ----------
+// Maten: false = origineel, true = miniatuur voor roosters en lijsten, een getal = kortste zijde in pixels.
 const urlCache = new Map();
+const keyFor = (id, size) => (size ? `${id}:${size === true ? 't' : size}` : id);
+const SIZES = [360, 720];
+/** De kleinste maat die op dit scherm scherp blijft voor een afbeelding van `css` punten breed. */
+export function sizeFor(css) {
+  const need = css * Math.min(devicePixelRatio || 1, 3);
+  return SIZES.find((px) => need <= px * 1.05) || false;
+}
+async function shrink(blob, scaleOf, quality) {
+  const bmp = await createImageBitmap(blob);
+  const s = Math.min(1, scaleOf(bmp));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+  x.drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close?.();
+  return { s, blob: await new Promise((res) => c.toBlob((b) => res(b), 'image/jpeg', quality)) };
+}
 // Kleine versie (360 px) voor roosters en lijsten: scrollt veel soepeler dan de grote cover.
 async function makeThumb(blob) {
-  try {
-    const bmp = await createImageBitmap(blob);
-    const s = Math.min(1, 360 / Math.max(bmp.width, bmp.height));
-    const c = document.createElement('canvas');
-    c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
-    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
-    x.drawImage(bmp, 0, 0, c.width, c.height);
-    bmp.close?.();
-    return await new Promise((res) => c.toBlob((b) => res(b), 'image/jpeg', 0.85));
-  } catch { return null; }
+  try { return (await shrink(blob, (b) => 360 / Math.max(b.width, b.height), 0.85)).blob; } catch { return null; }
 }
 export async function putBlob(blob, id = uuid()) {
   const thumb = await makeThumb(blob);
   await db.put('blobs', { id, blob, type: blob.type, thumb: thumb || undefined });
   return id;
 }
-export async function blobURL(id, small = false) {
+function keepURL(key, blob) {
+  if (!urlCache.has(key)) urlCache.set(key, URL.createObjectURL(blob));
+  return urlCache.get(key);
+}
+export async function blobURL(id, size = false) {
   if (!id) return null;
-  const key = small ? id + ':t' : id;
+  const key = keyFor(id, size);
   if (urlCache.has(key)) return urlCache.get(key);
+  if (typeof size === 'number') {
+    const rec = await db.get('blobs', key);
+    if (rec?.blob) return keepURL(key, rec.blob);
+    if (!rec) makeLater(id, size); // deze keer nog het origineel
+    return blobURL(id);
+  }
   const rec = await db.get('blobs', id);
   if (!rec) return null;
   let b = rec.blob;
-  if (small) {
+  if (size) {
     if (!rec.thumb) { rec.thumb = await makeThumb(rec.blob); if (rec.thumb) await db.put('blobs', rec); }
     b = rec.thumb || rec.blob;
   }
-  const u = URL.createObjectURL(b);
-  urlCache.set(key, u);
-  return u;
+  return keepURL(key, b);
 }
-export const cachedURL = (id, small = false) => urlCache.get(small ? id + ':t' : id);
+export const cachedURL = (id, size = false) => urlCache.get(keyFor(id, size));
+
+// Ontbrekende maten één voor één maken: na de opening, en alleen als er even niets wordt aangeraakt.
+// Ze staan los van het origineel in de opslag.
+const todo = new Map();
+let making = false, touched = 0;
+for (const type of ['touchstart', 'touchmove', 'scroll', 'wheel', 'keydown']) addEventListener(type, () => { touched = performance.now(); }, { capture: true, passive: true });
+const calm = async () => { while (performance.now() - touched < 1000) await sleep(300); };
+async function makeLater(id, size) {
+  todo.set(keyFor(id, size), [id, size]);
+  if (making) return;
+  making = true;
+  await sleep(Math.max(0, 6000 - performance.now()));
+  for (const [key, [parent, px]] of todo) {
+    await calm();
+    try {
+      const rec = await db.get('blobs', parent);
+      if (rec) {
+        const { s, blob } = await shrink(rec.blob, (b) => px / Math.min(b.width, b.height), 0.88);
+        // Scheelt het nauwelijks, dan onthouden we alleen dat het origineel volstaat
+        const small = blob && s < 0.85 ? blob : undefined;
+        if (await db.putWith('blobs', parent, { id: key, blob: small, type: 'image/jpeg' }) && small) keepURL(key, small);
+      }
+    } catch (e) { console.warn('maat', e); }
+    todo.delete(key);
+    await sleep(60); // het scherm gaat voor
+  }
+  making = false;
+}
+
+/** Zet de maat voor de albumpagina en Cover Flow vast klaar voor elke hoes die hem nog mist. */
+export async function prepareCovers() {
+  const size = sizeFor(144);
+  if (!size) return;
+  const have = new Set(await db.keys('blobs'));
+  for (const { coverBlobId: id } of state.albums) if (have.has(id) && !have.has(keyFor(id, size))) makeLater(id, size);
+}
+
+// Miniaturen in groepjes laden, de bovenste platen eerst. Zo blijft de opening ook met honderden platen soepel.
+const waiting = new Map();
+let loading = false;
+export function thumbURL(id) {
+  const u = cachedURL(id, true);
+  if (u) return Promise.resolve(u);
+  if (!waiting.has(id)) {
+    let done;
+    const promise = new Promise((res) => { done = res; });
+    waiting.set(id, { promise, done });
+  }
+  const { promise } = waiting.get(id);
+  if (!loading) { loading = true; queueMicrotask(loadThumbs); }
+  return promise;
+}
+async function loadThumbs() {
+  for (let n = 40; waiting.size; n = 24) {
+    const group = [...waiting].slice(0, n);
+    const recs = await db.getMany('blobs', group.map(([id]) => id)).catch(() => []);
+    group.forEach(([id, { done }], i) => {
+      waiting.delete(id);
+      done(recs[i]?.thumb ? keepURL(keyFor(id, true), recs[i].thumb) : blobURL(id, true).catch(() => null));
+    });
+    await sleep(16);
+  }
+  loading = false;
+}
 export async function delBlob(id) {
   if (!id) return;
-  for (const k of [id, id + ':t']) { const u = urlCache.get(k); if (u) URL.revokeObjectURL(u); urlCache.delete(k); }
-  await db.del('blobs', id);
+  const keys = [false, true, ...SIZES].map((size) => keyFor(id, size));
+  for (const k of keys) { const u = urlCache.get(k); if (u) URL.revokeObjectURL(u); urlCache.delete(k); }
+  await db.delMany('blobs', keys);
 }
 export function resetBlobCache() { for (const u of urlCache.values()) URL.revokeObjectURL(u); urlCache.clear(); }
 
@@ -99,12 +181,13 @@ export async function ensureArtist(name, discogsArtistId) {
   }
   return a;
 }
-export async function saveArtist(a) {
+export async function saveArtist(a, { silent } = {}) {
   const i = state.artists.findIndex((x) => x.id === a.id);
   if (i >= 0) state.artists[i] = a; else state.artists.push(a);
   await db.put('artists', a);
-  emit('artists');
+  if (!silent) emit('artists');
 }
+export const artistsChanged = () => emit('artists');
 async function cleanupArtists() {
   const used = new Set(state.albums.map((a) => a.artistId));
   const orphans = state.artists.filter((a) => !used.has(a.id));
