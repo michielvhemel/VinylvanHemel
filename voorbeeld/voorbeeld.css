@@ -23,6 +23,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var
 .lijst button small{display:block;font-size:12px;font-weight:400;color:var(--grey)}
 .lijst button[aria-checked="true"]{background:#fff;box-shadow:inset 0 0 0 2px var(--gold)}
 .knoppen{display:flex;flex-direction:column;gap:6px}
+.knoppen label{font-size:13px;font-weight:600;color:var(--grey)}
+.knoppen select{height:40px;margin-bottom:6px;padding:0 14px;border:0;border-radius:20px;background:#fff;color:inherit;font:inherit;font-weight:600}
+.knoppen select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .knoppen button{height:40px;border-radius:20px;background:#fff}
 .knoppen button:hover,.lijst button:hover{background:#fff}
 .knoppen button[aria-pressed="true"]{background:var(--gold)}
@@ -32,18 +35,17 @@ details p{margin:8px 0 0}
 
 #podium{height:100vh;overflow:auto;display:flex;padding:16px}
 #plek{margin:auto;flex:none;position:relative}
-#telefoon{--w:390px;--h:844px;width:calc(var(--w) + 2*var(--rand));height:calc(var(--h) + 2*var(--rand));padding:var(--rand);
-  border-radius:61px;background:#1D1D1F;box-shadow:0 0 0 2px #8e8e93,0 30px 70px rgba(80,50,20,.28);transform-origin:0 0}
-#scherm{position:relative;width:var(--w);height:var(--h);border-radius:47px;overflow:hidden;background:#fff}
-#statusbalk{height:47px;padding:15px 26px 0 38px;display:flex;justify-content:space-between;font-size:16px;font-weight:600;line-height:20px}
-#statusbalk svg{margin-top:3px}
-#app{display:block;width:100%;height:calc(100% - 47px);border:0;background:#fff}
+#telefoon{--w:390px;--h:844px;--balk:47px;--hoek:47px;width:calc(var(--w) + 2*var(--rand));height:calc(var(--h) + 2*var(--rand));padding:var(--rand);
+  border-radius:calc(var(--hoek) + var(--rand));background:#1D1D1F;box-shadow:0 0 0 2px #8e8e93,0 30px 70px rgba(80,50,20,.28);transform-origin:0 0}
+#scherm{position:relative;width:var(--w);height:var(--h);border-radius:var(--hoek);overflow:hidden;background:#fff}
+#statusbalk{height:var(--balk);overflow:hidden;padding:0 26px 0 38px;display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:600;line-height:20px}
+#app{display:block;width:100%;height:calc(100% - var(--balk));border:0;background:#fff}
 #inkeping{position:absolute;top:0;left:50%;width:162px;height:33px;margin-left:-81px;border-radius:0 0 20px 20px;background:#1D1D1F}
 #streep{position:absolute;bottom:8px;left:50%;width:139px;height:5px;margin-left:-69.5px;border-radius:3px;background:#000;pointer-events:none}
 
-/* Liggend: iOS verbergt de statusbalk en de app vult het hele scherm */
-.liggend #telefoon{--w:844px;--h:390px}
-.liggend #statusbalk{display:none}
-.liggend #app{height:100%}
+#inkeping.eiland{top:14px;width:122px;height:36px;margin-left:-61px;border-radius:18px}
+
+/* Liggend: een telefoon verbergt de statusbalk (--balk is dan 0) */
 .liggend #inkeping{top:50%;left:0;width:33px;height:162px;margin:-81px 0 0;border-radius:0 20px 20px 0;pointer-events:none}
+.liggend #inkeping.eiland{top:50%;left:14px;width:36px;height:122px;margin:-61px 0 0;border-radius:18px}
 .liggend #streep{width:240px;margin-left:-120px}

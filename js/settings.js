@@ -6,6 +6,9 @@ import { makeBackup, shareFile, markBackedUp, readBackup, restore, exportExcel, 
 import { testToken, diagnose } from './api.js';
 import { APP_VERSION, CHANGELOG } from './changelog.js';
 
+const IPHONE = /iPhone/.test(navigator.userAgent);
+const DIT = IPHONE ? 'deze iPhone' : 'dit toestel';
+
 export function openSettings() {
   openSheet((s) => {
     const draw = async () => {
@@ -39,12 +42,12 @@ export function openSettings() {
           h('button', { class: 'srow', onclick: () => openDiag() }, 'Test verbinding', h('span', { class: 'val' }, icon('chev')))),
         h('span', { class: 'seclabel' }, 'Opslag'),
         h('div', { class: 'card' },
-          h('div', { class: 'srow' }, 'Op deze iPhone', h('span', { class: 'val' }, `${plural(state.albums.length, 'plaat', 'platen')} · ${state.wishlist.length} wishlist`)),
+          h('div', { class: 'srow' }, `Op ${DIT}`, h('span', { class: 'val' }, `${plural(state.albums.length, 'plaat', 'platen')} · ${state.wishlist.length} wishlist`)),
           h('div', { class: 'srow' }, 'Blijvende opslag', h('span', { class: 'val' }, persisted ? h('span', { class: 'ok' }, 'Aan') : 'Door iOS beheerd'))),
         h('span', { class: 'seclabel' }, 'Over'),
         h('div', { class: 'card' },
           h('button', { class: 'srow', onclick: () => openDevInfo() }, 'Ontwikkelaarsinfo', h('span', { class: 'val' }, `Versie ${APP_VERSION}`, icon('chev')))),
-        h('p', { class: 'hint', style: 'text-align:center' }, 'Alles staat alleen op je iPhone'));
+        h('p', { class: 'hint', style: 'text-align:center' }, `Alles staat alleen op ${IPHONE ? 'je iPhone' : DIT}`));
     };
     draw();
   }, { cls: 'grey' });
@@ -153,7 +156,7 @@ function openToken(redraw) {
         h('li', null, 'Tik op “Generate new token” en kopieer de code.'),
         h('li', null, 'Plak hem hieronder en tik op Bewaar.')),
       h('div', { class: 'card' }, h('div', { class: 'srow' }, input)), save, status,
-      h('p', { class: 'hint', style: 'margin:0' }, 'Het token blijft alleen op deze iPhone (en in je eigen backup).'));
+      h('p', { class: 'hint', style: 'margin:0' }, `Het token blijft alleen op ${DIT} (en in je eigen backup).`));
   }, { cls: 'grey' });
 }
 
