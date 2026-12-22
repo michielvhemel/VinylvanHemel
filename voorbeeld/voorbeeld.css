@@ -1,0 +1,49 @@
+/* Voorbeeldvenster voor op de Mac. Hoort niet bij de app zelf. */
+:root{--gold:#C8901A;--gold-dark:#8A6210;--night:#1D1D1F;--grey:#6E6E73;--rand:14px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{display:grid;grid-template-columns:300px minmax(0,1fr);color:var(--night);
+  background:linear-gradient(110deg,#F6F2FB,#FCF1F3 40%,#FEF4EC 70%,#FDF7E9);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif}
+[hidden]{display:none!important}
+
+aside{padding:28px 24px;display:flex;flex-direction:column;gap:28px;overflow-y:auto;height:100vh}
+header{display:flex;gap:12px;align-items:center}
+header img{border-radius:10px}
+h1{margin:0;font-size:18px;font-weight:800;letter-spacing:-.2px;line-height:1.25}
+h1 span{display:block;font-size:13px;font-weight:400;letter-spacing:0;color:var(--grey)}
+h2{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--grey)}
+.hint{margin:10px 0 0;font-size:13px;color:var(--grey)}
+a{display:inline-block;margin-top:6px;font-size:13px;color:var(--gold-dark)}
+button{font:inherit;font-weight:600;color:inherit;border:0;cursor:pointer}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+.lijst{display:flex;flex-direction:column;gap:6px}
+.lijst button{padding:10px 14px;border-radius:14px;text-align:left;background:rgba(255,255,255,.55);overflow-wrap:anywhere}
+.lijst button small{display:block;font-size:12px;font-weight:400;color:var(--grey)}
+.lijst button[aria-checked="true"]{background:#fff;box-shadow:inset 0 0 0 2px var(--gold)}
+.knoppen{display:flex;flex-direction:column;gap:6px}
+.knoppen button{height:40px;border-radius:20px;background:#fff}
+.knoppen button:hover,.lijst button:hover{background:#fff}
+.knoppen button[aria-pressed="true"]{background:var(--gold)}
+details{font-size:13px;color:#48484a}
+summary{cursor:pointer;font-weight:600;color:var(--night)}
+details p{margin:8px 0 0}
+
+#podium{height:100vh;overflow:auto;display:flex;padding:16px}
+#plek{margin:auto;flex:none;position:relative}
+#telefoon{--w:390px;--h:844px;width:calc(var(--w) + 2*var(--rand));height:calc(var(--h) + 2*var(--rand));padding:var(--rand);
+  border-radius:61px;background:#1D1D1F;box-shadow:0 0 0 2px #8e8e93,0 30px 70px rgba(80,50,20,.28);transform-origin:0 0}
+#scherm{position:relative;width:var(--w);height:var(--h);border-radius:47px;overflow:hidden;background:#fff}
+#statusbalk{height:47px;padding:15px 26px 0 38px;display:flex;justify-content:space-between;font-size:16px;font-weight:600;line-height:20px}
+#statusbalk svg{margin-top:3px}
+#app{display:block;width:100%;height:calc(100% - 47px);border:0;background:#fff}
+#inkeping{position:absolute;top:0;left:50%;width:162px;height:33px;margin-left:-81px;border-radius:0 0 20px 20px;background:#1D1D1F}
+#streep{position:absolute;bottom:8px;left:50%;width:139px;height:5px;margin-left:-69.5px;border-radius:3px;background:#000;pointer-events:none}
+
+/* Liggend: iOS verbergt de statusbalk en de app vult het hele scherm */
+.liggend #telefoon{--w:844px;--h:390px}
+.liggend #statusbalk{display:none}
+.liggend #app{height:100%}
+.liggend #inkeping{top:50%;left:0;width:33px;height:162px;margin:-81px 0 0;border-radius:0 20px 20px 0;pointer-events:none}
+.liggend #streep{width:240px;margin-left:-120px}
