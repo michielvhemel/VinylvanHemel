@@ -170,7 +170,7 @@ export async function wishToAlbum(w, extra = {}) {
   const album = newAlbum({
     title: w.title, artist: w.artist, year: w.year, genre: w.genre,
     coverBlobId: w.coverBlobId, coverUrl: w.coverUrl, coverSource: w.coverSource,
-    discogsMasterId: w.discogsMasterId, appleId: w.appleId,
+    discogsMasterId: w.discogsMasterId, appleId: w.appleId, appleUrl: w.appleUrl,
     purchaseDate: todayISO(), ...extra,
   });
   await deleteWish(w.id, { keepCover: true });

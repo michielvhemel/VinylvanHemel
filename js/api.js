@@ -21,29 +21,82 @@ function jsonp(url, timeout = 12000) {
 }
 const art = (u, size = 1200) => (u ? u.replace(/\/\d+x\d+(bb)?\.(jpg|png|webp)$/, `/${size}x${size}bb.jpg`) : null);
 const fromApple = (r) => ({
-  source: 'apple', key: 'a' + r.collectionId, appleId: r.collectionId,
+  source: 'apple', key: 'a' + r.collectionId, appleId: r.collectionId, appleUrl: r.collectionViewUrl,
+  artistKey: r.artistId, single: /-\s*Single$/i.test(r.collectionName || ''),
   title: (r.collectionName || '').replace(/\s*-\s*(Single|EP)$/i, ''),
   artist: r.artistName, year: r.releaseDate ? +r.releaseDate.slice(0, 4) : undefined,
   genre: r.primaryGenreName, cover: art(r.artworkUrl100), thumb: art(r.artworkUrl100, 200),
 });
 
-// Apple: eerst gewone fetch (CORS), anders JSONP. Lukt allebei niet, dan slaan we Apple deze sessie over.
-let appleDown = false;
-export const appleAvailable = () => !appleDown;
+// Apple: eerst gewone fetch (CORS), anders JSONP. Na een fout even pauze, daarna proberen we het gewoon weer.
+let applePause = 0;
+const appleCache = new Map(); // antwoorden van deze sessie: Apple staat maar zo'n 20 vragen per minuut toe
+export const appleAvailable = () => Date.now() >= applePause;
 async function appleGet(url) {
-  if (appleDown) throw new Error('apple-niet-bereikbaar');
+  if (appleCache.has(url)) return appleCache.get(url);
+  if (!appleAvailable()) throw new Error('apple-pauze');
+  let d, status = 0;
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 7000);
   try {
-    const ctl = new AbortController();
-    const t = setTimeout(() => ctl.abort(), 7000);
     const res = await fetch(url, { signal: ctl.signal, credentials: 'omit' });
-    clearTimeout(t);
-    if (res.ok) return await res.json();
-  } catch {}
-  try { return await jsonp(url, 7000); } catch (e) { appleDown = true; throw e; }
+    status = res.status;
+    if (res.ok) d = await res.json();
+  } catch {} finally { clearTimeout(t); }
+  if (!d) {
+    if (status === 403 || status === 429) { applePause = Date.now() + 10000; throw new Error('apple-druk'); }
+    try { d = await jsonp(url, 7000); } catch (e) { applePause = Date.now() + 30000; throw e; }
+  }
+  if (appleCache.size > 60) appleCache.delete(appleCache.keys().next().value);
+  appleCache.set(url, d);
+  return d;
 }
-export async function appleSearch(term, limit = 20) {
-  const d = await appleGet(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=album&media=music&limit=${limit}&country=NL`);
+// Let op: geen media=music meesturen. Daarmee stuurt Apple een iPhone door naar de Muziek-app en komt er geen antwoord.
+const appleSearchURL = (term, limit) => `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=album&limit=${limit}&country=NL`;
+export async function appleSearch(term, limit = 50) {
+  const d = await appleGet(appleSearchURL(term, limit));
   return (d.results || []).filter((r) => r.collectionId).map(fromApple);
+}
+/** Link naar de plaat in Apple Music (alleen als de plaat of de hoes daarvandaan komt). */
+export function appleLink(a) {
+  if (/^https:\/\/(music|itunes)\.apple\.com\//.test(a.appleUrl || '')) return a.appleUrl;
+  if (a.appleId) return `https://music.apple.com/nl/album/${encodeURIComponent(a.appleId)}`;
+  if (a.coverSource === 'apple') return `https://music.apple.com/nl/search?term=${encodeURIComponent(`${a.artist} ${a.title}`)}`;
+  return null;
+}
+
+// ---------- Artiest herkennen ----------
+// Vergelijkbare naam: zonder accenten, leestekens, haakjes en 'The'
+const nameKey = (s) => norm(s).replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/&/g, ' and ').replace(/['’`]/g, '')
+  .replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/^the /, '');
+/**
+ * Zet de albums van de gezochte artiest bovenaan, in de volgorde van de bron.
+ * Geeft { results, artist, count }: de eerste `count` resultaten zijn van `artist`.
+ */
+export function arrange(q, list) {
+  const seen = new Set();
+  const uniq = list.filter((r) => {
+    const k = `${norm(r.artist)}|${norm(r.title)}`;
+    if (r.source !== 'apple') return true;
+    if (seen.has(k)) return false;
+    seen.add(k); return true;
+  });
+  const albums = uniq.filter((r) => !r.single);
+  const all = albums.length ? albums : uniq;
+  const plain = { results: all.slice(0, 25), artist: null, count: 0 };
+  const k = nameKey(q);
+  if (!k || !all.length) return plain;
+  const id = (r) => r.artistKey || nameKey(r.artist);
+  const same = (hit) => all.filter((r) => id(r) === id(hit));
+  let hit = all.find((r) => nameKey(r.artist) === k);
+  // Een onbekende artiest die toevallig heet zoals een album, telt niet
+  if (hit && all[0] !== hit && same(hit).length < 3) hit = null;
+  // Deel van de naam ("boudewijn"): alleen als de meeste resultaten van die artiest zijn
+  if (!hit && ` ${nameKey(all[0].artist)} `.includes(` ${k} `) && same(all[0]).length > all.length / 2) hit = all[0];
+  if (!hit) return plain;
+  const top = same(hit).slice(0, 25);
+  const rest = all.filter((r) => id(r) !== id(hit)).slice(0, 10);
+  return { results: [...top, ...rest], artist: hit.artist, count: top.length };
 }
 export async function appleUPC(upc) {
   const d = await appleGet(`https://itunes.apple.com/lookup?upc=${encodeURIComponent(upc)}&entity=album&country=NL`);
@@ -70,14 +123,13 @@ const msToDur = (ms) => { if (!ms) return ''; const s = Math.round(ms / 1000); r
 
 // Beste Apple-cover voor artiest + titel
 export async function appleCover(artist, title) {
-  if (appleDown) return null;
   try {
     const res = await appleSearch(`${artist} ${title}`, 10);
-    const nt = norm(title).replace(/\(.*?\)|\[.*?\]/g, '').trim();
-    const na = norm(artist);
-    const hit = res.find((r) => norm(r.artist).includes(na) && norm(r.title).startsWith(nt))
-      || res.find((r) => norm(r.title).startsWith(nt))
-      || res.find((r) => norm(r.artist).includes(na));
+    const na = nameKey(artist), nt = nameKey(title);
+    if (!na || !nt) return null;
+    // Alleen een hoes van dezelfde artiest én hetzelfde album, anders liever geen
+    const own = res.filter((r) => { const k = nameKey(r.artist); return k.includes(na) || na.includes(k); });
+    const hit = own.find((r) => nameKey(r.title) === nt) || own.find((r) => nameKey(r.title).startsWith(nt + ' '));
     return hit ? hit.cover : null;
   } catch { return null; }
 }
@@ -221,6 +273,7 @@ export async function resolveResult(r, { full = true } = {}) {
     }
     if (r.source === 'apple') {
       out.appleId = r.appleId;
+      out.appleUrl = r.appleUrl;
       if (full) {
         out.tracks = await appleTracks(r.appleId);
         out.trackSource = out.tracks.length ? 'apple' : undefined;
@@ -300,13 +353,13 @@ export async function fetchArtistPhotos({ force } = {}) {
 // ---------- MusicBrainz + Cover Art Archive (gratis, geen account, werkt overal) ----------
 const MB = 'https://musicbrainz.org/ws/2';
 let mbLast = 0;
-async function mb(path, params = {}) {
+async function mb(path, params = {}, tries = 2) {
   const wait = mbLast + 1100 - Date.now();
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   mbLast = Date.now();
   const qs = new URLSearchParams({ ...params, fmt: 'json' });
   const res = await fetch(`${MB}${path}?${qs}`, { headers: { Accept: 'application/json' }, credentials: 'omit' });
-  if (res.status === 503) { await new Promise((r) => setTimeout(r, 1500)); return mb(path, params); }
+  if (res.status === 503 && tries > 0) { await new Promise((r) => setTimeout(r, 1500)); return mb(path, params, tries - 1); }
   if (!res.ok) throw new Error('musicbrainz-' + res.status);
   return res.json();
 }
@@ -316,8 +369,12 @@ const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const topTag = (x) => cap(([...(x.genres || []), ...(x.tags || [])].sort((a, b) => (b.count || 0) - (a.count || 0))[0] || {}).name);
 
 export async function mbSearch(q) {
-  const d = await mb('/release-group/', { query: q, limit: 20 });
-  return (d['release-groups'] || []).filter((g) => !g['primary-type'] || ['Album', 'EP'].includes(g['primary-type']))
+  const t = q.replace(/["\\]/g, ' ').trim();
+  // Op albumtitel én artiest; de losse woorden vangen "artiest album" samen op
+  const words = t.split(/\s+/).map((w) => `(releasegroup:"${w}" OR artist:"${w}")`).join(' AND ');
+  const d = await mb('/release-group/', { query: `(${words}) AND (primarytype:album OR primarytype:ep)`, limit: 50 });
+  const extra = (g) => (g['secondary-types'] || []).length ? 1 : 0; // live en verzamel na de gewone albums
+  return (d['release-groups'] || []).sort((a, b) => extra(a) - extra(b)).filter((g) => !g['primary-type'] || ['Album', 'EP'].includes(g['primary-type']))
     .map((g) => ({
       source: 'mb', key: 'g' + g.id, rgId: g.id,
       title: g.title, artist: credit(g['artist-credit']),
@@ -389,8 +446,8 @@ export async function diagnose(report) {
     catch (e) { report(name, false, `${e.name}: ${e.message}`.slice(0, 80)); }
   };
   await t('MusicBrainz', async () => { const r = await fetch(`${MB}/release-group/?query=abbey%20road&fmt=json&limit=1`); if (!r.ok) throw new Error('HTTP ' + r.status); await r.json(); return 'werkt'; });
-  await t('Apple (fetch)', async () => { const r = await fetch('https://itunes.apple.com/search?term=abbey+road&entity=album&limit=1'); if (!r.ok) throw new Error('HTTP ' + r.status); await r.json(); return 'werkt'; });
-  await t('Apple (JSONP)', async () => { await jsonp('https://itunes.apple.com/search?term=abbey+road&entity=album&limit=1', 8000); return 'werkt'; });
+  await t('Apple (fetch)', async () => { const r = await fetch(appleSearchURL('abbey road', 1)); if (!r.ok) throw new Error('HTTP ' + r.status); await r.json(); return 'werkt'; });
+  await t('Apple (JSONP)', async () => { await jsonp(appleSearchURL('abbey road', 2), 8000); return 'werkt'; });
   await t('Cover Art Archive', async () => { const r = await fetch('https://coverartarchive.org/release-group/9162580e-5df4-32de-80cc-f45a8d8a9b1d/front-250'); if (!r.ok) throw new Error('HTTP ' + r.status); await r.blob(); return 'werkt'; });
   await t('Discogs', async () => { if (!hasToken()) return 'geen token'; const u = await testToken(state.settings.discogsToken); if (!u) throw new Error('token geweigerd'); return 'werkt'; });
   await t('Barcode-scanner', async () => { const r = await fetch('vendor/zxing/zxing_reader.wasm', { method: 'HEAD' }); if (!r.ok) throw new Error('HTTP ' + r.status); return 'aanwezig'; });
@@ -405,17 +462,19 @@ export async function upgradeCovers(list, save) {
   let n = 0;
   try {
     for (const a of list) {
-      if (a.coverHQ || a.coverSource === 'foto') continue;
+      if (a.coverSource === 'foto' || (a.coverHQ && (a.coverBlobId || a.coverUrl))) continue;
       let url = await appleCover(a.artist, a.title);
+      if (!url && !appleAvailable()) break; // Apple is even niet bereikbaar: volgende keer verder
+      const src = url ? 'apple' : null;
       if (!url && a.mbReleaseGroupId) url = caa('release-group', a.mbReleaseGroupId, 1200);
       if (!url && a.discogsMasterId && hasToken()) {
         try { const m = await discogsMaster(a.discogsMasterId); url = m.images?.[0]?.uri; } catch {}
       }
       if (!url) { a.coverHQ = true; await save(a, null); continue; }
       const s = await storeImage(url);
-      if (s.blobId) { await save(a, s.blobId); n++; }
+      if (s.blobId) { if (src) a.coverSource = src; await save(a, s.blobId); n++; }
       else { a.coverHQ = true; await save(a, null); }
-      await new Promise((r) => setTimeout(r, 400));
+      await new Promise((r) => setTimeout(r, 4000)); // rustig aan, zodat zoeken altijd voorgaat
     }
   } finally { upBusy = false; }
   return n;
