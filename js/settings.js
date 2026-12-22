@@ -4,6 +4,7 @@ import { state, setSettings } from './store.js';
 import { openSheet } from './sheet.js';
 import { makeBackup, saveFile, viaShare, markBackedUp, readBackup, restore, preRestoreInfo } from './backup.js';
 import { testToken, diagnose } from './api.js';
+import { reviewCount, openReview } from './review.js';
 import { APP_VERSION, CHANGELOG } from './changelog.js';
 import { startup } from './startup.js';
 
@@ -27,6 +28,7 @@ export function openSettings() {
           h('div', { class: 'hd' }, mark(40, 25), h('span', { style: 'display:flex;flex-direction:column' }, h('b', null, 'Volledige backup'), last)),
           bbtn,
           h('p', { class: 'hint', style: 'margin:0' }, `Eén Excel-bestand met je hele collectie, ook handig zonder de app. Hiermee zet je alles in één keer terug. ${viaShare() ? 'Kies “Bewaar in Bestanden” en je map in iCloud Drive.' : 'Het bestand komt in je map Downloads.'}`)),
+        reviewCount() ? h('div', { class: 'card' }, h('button', { class: 'srow', onclick: () => { s.close(); openReview(); } }, 'Nog te controleren', h('span', { class: 'val' }, h('span', { style: 'color:var(--gold-dark);font-weight:600' }, String(reviewCount())), icon('chev')))) : null,
         h('div', { class: 'card' },
           h('button', { class: 'srow', onclick: () => startRestore(s) }, 'Herstel uit backup', h('span', { class: 'val' }, icon('chev'))),
           pre ? h('button', { class: 'srow', onclick: () => undoRestore(pre, s) }, h('span', { style: 'display:flex;flex-direction:column' }, 'Stand van vóór herstel', h('span', { class: 'muted', style: 'font-size:12px' }, `${fmtDateTime(pre.at)} · ${plural(pre.counts.albums, 'plaat', 'platen')}`)), h('span', { class: 'val' }, icon('chev'))) : null),
@@ -102,7 +104,7 @@ async function startRestore(settingsSheet) {
   if (!file) return;
   let parsed;
   try { parsed = await readBackup(file); } catch (e) { toast(e.message); return; }
-  const { manifest, warnings } = parsed;
+  const { manifest, warnings, unclear } = parsed;
   openSheet((s) => {
     s.el.style.top = '30%';
     const go = h('button', { class: 'btn dark' }, 'Vervang alles');
@@ -113,6 +115,7 @@ async function startRestore(settingsSheet) {
         await restore(parsed);
         s.close(); settingsSheet.close();
         toast(`Hersteld: ${plural(manifest.counts.albums, 'plaat', 'platen')}, ${manifest.counts.wishlist} op wishlist`);
+        if (reviewCount()) setTimeout(openReview, 500);
       } catch (e) { console.error(e); s.close(); toast('Herstellen lukte niet'); }
     };
     s.body.append(
@@ -120,6 +123,8 @@ async function startRestore(settingsSheet) {
       h('div', { class: 'bcard' }, h('div', { class: 'hd' }, mark(40, 25), h('span', { style: 'display:flex;flex-direction:column;min-width:0' },
         h('b', { class: 'one' }, file.name.replace(/\.(vvh|xlsx)$/i, '')),
         h('span', null, `${plural(manifest.counts.albums, 'plaat', 'platen')} · ${manifest.counts.wishlist} op wishlist${manifest.createdAt ? ` · ${fmtDateTime(manifest.createdAt)}` : ''}`)))),
+      unclear ? h('div', { class: 'bcard', style: 'background:var(--tint-gold);gap:4px' }, h('b', null, unclear === 1 ? 'Eén ding is nog onduidelijk' : `${unclear} dingen zijn nog onduidelijk`),
+        h('p', { class: 'hint', style: 'margin:0;color:#3a3a3c' }, 'In dit bestand staan platen of nummers die de app nog niet kent. Na het terugzetten loop je ze samen langs, met een aanbevolen keuze.')) : null,
       ...warnings.map((w) => h('p', { class: 'hint', style: 'margin:0;color:#8A6210' }, w)),
       h('p', { class: 'hint', style: 'margin:0' }, 'De app wordt precies de stand van deze backup. Wat je daarna hebt toegevoegd of gewijzigd, verdwijnt.'),
       h('p', { class: 'hint', style: 'margin:0' }, 'Vóór het herstellen bewaart de app automatisch een backup van de huidige stand. Die vind je terug in Instellingen.'),

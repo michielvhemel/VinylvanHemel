@@ -6,16 +6,17 @@ export const state = {
   albums: [], artists: [], wishlist: [],
   settings: { coverFlow: true, discogsToken: '', lastBackupAt: null },
   recent: [],
+  loose: [], // nummers uit een Excel-backup waar nog een plaat bij gezocht moet worden
 };
 const listeners = new Set();
 export const onChange = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 const emit = (what) => listeners.forEach((fn) => fn(what));
 
 export async function load() {
-  const [albums, artists, wishlist, settings, recent] = await Promise.all([
-    db.all('albums'), db.all('artists'), db.all('wishlist'), db.kvGet('settings', null), db.kvGet('recent', []),
+  const [albums, artists, wishlist, settings, recent, loose] = await Promise.all([
+    db.all('albums'), db.all('artists'), db.all('wishlist'), db.kvGet('settings', null), db.kvGet('recent', []), db.kvGet('loose', []),
   ]);
-  Object.assign(state, { albums, artists, wishlist, recent });
+  Object.assign(state, { albums, artists, wishlist, recent, loose });
   if (settings) Object.assign(state.settings, settings);
 }
 
@@ -274,10 +275,16 @@ export async function addRecent(q) {
   emit('recent');
 }
 
-export async function replaceAll({ albums, artists, wishlist, settings, recent, blobs }) {
+export async function setLoose(list) {
+  state.loose = list;
+  await db.kvSet('loose', list);
+}
+
+export async function replaceAll({ albums, artists, wishlist, settings, recent, blobs, loose = [] }) {
   await db.replace({ albums, artists, wishlist, blobs });
   resetBlobCache();
   Object.assign(state, { albums, artists, wishlist });
+  await setLoose(loose);
   if (settings) await setSettings(settings);
   if (recent) { state.recent = recent; await db.kvSet('recent', recent); }
   emit('all');

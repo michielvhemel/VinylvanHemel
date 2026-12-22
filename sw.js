@@ -1,10 +1,10 @@
 // Service worker: app werkt offline. Zware onderdelen (tekstherkenning, barcode) worden bij eerste gebruik bewaard.
-const VERSION = 'vvh-1.0.31';
+const VERSION = 'vvh-1.0.32';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/util.js', 'js/db.js', 'js/store.js', 'js/api.js', 'js/sheet.js', 'js/common.js', 'js/color.js',
   'js/panorama.js', 'js/press.js', 'js/tiles.js', 'js/album.js', 'js/add.js', 'js/camera.js', 'js/ocr.js', 'js/search.js', 'js/artist.js', 'js/artistphoto.js',
-  'js/settings.js', 'js/changelog.js', 'js/backup.js', 'js/backupsheets.js', 'js/xlsx.js', 'js/coverflow.js', 'js/opening.js', 'js/startup.js',
+  'js/settings.js', 'js/changelog.js', 'js/backup.js', 'js/backupsheets.js', 'js/review.js', 'js/xlsx.js', 'js/coverflow.js', 'js/opening.js', 'js/startup.js',
   'vendor/fflate.js', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon.svg',
 ];
 const FILES = new Set(SHELL.map((f) => new URL(f, self.registration.scope).href));
