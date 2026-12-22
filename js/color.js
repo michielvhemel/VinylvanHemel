@@ -73,16 +73,20 @@ async function read(item) {
   x.drawImage(img, 0, 0, 48, 48);
   return palette(x.getImageData(0, 0, 48, 48).data);
 }
-/** Kleurt een sheet naar de hoes. Lukt het uitlezen niet, dan blijft de standaardachtergrond staan. */
-export async function tint(el, item) {
-  const key = item.coverBlobId || item.coverUrl || '';
-  el._tint = key;
-  let p = cache.get(key);
-  if (!p && key) {
-    p = await read(item).catch(() => null);
-    if (p) cache.set(key, p);
+/**
+ * Kleurt een sheet naar de eerste hoes of foto die uit te lezen is (sommige sites staan dat niet toe).
+ * Lukt het bij geen enkele, dan blijft de standaardachtergrond staan.
+ */
+export async function tint(el, ...items) {
+  const run = el._tint = {};
+  let p = null;
+  for (const item of items) {
+    const key = item?.coverBlobId || item?.coverUrl;
+    if (!key) continue;
+    p = cache.get(key) || await read(item).catch(() => null);
+    if (el._tint !== run) return; // intussen een andere hoes gekozen
+    if (p) { cache.set(key, p); break; }
   }
-  if (el._tint !== key) return; // intussen een andere hoes gekozen
   el.classList.toggle('tint', !!p);
   el.classList.toggle('dark', !!p?.dark);
   if (p) for (const k of ['bg', 'fg', 'fg2', 'accent']) el.style.setProperty(`--c-${k}`, p[k]);

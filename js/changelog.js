@@ -3,9 +3,9 @@
 export const CHANGELOG = [
   {
     version: '1.0.10', date: '22 december 2026', title: 'Elke plaat zijn eigen kleur',
-    intro: 'Open een album en het scherm kleurt mee met de hoes.',
+    intro: 'Open een album of artiest en het scherm kleurt mee.',
     items: [
-      'De albumpagina krijgt de meest opvallende kleur van de hoes. Tekst en knoppen passen zich aan, zodat alles goed leesbaar blijft.',
+      'Albums krijgen de meest opvallende kleur van de hoes, artiesten die van hun foto of een hoes. Tekst en knoppen passen zich aan, zodat alles goed leesbaar blijft.',
       'Logo, titel en kopjes krimpen in één vloeiende beweging mee met je vinger, en groeien net zo weer terug.',
       'Laat je halverwege los, dan schuift de kop vanzelf open of dicht.',
       'Voorbij het eerste en laatste paneel verschijnt geen andere achtergrondkleur meer.',

@@ -189,17 +189,20 @@ img{display:block}
 .hint{font-size:13px;color:var(--grey-2);line-height:1.45}
 .seclabel{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--grey-2);padding:8px 4px 0}
 
-/* Albumpagina in de kleur van de hoes (js/color.js). Vlakken gaan van de tekstkleur af, dus nooit slechter leesbaar */
+/* Album- en artiestpagina in de kleur van hoes of foto (js/color.js). Vlakken gaan van de tekstkleur af, dus nooit slechter leesbaar */
 .sheet.tint{--c-card:rgba(255,255,255,.34);--c-line:rgba(29,29,31,.14);background:var(--c-bg);color:var(--c-fg);
   transition:transform .38s cubic-bezier(.2,.9,.25,1),background-color .3s ease}
 .sheet.tint.dark{--c-card:rgba(0,0,0,.16);--c-line:rgba(255,255,255,.18)}
 .sheet.tint.drag{transition:none}
 .tint .grab{background:var(--c-fg);opacity:.35}
-.tint .glass{background:rgba(255,255,255,.8)}
+.tint .glass{background:rgba(255,255,255,.8);color:var(--night)}
 .tint .card,.tint .note{background:var(--c-card);color:var(--c-fg)}
+.tint .art-photo{background:none}
+.tint .art-photo .fade{background:linear-gradient(180deg,transparent,var(--c-bg))}
+.tint .row{background:none;border-bottom-color:var(--c-line)}
 .tint .sidehead{background:var(--c-card)}
 .tint .trk,.tint .kv{border-top-color:var(--c-line)}
-.tint .muted,.tint .hint,.tint .sidehead,.tint .trk .p,.tint .trk .d,.tint .kv .k,.tint .note::placeholder{color:var(--c-fg2)}
+.tint .muted,.tint .hint,.tint .seclabel,.tint .row .txt span,.tint .sidehead,.tint .trk .p,.tint .trk .d,.tint .kv .k,.tint .note::placeholder{color:var(--c-fg2)}
 .tint .alb-head .artist{color:var(--c-accent)}
 .tint .seg{background:var(--c-card)}
 .tint .seg button{color:var(--c-fg)}
