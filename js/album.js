@@ -22,7 +22,7 @@ export function openAlbum(id) {
     };
     s.render = render;
     render();
-  });
+  }, { cls: 'wide' });
 }
 
 function albumView(a, s, rerender) {
@@ -46,7 +46,8 @@ function albumView(a, s, rerender) {
   };
   names.forEach((n, i) => seg.append(h('button', { role: 'tab', onclick: () => pick(i) }, n)));
   pick(lastTab);
-  return [bar, h('div', { class: 'alb-cover' }, coverEl(a, { alt: `Cover van ${a.title}` })), head, rating, seg, content];
+  return [h('div', { class: 'side' }, bar, h('div', { class: 'alb-cover' }, coverEl(a, { alt: `Cover van ${a.title}` })), head, rating),
+    h('div', { class: 'main' }, seg, content)];
 }
 
 function share(a) {
@@ -229,11 +230,11 @@ export function openWish(id) {
       w.priority = p; await saveWish(w); [...prio.children].forEach((b) => b.setAttribute('aria-selected', String(b.textContent.toLowerCase() === p)));
     } }, p === 'hoog' ? 'Hoog' : 'Ooit')));
     s.body.append(
-      h('div', { class: 'bar' }, h('button', { class: 'rbtn glass', 'aria-label': 'Sluiten', onclick: () => s.close() }, icon('down')), h('span', { class: 'chip', style: 'background:#FCF1F3;color:#1d1d1f' }, 'Op je wishlist')),
+      h('div', { class: 'side' }, h('div', { class: 'bar' }, h('button', { class: 'rbtn glass', 'aria-label': 'Sluiten', onclick: () => s.close() }, icon('down')), h('span', { class: 'chip', style: 'background:#FCF1F3;color:#1d1d1f' }, 'Op je wishlist')),
       h('div', { class: 'alb-cover' }, coverEl(w)),
-      h('div', { class: 'alb-head' }, h('h1', { class: 'one' }, w.title), h('span', { class: 'artist one' }, w.artist), h('span', { class: 'muted', style: 'font-size:13px' }, [w.genre, w.year].filter(Boolean).join(' · ') || ' ')),
-      h('span', { class: 'seclabel', style: 'text-align:center' }, 'Prioriteit'), prio,
+      h('div', { class: 'alb-head' }, h('h1', { class: 'one' }, w.title), h('span', { class: 'artist one' }, w.artist), h('span', { class: 'muted', style: 'font-size:13px' }, [w.genre, w.year].filter(Boolean).join(' · ') || ' '))),
+      h('div', { class: 'main' }, h('span', { class: 'seclabel', style: 'text-align:center' }, 'Prioriteit'), prio,
       h('button', { class: 'btn gold', style: 'margin-top:12px', onclick: () => { s.close(); buy(w); } }, 'Gekocht: zet in collectie'),
-      h('button', { class: 'btn red', onclick: async () => { await deleteWish(w.id); s.close(); toast('Van wishlist gehaald'); } }, 'Verwijder van wishlist'));
-  }, { cls: 'white' });
+      h('button', { class: 'btn red', onclick: async () => { await deleteWish(w.id); s.close(); toast('Van wishlist gehaald'); } }, 'Verwijder van wishlist')));
+  }, { cls: 'white wide' });
 }

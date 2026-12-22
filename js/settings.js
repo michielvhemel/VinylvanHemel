@@ -5,7 +5,7 @@ import { openSheet } from './sheet.js';
 import { makeBackup, shareFile, markBackedUp, readBackup, restore, exportExcel, preRestoreInfo } from './backup.js';
 import { testToken, fetchArtistPhotos, diagnose } from './api.js';
 
-export const APP_VERSION = '1.0.5';
+export const APP_VERSION = '1.0.6';
 
 export function openSettings() {
   openSheet((s) => {

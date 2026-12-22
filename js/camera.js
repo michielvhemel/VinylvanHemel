@@ -259,8 +259,10 @@ function cropToFrame(canvas, video, frame) {
  * openTrackScan(null, null, onTracks, n)     -> geeft nummers terug aan Bewerken
  */
 export function openTrackScan(albumId, onSaved, onTracks, existing = 0) {
-  let stream = null;
-  const stop = () => { stream?.getTracks().forEach((t) => t.stop()); stream = null; };
+  let stream = null, redraw = null;
+  const onTurn = () => requestAnimationFrame(() => redraw?.()); // kaders opnieuw plaatsen na kantelen
+  addEventListener('resize', onTurn);
+  const stop = () => { removeEventListener('resize', onTurn); stream?.getTracks().forEach((t) => t.stop()); stream = null; };
   openFull((f) => {
     const cam = h('div', { class: 'cam' });
     const video = h('video', { playsinline: true, muted: true, autoplay: true });
@@ -276,13 +278,15 @@ export function openTrackScan(albumId, onSaved, onTracks, existing = 0) {
       h('span', { class: 'modes glass', style: 'padding:8px 14px;font-size:14px;font-weight:600' }, 'Nummers scannen'), h('span', { style: 'width:40px' })), hint, shutter, pick);
     f.el.append(cam);
 
-    const reset = () => { still.style.display = 'none'; video.style.display = ''; boxes.replaceChildren(); hint.textContent = 'Achterkant van de hoes: zet de nummers in beeld'; };
+    const reset = () => { redraw = null; still.style.display = 'none'; video.style.display = ''; boxes.replaceChildren(); hint.textContent = 'Achterkant van de hoes: zet de nummers in beeld'; };
     const run = async (canvas) => {
+      redraw = null;
       showStill(still, video, canvas);
       hint.textContent = 'Tekst lezen…';
       try {
         const { lines } = await recognize(canvas, (m) => { if (m.status === 'recognizing text') hint.textContent = `Tekst lezen… ${Math.round(m.progress * 100)}%`; else if (/load|initializ/i.test(m.status)) hint.textContent = 'Tekstherkenning klaarzetten…'; });
-        drawBoxes(boxes, still, canvas, lines);
+        redraw = () => drawBoxes(boxes, still, canvas, lines);
+        redraw();
         const tracks = parseTracklist(lines.map((l) => l.text));
         hint.textContent = 'Herkende regels krijgen een kader';
         resultSheet(tracks);
