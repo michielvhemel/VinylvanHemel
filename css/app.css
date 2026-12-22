@@ -271,6 +271,12 @@ img{display:block}
 .bcard .hd{display:flex;gap:12px;align-items:center}
 .bcard .hd b{font-size:17px}
 
+.vers{gap:6px}
+.vers .top{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--grey-2)}
+.vers h3{margin:0;font-size:19px;font-weight:700;letter-spacing:-.2px;line-height:1.25}
+.vers p{margin:0;font-size:15px;line-height:1.4}
+.vers ul{margin:4px 0 0;padding-left:18px;font-size:15px;line-height:1.4;color:var(--grey-1);display:flex;flex-direction:column;gap:6px}
+.vers li::marker{color:var(--gold)}
 .srow{display:flex;justify-content:space-between;align-items:center;min-height:52px;padding:0 16px;border-top:1px solid var(--separator);gap:12px;font-size:16px;text-align:left;width:100%}
 .srow:first-child{border-top:0}
 .srow .val{color:var(--grey-2);font-size:15px;display:flex;align-items:center;gap:6px}

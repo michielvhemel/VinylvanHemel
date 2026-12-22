@@ -1,0 +1,73 @@
+// Versiegeschiedenis, nieuwste bovenaan. De bovenste versie is het versienummer van de app.
+// Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
+export const CHANGELOG = [
+  {
+    version: '1.0.7', date: '22 december 2026', title: 'Wat is er nieuw',
+    intro: 'Volg hoe Vinyl van Hemel zich ontwikkelt.',
+    items: ['Ontwikkelaarsinfo toont per versie wat er is veranderd. Je vindt het onder •••.'],
+  },
+  {
+    version: '1.0.6', date: '22 december 2026', title: 'Ook liggend op zijn plek',
+    intro: 'Kantel je iPhone en de hele app beweegt mee.',
+    items: [
+      'Alle schermen zijn ingedeeld voor de liggende stand, met één lage balk bovenaan.',
+      'Cover Flow verschijnt alleen nog bij Albums en schuift niet meer over andere schermen.',
+      'Links en rechts is de marge overal gelijk.',
+    ],
+  },
+  {
+    version: '1.0.5', date: '22 december 2026', title: 'Soepeler vegen, slimmer kijken',
+    intro: 'Bladeren loopt vloeiender en de camera leest hoezen nauwkeuriger.',
+    items: [
+      'Titel en kopjes bewegen soepeler mee als je tussen de panelen veegt.',
+      'Foto van hoes leest alleen wat binnen het kader staat, ook lichte tekst op een donkere hoes.',
+      'Je ziet alleen platen die echt passen bij de gelezen tekst, en die tekst kun je zelf aanpassen.',
+      'Hoes niet herkend? Dan scan je met één tik de barcode.',
+    ],
+  },
+  {
+    version: '1.0.4', date: '21 december 2026', title: 'Scherpere covers',
+    intro: 'Je hoezen komen beter tot hun recht.',
+    items: [
+      'Covers worden in dubbele resolutie opgehaald en in hogere kwaliteit bewaard.',
+      'Covers die je al had, worden vanzelf vervangen door een scherpere versie. Je eigen foto’s blijven zoals ze zijn.',
+      'Rustigere panelen, met minder tekst onder de kopjes.',
+    ],
+  },
+  {
+    version: '1.0.3', date: '21 december 2026', title: 'Vanzelf up-to-date',
+    intro: 'Nieuwe versies komen voortaan naar je toe.',
+    items: [
+      'De app zoekt bij het openen naar een update en laadt die automatisch.',
+      'Lost op dat de app op een oude versie kon blijven staan.',
+    ],
+  },
+  {
+    version: '1.0.2', date: '21 december 2026', title: 'Betrouwbaarder verbinden',
+    intro: 'Zoeken werkt ook als iOS ten onrechte meldt dat je offline bent.',
+    items: [
+      'Test verbinding laat per dienst zien of alles werkt.',
+      'Lukt zoeken niet, dan zie je wat de reden is.',
+    ],
+  },
+  {
+    version: '1.0.1', date: '21 december 2026', title: 'Meer muziek om in te zoeken',
+    intro: 'Reageert Apple niet, dan zoekt de app verder in MusicBrainz.',
+    items: [
+      'Albums, covers, nummers per kant en barcodes, zonder account.',
+      'Duidelijkere melding als zoeken even niet lukt.',
+    ],
+  },
+  {
+    version: '1.0.0', date: '21 december 2026', title: 'Hallo, Vinyl van Hemel',
+    intro: 'Je platencollectie, altijd op zak.',
+    items: [
+      'Blader door je albums, artiesten en wishlist, of kantel je iPhone voor Cover Flow.',
+      'Voeg platen toe door te zoeken, een barcode te scannen of een foto van de hoes te maken.',
+      'Bewaar een rating, notities en nummers bij elke plaat.',
+      'Maak een volledige backup of een Excel-lijst voor in iCloud Drive.',
+    ],
+  },
+];
+
+export const APP_VERSION = CHANGELOG[0].version;
