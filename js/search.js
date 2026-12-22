@@ -13,7 +13,7 @@ export function openSearch() {
   openFull((f) => {
     input = h('input', { type: 'search', placeholder: 'Albums, artiesten, nummers', 'aria-label': 'Zoek in je collectie', enterkeyhint: 'search', autocomplete: 'off', autocorrect: 'off' });
     const res = h('div', { class: 'results' });
-    f.el.style.background = 'linear-gradient(180deg,#F6F2FB 0%,#ffffff 30%)';
+    f.el.classList.add('search');
     f.el.append(h('div', { class: 'sbar' }, h('label', { class: 'searchfield' }, icon('search'), input),
       h('button', { class: 'cancel', onclick: () => f.close() }, 'Annuleer')), res);
     const go = () => render(res, input.value, f);
