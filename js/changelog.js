@@ -2,6 +2,15 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.24', date: '22 december 2026', title: 'Albums die meegeven',
+    intro: 'Tik op een album en je voelt hem onder je vinger inzakken.',
+    items: [
+      'De hoes zakt even in en veert terug, terwijl het album van onder in beeld schuift.',
+      'Scroll je door je collectie, dan blijven de hoezen rustig liggen.',
+      'Staat Verminder beweging aan op je iPhone, dan wordt de hoes alleen iets donkerder.',
+    ],
+  },
+  {
     version: '1.0.23', date: '22 december 2026', title: 'Je artiesten, speels in beeld',
     intro: 'Hoe meer platen je van een artiest hebt, hoe groter de tegel.',
     items: [

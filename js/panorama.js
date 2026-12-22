@@ -2,6 +2,7 @@
 import { h, icon, mark, recHalf, clamp, reduceMotion, emptyState, plural, toast } from './util.js';
 import { state, onChange, albumsSorted, artistsWithCounts, latestAlbumOf, wishSorted, wishToAlbum, saveAlbum, albumById } from './store.js';
 import { coverEl, thumbEl, imgInto } from './common.js';
+import { pressable } from './press.js';
 import { openAlbum, openWish } from './album.js';
 import { openArtist } from './artist.js';
 import { openAdd } from './add.js';
@@ -232,8 +233,10 @@ export function renderAlbums() {
   }
   const grid = h('div', { class: 'grid3' });
   for (const a of list) {
-    grid.append(h('button', { class: 'tile', onclick: () => openAlbum(a.id), 'aria-label': `${a.title} van ${a.artist}` },
-      thumbEl(a), h('span', { class: 't one' }, a.title), h('span', { class: 'a one' }, a.artist)));
+    const t = h('button', { class: 'tile', 'aria-label': `${a.title} van ${a.artist}` },
+      thumbEl(a), h('span', { class: 't one' }, a.title), h('span', { class: 'a one' }, a.artist));
+    pressable(t, () => openAlbum(a.id));
+    grid.append(t);
   }
   box.replaceChildren(h('span', { class: 'subline' }, plural(list.length, 'plaat', 'platen')), grid);
 }
