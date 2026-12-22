@@ -23,12 +23,14 @@ export function openSheet(build, opts = {}) {
     close(result) {
       if (closed) return; closed = true;
       sheet.classList.remove('on'); scrim.classList.remove('on');
+      layer.style.pointerEvents = 'none'; // tijdens het wegschuiven meteen verder kunnen
       const i = stack.indexOf(api); if (i >= 0) stack.splice(i, 1);
       setTimeout(() => layer.remove(), reduceMotion() ? 0 : 380);
       opts.onClose && opts.onClose(result);
     },
   };
-  scrim.addEventListener('click', () => api.close());
+  const opened = performance.now();
+  scrim.addEventListener('click', () => { if (performance.now() - opened > 400) api.close(); }); // dubbeltik sluit niet meteen
   build(api);
   layers().append(layer);
   stack.push(api);
@@ -74,6 +76,7 @@ export function openFull(build, { mode = 'fade', onClose } = {}) {
     close(result) {
       if (closed) return; closed = true;
       el.classList.remove('on');
+      el.style.pointerEvents = 'none';
       const i = stack.indexOf(api); if (i >= 0) stack.splice(i, 1);
       setTimeout(() => el.remove(), reduceMotion() ? 0 : 350);
       onClose && onClose(result);
@@ -96,6 +99,7 @@ export function actionSheet({ title, message, actions, cancel = 'Annuleer' }) {
     const layer = h('div', { style: 'position:absolute;inset:0;z-index:40' }, scrim, box);
     const close = (val) => {
       box.classList.remove('on'); scrim.classList.remove('on');
+      layer.style.pointerEvents = 'none';
       setTimeout(() => layer.remove(), 300);
       resolve(val);
     };

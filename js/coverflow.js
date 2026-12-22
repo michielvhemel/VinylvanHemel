@@ -1,5 +1,5 @@
 // Cover Flow bij liggende iPhone
-import { h, clamp } from './util.js';
+import { h, clamp, reduceMotion } from './util.js';
 import { state, albumsSorted, onChange } from './store.js';
 import { coverEl, thumbEl } from './common.js';
 import { openAlbum } from './album.js';
@@ -24,46 +24,73 @@ function show() {
   el = h('div', { class: 'cf', role: 'region', 'aria-label': 'Cover Flow' });
   document.getElementById('app').append(el); // onder de liggende balk en onder alle sheets
   build();
-  let x0 = null, p0 = 0, t0 = 0, moved = false;
-  el.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; p0 = pos; t0 = performance.now(); moved = false; }, { passive: true });
+  let x0 = null, p0 = 0, t0 = 0, moved = false, touched = -1e4;
+  el.addEventListener('touchstart', (e) => { stopGlide(); x0 = e.touches[0].clientX; p0 = pos; t0 = performance.now(); moved = false; }, { passive: true });
   el.addEventListener('touchmove', (e) => {
     if (x0 == null) return;
     const dx = e.touches[0].clientX - x0;
-    if (Math.abs(dx) > 6) moved = true;
+    if (!moved && Math.abs(dx) <= 10) return; // een tik met een trillende vinger blijft een tik
+    moved = true;
     pos = clamp(p0 - dx / 90, 0, items.length - 1);
     layout(true);
   }, { passive: true });
   el.addEventListener('touchend', (e) => {
     if (x0 == null) return;
-    const dx = (e.changedTouches[0].clientX - x0);
-    const v = dx / Math.max(1, performance.now() - t0);
+    const v = (e.changedTouches[0].clientX - x0) / Math.max(1, performance.now() - t0);
     x0 = null;
+    touched = performance.now();
+    if (!moved) {
+      // Zonder preventDefault volgt er nog een click. Die landt op de achtergrond van de net
+      // geopende plaat en sluit hem meteen weer.
+      if (e.cancelable) e.preventDefault();
+      tap(e.changedTouches[0].clientX, e.target);
+      return;
+    }
     pos = clamp(Math.round(pos - v * 3), 0, items.length - 1);
     layout();
-    if (!moved) tap(e.changedTouches[0].clientX);
-  });
-  el.addEventListener('click', (e) => { if (e.pointerType === 'mouse' || e.detail) tap(e.clientX); });
+  }, { passive: false });
+  el.addEventListener('touchcancel', () => { if (x0 == null) return; x0 = null; pos = Math.round(pos); layout(); });
+  // Alleen voor muis en toetsenbordhulp; na een vinger is de tik hierboven al afgehandeld
+  el.addEventListener('click', (e) => { if (performance.now() - touched > 500) tap(e.clientX, e.target); });
   addEventListener('keydown', onKey);
 }
 function onKey(e) {
   if (!el || topLayer()) return;
+  stopGlide();
   if (e.key === 'ArrowRight') { pos = Math.min(items.length - 1, Math.round(pos) + 1); layout(); }
   if (e.key === 'ArrowLeft') { pos = Math.max(0, Math.round(pos) - 1); layout(); }
   if (e.key === 'Enter') tap(innerWidth / 2);
 }
-let lastTap = 0;
-function tap(x) {
-  if (performance.now() - lastTap < 400) return;
-  lastTap = performance.now();
+function tap(x, target) {
   const w = el.querySelector('.it')?.offsetWidth || 200;
   if (Math.abs(x - innerWidth / 2) < w / 2) {
     const a = items[Math.round(pos)];
     if (a) openAlbum(a.id);
+    return;
   }
+  // Een plaat opzij: die naar het midden halen
+  const node = target?.closest('.it');
+  const i = node ? items.findIndex((a) => nodes.get(a.id) === node) : -1;
+  if (i >= 0) glideTo(i);
 }
-function hide() { el?.remove(); el = null; removeEventListener('keydown', onKey); }
+// Soepel langs de tussenliggende platen schuiven; verder weg duurt iets langer
+let glide = 0;
+function stopGlide() { cancelAnimationFrame(glide); glide = 0; }
+function glideTo(i) {
+  stopGlide();
+  if (reduceMotion()) { pos = i; layout(); return; }
+  const from = pos, ms = Math.min(700, 320 + Math.abs(i - from) * 60), t0 = performance.now();
+  const step = (now) => {
+    const t = clamp((now - t0) / ms, 0, 1);
+    pos = from + (i - from) * (1 - (1 - t) ** 3);
+    if (t < 1) { layout(true); glide = requestAnimationFrame(step); } else { pos = i; glide = 0; layout(); }
+  };
+  glide = requestAnimationFrame(step);
+}
+function hide() { stopGlide(); pos = Math.round(pos); el?.remove(); el = null; removeEventListener('keydown', onKey); }
 
 function build() {
+  stopGlide();
   items = albumsSorted();
   pos = clamp(Math.round(pos), 0, Math.max(0, items.length - 1));
   el.replaceChildren(
