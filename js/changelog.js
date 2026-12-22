@@ -2,6 +2,16 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.32', date: '22 december 2026', title: 'Zelf platen toevoegen in Excel',
+    intro: 'Typ een plaat in je backup en de app helpt je de juiste te vinden.',
+    items: [
+      'Herkent de app een plaat uit je bestand niet, dan krijg je na het terugzetten een aanbevolen keuze. Eén tik en hoes en nummers staan erbij.',
+      'Staat een plaat er al in, dan voeg je ze samen. Losse nummers koppel je aan de goede plaat.',
+      'Geen tijd? Kies Later en ga verder via ••• bij Nog te controleren.',
+      'In Excel staan Toegevoegd op en Aantal nummers nu direct na het genre.',
+    ],
+  },
+  {
     version: '1.0.30', date: '22 december 2026', title: 'Je backup, nu gewoon in Excel',
     intro: 'Eén bestand dat je zelf kunt lezen en waarmee je alles in één keer terugzet, zonder je Discogs-token erin.',
     items: [

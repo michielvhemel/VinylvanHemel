@@ -342,11 +342,20 @@ const credit = (ac) => cleanArtistName((ac || []).map((a) => a.name + (a.joinphr
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const topTag = (x) => cap(([...(x.genres || []), ...(x.tags || [])].sort((a, b) => (b.count || 0) - (a.count || 0))[0] || {}).name);
 
+const mbQuery = (query) => mb('/release-group/', { query: `(${query}) AND (primarytype:album OR primarytype:ep)`, limit: 50 }).then(mbAlbums);
+/** Zoekt artiest en album apart en laat per woord een tikfout toe */
+export function mbAlike(artist, title) {
+  const words = (s) => s.normalize('NFC').split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0, 8).map((w) => (w.length > 3 ? `${w}~1` : `"${w}"`)).join(' AND ');
+  const a = words(artist), t = words(title);
+  return a && t ? mbQuery(`artist:(${a}) AND releasegroup:(${t})`) : Promise.resolve([]);
+}
 export async function mbSearch(q) {
   const t = q.replace(/["\\]/g, ' ').trim();
   // Op albumtitel én artiest; de losse woorden vangen "artiest album" samen op
   const words = t.split(/\s+/).map((w) => `(releasegroup:"${w}" OR artist:"${w}")`).join(' AND ');
-  const d = await mb('/release-group/', { query: `(${words}) AND (primarytype:album OR primarytype:ep)`, limit: 50 });
+  return mbQuery(words);
+}
+function mbAlbums(d) {
   const extra = (g) => (g['secondary-types'] || []).length ? 1 : 0; // live en verzamel na de gewone albums
   return (d['release-groups'] || []).sort((a, b) => extra(a) - extra(b)).filter((g) => !g['primary-type'] || ['Album', 'EP'].includes(g['primary-type']))
     .map((g) => ({
@@ -437,6 +446,7 @@ export async function upgradeCovers(list, save) {
   let n = 0;
   try {
     for (const a of list) {
+      if (a.check) continue; // eerst moet duidelijk zijn welke plaat het is
       if (a.coverSource === 'foto' || (a.coverHQ && (a.coverBlobId || a.coverUrl))) continue;
       let url = await appleCover(a.artist, a.title);
       if (!url && !appleAvailable()) break; // Apple is even niet bereikbaar: volgende keer verder
