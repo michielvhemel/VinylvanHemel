@@ -5,6 +5,7 @@
   --grey-1:#3A3A3C; --grey-2:#6E6E73; --grey-3:#8E8E93; --separator:#E5E5EA; --fill:rgba(118,118,128,.14);
   --tint-lavender:#F6F2FB; --tint-rose:#FCF1F3; --tint-peach:#FEF4EC; --tint-gold:#FDF7E9;
   --grad-panorama:linear-gradient(90deg,#F6F2FB 0%,#F6F2FB 12%,#FCF1F3 37%,#FEF4EC 62%,#FDF7E9 87%,#FDF7E9 100%);
+  --grad-opening:linear-gradient(180deg,#F6F2FB 0%,#FCF1F3 100%);
   --grad-sheet:linear-gradient(180deg,#FEF4EC 0%,#FDF7E9 40%,#FFFFFF 100%);
   --grad-bought:linear-gradient(90deg,#F7C9A0,#E9B44C);
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,system-ui,sans-serif;
@@ -38,6 +39,8 @@ img{display:block}
 /* ---------- Panorama ---------- */
 /* Links de kleur van het eerste paneel, rechts die van het laatste: voorbij de rand zie je nooit een andere tint */
 #app{position:absolute;inset:0;overflow:hidden;background:linear-gradient(90deg,var(--tint-lavender) 50%,var(--tint-gold) 50%)}
+/* Tot de app geladen is: hetzelfde verloop als het eerste beeld van het openingsscherm, niet de twee helften */
+#app:empty{background:var(--grad-opening)}
 .pano{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:none}
 .pano-inner{position:relative;height:100%;width:calc(var(--pw) * 4);background:var(--grad-panorama);display:flex}
 /* Kop: js/panorama.js laat merk, titel, kopjes en glas samen krimpen met het scrollen */
@@ -350,7 +353,7 @@ img{display:block}
 
 /* Opening */
 .opening{position:fixed;inset:0;z-index:100;pointer-events:auto;overflow:hidden}
-.opening .base{position:absolute;inset:0;background:linear-gradient(180deg,#F6F2FB 0%,#FCF1F3 100%);animation:vvhBase 4.8s ease-in-out both}
+.opening .base{position:absolute;inset:0;background:var(--grad-opening);animation:vvhBase 4.8s ease-in-out both}
 .opening .sky{position:absolute;inset:0;background:linear-gradient(180deg,#FEF4EC 0%,#FDF7E9 55%,#FFFFFF 100%);animation:vvhSky 4.8s ease-in-out both}
 .opening .glow{position:absolute;left:-60px;right:-60px;top:calc(50% - 192px);height:260px;background:radial-gradient(closest-side,rgba(233,180,76,.22),rgba(233,180,76,0));animation:vvhSky 4.8s ease-in-out both}
 .opening .recwrap{position:absolute;top:0;left:50%;margin-left:-100px;width:200px;height:calc(50% - 18px);overflow:hidden}
