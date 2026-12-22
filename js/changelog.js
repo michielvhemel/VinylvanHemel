@@ -2,6 +2,16 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.33', date: '22 december 2026', title: 'Zoeken dat wél vindt',
+    intro: 'Veel platen die eerst onvindbaar bleven, staan nu gewoon bovenaan.',
+    items: [
+      'Albums als Swimming en Some Girls komen nu wel tevoorschijn, en een kleine tikfout is geen probleem.',
+      'Staat je plaat er niet duidelijk bij, dan zoekt de app vanzelf verder. Handig voor oudere verzamelaars.',
+      'Tik op een zoekresultaat en je ziet alle albums van die artiest.',
+      'Niets gevonden? Voeg de plaat zelf toe, met je eigen foto als hoes. En is een zoekdienst even druk, dan zegt de barcodescan dat eerlijk.',
+    ],
+  },
+  {
     version: '1.0.32', date: '22 december 2026', title: 'Zelf platen toevoegen in Excel',
     intro: 'Typ een plaat in je backup en de app helpt je de juiste te vinden.',
     items: [

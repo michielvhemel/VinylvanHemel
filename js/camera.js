@@ -2,9 +2,9 @@
 import { h, icon, loader, toast, pickFile, plural } from './util.js';
 import { albumById, saveAlbum } from './store.js';
 import { openFull, openSheet, actionSheet } from './sheet.js';
-import { discogsBarcode, appleUPC, mbBarcode, hasToken, assignSides } from './api.js';
-import { searchOnline, resultRow, offline } from './add.js';
-import { openAdd } from './add.js';
+import { assignSides } from './api.js';
+import { searchOnline, searchBarcode } from './find.js';
+import { resultRow, offline, openAdd, openManual } from './add.js';
 import { recognize, warmUp, parseTracklist, prepare, goodLines, matchScore } from './ocr.js';
 
 // ---------- Barcode-detector (native of ZXing-WASM, lokaal) ----------
@@ -115,14 +115,13 @@ export function openCamera(mode = 'barcode') {
 
     const barcodeFound = async (code) => {
       hint.textContent = `Barcode ${code} gevonden`;
-      const sheet = suggestions({ title: 'Barcode ' + code, onClose: resume, onManual: () => { f.close(); openAdd(); } });
-      try {
-        let res = [];
-        if (hasToken()) { try { res = await discogsBarcode(code); } catch (e) { console.warn(e); } }
-        if (!res.length) res = await appleUPC(code).catch(() => []);
-        if (!res.length) res = await mbBarcode(code).catch(() => []);
-        sheet.show(res.slice(0, 3), code);
-      } catch (e) { console.error(e); sheet.error(e); }
+      const sheet = suggestions({ title: 'Barcode ' + code, onClose: resume, onManual: () => { f.close(); openAdd(); }, onOwn: () => { f.close(); openManual(); } });
+      const look = async () => {
+        const wait = sheet.busy('Zoeken…');
+        try { sheet.show((await searchBarcode(code, () => { wait.textContent = 'Het is druk, ik probeer het nog een keer…'; })).slice(0, 3), code); }
+        catch (e) { console.warn(e); sheet.crowded(look); }
+      };
+      look();
     };
 
     shutter.addEventListener('click', async () => {
@@ -141,6 +140,7 @@ export function openCamera(mode = 'barcode') {
       const sheet = suggestions({
         title: 'Bedoel je een van deze?', onClose: resume, label,
         onManual: (q) => { f.close(); openAdd(q); },
+        onOwn: () => { f.close(); openManual(); },
         onBarcode: () => setMode('barcode'),
       });
       try {
@@ -157,16 +157,19 @@ export function openCamera(mode = 'barcode') {
         const queries = [...new Set([lines.slice(0, 2).map((l) => l.t).join(' '), lines[0].t, lines[1]?.t].filter(Boolean))]
           .map((q) => q.split(' ').slice(0, 7).join(' '));
         const seen = new Map();
-        for (const q of queries) {
-          label.textContent = `Zoeken naar “${q}”…`;
-          let res = [];
-          try { res = (await searchOnline(q)).results; } catch (e) { console.warn(e); }
-          for (const r of res.slice(0, 12)) {
+        const keep = (list) => {
+          for (const r of list.slice(0, 12)) {
             const sc = matchScore(read, r);
             if (sc >= 0.5 && (!seen.has(r.key) || seen.get(r.key).sc < sc)) seen.set(r.key, { r, sc });
           }
+        };
+        let more = null;
+        for (const q of queries) {
+          label.textContent = `Zoeken naar “${q}”…`;
+          try { const res = await searchOnline(q); keep(res.results); more ||= res.more; } catch (e) { console.warn(e); }
           if ([...seen.values()].some((x) => x.sc >= 0.99)) break;
         }
+        if (more && !seen.size) { label.textContent = 'Verder zoeken…'; try { keep((await more()).results); } catch (e) { console.warn(e); } }
         const best = [...seen.values()].sort((a, b) => b.sc - a.sc).map((x) => x.r);
         sheet.show(best.slice(0, 3), read);
       } catch (e) { console.error(e); sheet.error(e); }
@@ -193,7 +196,7 @@ function showStill(still, video, canvas) {
 }
 
 /** Sheet "Bedoel je een van deze?" met max 3 suggesties */
-function suggestions({ title, onClose, onManual, onBarcode, label }) {
+function suggestions({ title, onClose, onManual, onOwn, onBarcode, label }) {
   let query = '';
   let switching = false;
   const box = h('div', { style: 'display:flex;flex-direction:column;gap:12px' }, loader());
@@ -203,13 +206,18 @@ function suggestions({ title, onClose, onManual, onBarcode, label }) {
   }, { cls: 'white', onClose: () => { if (!switching) onClose(); } });
   s.el.style.top = '40%';
   const manual = () => h('button', { class: 'link', style: 'min-height:44px', onclick: () => { s.close(); onManual(query); } }, 'Niet gevonden? Zoek handmatig');
+  const ownBtn = () => h('button', { class: 'btn soft', onclick: () => { s.close(); onOwn(); } }, 'Zelf toevoegen');
   const barcodeBtn = () => (onBarcode ? h('button', { class: 'btn dark', onclick: () => { switching = true; s.close(); onBarcode(); } }, icon('barcode'), 'Scan de barcode') : null);
   const readField = (q) => {
     const inp = h('input', { value: q, 'aria-label': 'Gelezen tekst, pas aan en zoek opnieuw', autocomplete: 'off', autocorrect: 'off' });
     const go = async () => {
       const v = inp.value.trim(); if (!v) return;
       box.replaceChildren(loader(`Zoeken naar “${v}”…`));
-      try { const { results } = await searchOnline(v); render(results.slice(0, 5), v, true); } catch (e) { api.error(e); }
+      try {
+        const { results, sure, more } = await searchOnline(v);
+        const extra = more && !sure ? (await more().catch(() => ({ results: [] }))).results : [];
+        render([...extra.slice(0, 2), ...results].slice(0, 5), v, true);
+      } catch (e) { api.error(e); }
     };
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { inp.blur(); go(); } });
     return h('div', { style: 'display:flex;flex-direction:column;gap:6px' },
@@ -221,13 +229,18 @@ function suggestions({ title, onClose, onManual, onBarcode, label }) {
     if (!results.length) {
       box.replaceChildren(readField(query),
         h('p', { class: 'hint', style: 'margin:0' }, edited ? 'Niets gevonden. Pas de tekst aan, of scan de barcode.' : 'Geen plaat gevonden die echt bij deze tekst past. Pas de tekst aan, of scan de barcode op de achterkant.'),
-        barcodeBtn(), manual());
+        barcodeBtn(), ownBtn(), manual());
       return;
     }
     box.replaceChildren(readField(query),
       h('div', { class: 'card', style: 'background:#F7F7F9' }, ...results.map((r) => resultRow(r))), manual());
   };
   const api = {
+    busy(text) { const t = h('span', null, text); const l = loader(); l.append(t); box.replaceChildren(l); return t; },
+    crowded(retry) {
+      box.replaceChildren(h('p', { class: 'hint', style: 'margin:0' }, 'De zoekdiensten zijn even druk of onbereikbaar. Je barcode is wel goed gelezen.'),
+        h('button', { class: 'btn dark', onclick: retry }, 'Opnieuw proberen'), ownBtn(), manual());
+    },
     show: (results, q) => (onBarcode ? render(results, q, false) : renderPlain(results, q)),
     noText() {
       box.replaceChildren(
@@ -240,7 +253,7 @@ function suggestions({ title, onClose, onManual, onBarcode, label }) {
   // Barcode-resultaten: zonder tekstveld
   const renderPlain = (results, q) => {
     query = '';
-    if (!results.length) { box.replaceChildren(h('p', { class: 'hint', style: 'margin:0' }, `Barcode ${q || ''} niet gevonden.`), manual()); return; }
+    if (!results.length) { box.replaceChildren(h('p', { class: 'hint', style: 'margin:0' }, `Barcode ${q || ''} staat nergens geregistreerd. Oudere persingen ontbreken vaker; zoek hem dan op naam.`), h('button', { class: 'btn dark', onclick: () => { s.close(); onManual(''); } }, icon('search'), 'Zoek op naam'), ownBtn()); return; }
     box.replaceChildren(h('div', { class: 'card', style: 'background:#F7F7F9' }, ...results.map((r) => resultRow(r))), manual());
   };
   return api;

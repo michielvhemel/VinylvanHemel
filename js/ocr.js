@@ -101,7 +101,8 @@ const lev = (a, b) => {
 const toks = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 2 && !['the', 'de', 'het', 'een', 'and', 'en', 'of', 'van', 'a'].includes(w));
 export function matchScore(readText, result) {
   const read = toks(readText);
-  const target = toks(`${result.artist} ${result.title}`);
+  // Toevoegingen als "(Remastered 2011)" staan niet op de hoes
+  const target = toks(`${result.artist} ${(result.title || '').replace(/\s*[([].*?[)\]]/g, '') || result.title}`);
   if (!read.length || !target.length) return 0;
   let hit = 0;
   for (const t of target) if (read.some((r) => r === t || (t.length >= 4 && lev(r, t) <= 1))) hit++;
