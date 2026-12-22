@@ -2,6 +2,14 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.13', date: '22 december 2026', title: 'Meteen in de juiste kleur',
+    intro: 'Open een album of artiest en de kleur is er al.',
+    items: [
+      'De app onthoudt de kleur van elke hoes en artiestfoto, ook van platen die je al had.',
+      'Is een kleur nog niet bekend, dan vloeit hij zacht in beeld in plaats van te verspringen.',
+    ],
+  },
+  {
     version: '1.0.12', date: '22 december 2026', title: 'Altijd binnen handbereik',
     intro: 'Sluit een venster in één veeg, waar je ook bent gebleven.',
     items: [

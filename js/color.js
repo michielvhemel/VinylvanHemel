@@ -1,5 +1,6 @@
 // Kleur van de hoes: de meest opvallende kleur wordt achtergrond, de tekst past zich aan.
-import { blobURL } from './store.js';
+import { blobURL, state, onChange } from './store.js';
+import { db } from './db.js';
 
 const NIGHT = [29, 29, 31], WHITE = [255, 255, 255];
 const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
@@ -56,10 +57,18 @@ export function palette(px) {
   while (soft > 0 && contrast(mix(fg, bg, soft), bg) < 4.6) soft -= 0.02;
   const bgLab = lab(bg);
   const accent = list.find((c) => c.chroma > 0.06 && dist(c.lab, bgLab) > 0.2 && contrast(c.rgb, bg) >= 4.5);
-  return { dark, bg: css(bg), fg: css(fg), fg2: css(mix(fg, bg, Math.max(0, soft))), accent: css(accent ? accent.rgb : fg) };
+  return { bg: css(bg), fg: css(fg), fg2: css(mix(fg, bg, Math.max(0, soft))), accent: css(accent ? accent.rgb : fg),
+    // Vlakken gaan van de tekstkleur af, dus nooit slechter leesbaar
+    card: dark ? 'rgb(0 0 0 / .16)' : 'rgb(255 255 255 / .34)', line: dark ? 'rgb(255 255 255 / .18)' : 'rgb(29 29 31 / .14)' };
 }
 
-const cache = new Map();
+// Berekende kleuren blijven bewaard, zodat een venster meteen in de juiste kleur opent.
+// Verandert de berekening hierboven, hoog dan FORMULA op.
+const FORMULA = 1;
+let cache = new Map();
+const failed = new Set(), busy = new Map();
+const keyOf = (item) => item?.coverBlobId || item?.coverUrl || '';
+const photoOf = (artist) => ({ coverBlobId: artist.photoBlobId, coverUrl: artist.photoUrl });
 async function read(item) {
   const src = item.coverBlobId ? await blobURL(item.coverBlobId, true) : item.coverUrl;
   if (!src) return null;
@@ -73,21 +82,71 @@ async function read(item) {
   x.drawImage(img, 0, 0, 48, 48);
   return palette(x.getImageData(0, 0, 48, 48).data);
 }
+function colorOf(item) {
+  const key = keyOf(item);
+  if (cache.has(key)) return Promise.resolve(cache.get(key));
+  if (!busy.has(key)) {
+    busy.set(key, read(item).catch(() => null).then((p) => {
+      busy.delete(key);
+      if (p) { cache.set(key, p); unsaved++; } else failed.add(key);
+      return p;
+    }));
+  }
+  return busy.get(key);
+}
+
+// ---------- Vooraf berekenen en bewaren ----------
+let unsaved = 0, warming = false, again = false;
+export async function initColors() {
+  const saved = await db.kvGet('colors', null).catch(() => null);
+  if (saved?.formula === FORMULA) cache = new Map(saved.list);
+  onChange((what) => { if (what !== 'settings' && what !== 'recent') warm(); });
+  warm();
+}
+async function warm() {
+  if (warming) { again = true; return; }
+  warming = true;
+  do {
+    again = false;
+    const items = [...state.albums, ...state.artists.map(photoOf)].filter(keyOf);
+    for (const item of items) {
+      if (cache.has(keyOf(item)) || failed.has(keyOf(item))) continue;
+      await colorOf(item);
+      if (unsaved >= 25) await save();
+      await new Promise((r) => setTimeout(r, 16)); // het scherm gaat voor
+    }
+    if (unsaved) await save();
+  } while (again);
+  warming = false;
+}
+async function save() {
+  unsaved = 0;
+  const used = new Set([...state.albums, ...state.artists.map(photoOf)].map(keyOf));
+  const list = [...cache].filter(([k]) => used.has(k));
+  await db.kvSet('colors', { formula: FORMULA, list }).catch(() => {});
+}
+
+function paint(el, p) {
+  for (const [k, v] of Object.entries(p)) el.style.setProperty(`--c-${k}`, v);
+  el.style.setProperty('--c-bg2', p.bg);
+  el.style.setProperty('--c-label', p.bg);
+  el.style.setProperty('--c-seg', p.card);
+}
 /**
  * Kleurt een sheet naar de eerste hoes of foto die uit te lezen is (sommige sites staan dat niet toe).
+ * Is de kleur al bekend, dan staat hij er vóór het venster opent. Anders vloeit hij er even later in.
  * Lukt het bij geen enkele, dan blijft de standaardachtergrond staan.
  */
 export async function tint(el, ...items) {
   const run = el._tint = {};
-  let p = null;
+  items = items.filter(keyOf);
+  el.classList.add('tint');
+  const known = items.find((i) => cache.has(keyOf(i)));
+  if (known) paint(el, cache.get(keyOf(known)));
   for (const item of items) {
-    const key = item?.coverBlobId || item?.coverUrl;
-    if (!key) continue;
-    p = cache.get(key) || await read(item).catch(() => null);
+    if (item === known) return;
+    const p = await colorOf(item);
     if (el._tint !== run) return; // intussen een andere hoes gekozen
-    if (p) { cache.set(key, p); break; }
+    if (p) { paint(el, p); return; }
   }
-  el.classList.toggle('tint', !!p);
-  el.classList.toggle('dark', !!p?.dark);
-  if (p) for (const k of ['bg', 'fg', 'fg2', 'accent']) el.style.setProperty(`--c-${k}`, p[k]);
 }
