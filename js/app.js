@@ -3,10 +3,8 @@ import { load, state } from './store.js';
 import { mountPanorama } from './panorama.js';
 import { playOpening } from './opening.js';
 import { initCoverFlow } from './coverflow.js';
-import { toast } from './util.js';
 import { fetchArtistPhotos, hasToken, upgradeCovers } from './api.js';
 import { saveAlbum, saveWish, delBlob, refresh } from './store.js';
-import { openSettings } from './settings.js';
 import { initColors } from './color.js';
 
 async function main() {
@@ -20,12 +18,6 @@ async function main() {
   mountPanorama(document.getElementById('app'));
   initCoverFlow();
 
-  // Wekelijkse herinnering aan een backup (bij openen van de app)
-  const s = state.settings;
-  const week = 7 * 24 * 3600 * 1000;
-  if (s.weeklyBackupReminder && state.albums.length && (!s.lastBackupAt || Date.now() - new Date(s.lastBackupAt) > week)) {
-    setTimeout(() => toast('Tijd voor een backup in iCloud Drive', { label: 'Nu', fn: openSettings }), 5200);
-  }
   if (state.albums.length) navigator.storage?.persist?.().catch(() => {});
   if (hasToken()) setTimeout(() => fetchArtistPhotos(), 6000);
   setTimeout(() => hqCovers(), 7000);

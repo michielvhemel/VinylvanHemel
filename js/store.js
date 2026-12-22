@@ -4,7 +4,7 @@ import { uuid, norm, nowISO, todayISO, collator } from './util.js';
 
 export const state = {
   albums: [], artists: [], wishlist: [],
-  settings: { weeklyBackupReminder: true, coverFlow: true, discogsToken: '', lastBackupAt: null },
+  settings: { coverFlow: true, discogsToken: '', lastBackupAt: null },
   recent: [],
 };
 const listeners = new Set();
