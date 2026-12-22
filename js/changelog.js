@@ -2,6 +2,14 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.12', date: '22 december 2026', title: 'Altijd binnen handbereik',
+    intro: 'Sluit een venster in één veeg, waar je ook bent gebleven.',
+    items: [
+      'Veeg omlaag vanaf het grijze balkje en het venster sluit, ook als je al verder naar beneden had gescrold.',
+      'Dat werkt in elk venster met een grijs balkje, staand en liggend.',
+    ],
+  },
+  {
     version: '1.0.11', date: '22 december 2026', title: 'Terug naar de artiest',
     intro: 'Sluit een plaat en je bent weer waar je was.',
     items: [

@@ -9,7 +9,8 @@ export const layerBelow = (api) => stack[stack.indexOf(api) - 1];
 function frame(cb) { requestAnimationFrame(() => requestAnimationFrame(cb)); }
 
 /**
- * Sheet die van onder opkomt. Veeg omlaag (vanaf bovenkant) om te sluiten.
+ * Sheet die van onder opkomt. Veeg omlaag om te sluiten: vanaf het grijze balkje altijd,
+ * elders als de inhoud helemaal bovenaan staat.
  * opts: { cls: 'white'|'grey', onClose, scrim: true }
  * Geeft { el, body, close } terug.
  */
@@ -40,19 +41,28 @@ export function openSheet(build, opts = {}) {
   return api;
 }
 
+const GRAB_ZONE = 44; // px vanaf de bovenrand; ruim genoeg voor een vinger op het grijze balkje
+
 function dragToClose(sheet, body, api) {
-  let y0 = null, dy = 0, t0 = 0, active = false;
+  let y0 = null, dy = 0, t0 = 0, active = false, grabbed = false;
   sheet.addEventListener('touchstart', (e) => {
-    if (e.target.closest('input,textarea,.etrk .hd,.noswipe')) return;
-    if (body.scrollTop > 0) return;
-    y0 = e.touches[0].clientY; t0 = performance.now(); dy = 0; active = false;
+    y0 = null;
+    if (e.touches.length > 1 || e.target.closest('.etrk .hd,.noswipe')) return;
+    const y = e.touches[0].clientY;
+    grabbed = y - sheet.getBoundingClientRect().top <= GRAB_ZONE;
+    if (!grabbed && (body.scrollTop > 0 || e.target.closest('input,textarea'))) return;
+    y0 = y; t0 = performance.now(); dy = 0; active = false;
   }, { passive: true });
   sheet.addEventListener('touchmove', (e) => {
     if (y0 == null) return;
     dy = e.touches[0].clientY - y0;
-    if (!active && dy > 8 && body.scrollTop <= 0) { active = true; sheet.classList.add('drag'); }
+    if (grabbed && !active) {
+      if (dy < 0 && body.scrollTop > 0) { y0 = null; return; } // omhoog vegen blijft gewoon scrollen
+      if (dy > 0 && e.cancelable) e.preventDefault(); // meteen, anders begint de inhoud te scrollen
+    }
+    if (!active && dy > 8 && (grabbed || body.scrollTop <= 0)) { active = true; sheet.classList.add('drag'); }
     if (active) {
-      e.preventDefault();
+      if (e.cancelable) e.preventDefault();
       sheet.style.transform = `translateY(${Math.max(0, dy)}px)`;
     }
   }, { passive: false });
