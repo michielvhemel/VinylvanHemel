@@ -33,7 +33,7 @@ export function mountPanorama(root) {
   const mkTabs = () => NAMES.map((n, i) => h('button', { class: 'tab', onclick: () => go(i) }, n, h('span', { class: 'ind' })));
   const trow = h('div', { class: 'trow' }, ...mkTabs());
   const tabs = h('nav', { class: 'tabs', 'aria-label': 'Panelen' }, trow);
-  const bar = h('div', { class: 'topbar glass', 'aria-hidden': 'true' });
+  const tint = h('div', { class: 'skytint', 'aria-hidden': 'true' });
   const fab = mountFab();
 
   // Liggend: alles in één lage balk, zodat er hoogte overblijft voor de platen
@@ -44,8 +44,8 @@ export function mountPanorama(root) {
       h('button', { class: 'rbtn find', 'aria-label': 'Zoeken', onclick: () => openSearch() }, icon('search')),
       vinylPlus({ 'aria-label': 'Plaat toevoegen', onclick: () => openAdd() })));
 
-  root.append(pano, bar, title, tabs, fab.el, lbar);
-  els = { root, pano, title, panels, tabs, trow, bar, fab, ltabs, lbar };
+  root.append(pano, tint, title, tabs, fab.el, lbar);
+  els = { root, pano, title, panels, tabs, trow, tint, fab, ltabs, lbar };
 
   if (SDA) root.classList.add('sda');
   pano.addEventListener('scroll', schedule, { passive: true });
@@ -88,8 +88,7 @@ function measure() {
   // Na kantelen op hetzelfde paneel blijven
   if (PW !== old) els.pano.scrollTo({ left: cur * PW, behavior: 'instant' });
   const btns = [...els.trow.children];
-  portrait = btns[0].offsetWidth > 0; // liggend zijn deze kopjes verborgen
-  if (portrait) {
+  if (btns[0].offsetWidth > 0) { // liggend zijn deze kopjes verborgen
     const base = btns[0].offsetLeft;
     OFFS = btns.map((b) => (ROOMY.matches ? 0 : b.offsetLeft - base));
     // De naam schuift precies zo ver mee dat zijn einde bij het laatste paneel rechts in beeld staat
@@ -106,7 +105,7 @@ function measure() {
 const marks = [null, null, null, null];
 let markTimer, restored = 0;
 const tilesOf = (i) => [...els.panels[i].querySelectorAll('.tile,.atile')];
-const topLine = (i) => els.panels[i].getBoundingClientRect().top + (portrait ? els.bar.offsetHeight : 60); // onderkant van de kop
+const topLine = (i) => els.panels[i].getBoundingClientRect().top; // onderkant van de kop
 function markSoon(i) {
   if (performance.now() - restored < 400) return;
   clearTimeout(markTimer);
@@ -156,7 +155,8 @@ function onPano(force) {
   }
   movePlus(f);
   rewind(x);
-  drawHeader(f);
+  drawTint(f);
+  els.lbar.classList.toggle('on', tops[cur] > 40 && !els.panels[cur].classList.contains('cf-on'));
 }
 // De plusknop hoort bij Albums en Wishlist. Vanaf 40% van de weg naar een ander tabblad zakt hij in het
 // tempo van je vinger uit beeld, en terug komt hij net zo weer omhoog. Zelfde stappen als vvhPlus in app.css.
@@ -181,34 +181,28 @@ function rewind(x) {
   });
 }
 
-// ---------- Vaste kop ----------
-// De kop blijft altijd even groot staan. Zodra er iets onderdoor schuift, komt er glas achter; tijdens
-// het vegen loopt dat vloeiend over van het ene paneel naar het andere.
+// ---------- Achtergrond tot in de statusbalk ----------
+// iOS leest de kleur voor de statusbalk alleen opnieuw als er bovenaan een vast vlak bij komt. Tijdens het
+// vegen kleurt het vlak mee; ligt het paneel stil, dan komt er een vers vlak in de kleur van dat tabblad.
+const TINTS = [[246, 242, 251], [252, 241, 243], [254, 244, 236], [253, 247, 233]];
 const tops = [0, 0, 0, 0];
-let portrait = true, glass = -1;
-const glassAt = (top) => clamp((top - 2) / 24, 0, 1);
-
-function drawHeader(f) {
-  els.lbar.classList.toggle('on', tops[cur] > 40 && !els.panels[cur].classList.contains('cf-on'));
+let tinted = -1, tintTimer;
+function drawTint(f) {
+  if (f === tinted) return;
+  tinted = f;
   const i = Math.min(Math.floor(f), 2), t = f - i;
-  // Zolang er platen onder de kop door schuiven, blijft het glas dekkend
-  const g = Math.max(glassAt(tops[i]) * Math.min(1, 2 - 2 * t), glassAt(tops[i + 1]) * Math.min(1, 2 * t));
-  if (g === glass) return;
-  glass = g;
-  els.bar.style.opacity = g;
-  els.bar.classList.toggle('on', g > 0);
+  els.tint.style.backgroundColor = `rgb(${TINTS[i].map((c, k) => Math.round(c + (TINTS[i + 1][k] - c) * t)).join()})`;
+  clearTimeout(tintTimer);
+  tintTimer = setTimeout(() => { const fresh = els.tint.cloneNode(); els.tint.replaceWith(fresh); els.tint = fresh; }, 150);
 }
 function pullIndicator(p) {
   const ptr = p.firstChild;
   const pull = -p.scrollTop;
-  if (pull <= 0) { if (ptr._on) { ptr._on = false; ptr.style.opacity = 0; p.style.background = ''; } return; }
+  if (pull <= 0) { if (ptr._on) { ptr._on = false; ptr.style.opacity = 0; } return; }
   ptr._on = true;
   const k = clamp(pull / 72, 0, 1);
   ptr.style.opacity = k;
-  ptr.style.transform = `translateY(${-p.scrollTop * 0.4}px)`;
   ptr.querySelector('svg').style.transform = `translateY(${(1 - k) * 28}px)`;
-  p.style.background = `linear-gradient(180deg, rgba(252,241,243,${k * 0.9}) 0%, rgba(254,244,236,${k * 0.6}) 30%, transparent 60%)`;
-  if (pull < 2) p.style.background = '';
 }
 let refreshing = false;
 async function pullRefresh() {
