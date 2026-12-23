@@ -64,17 +64,18 @@ img{display:block}
 .topbar.glass{background:rgba(255,255,255,.72)}
 /* Plaatknop (js/fab.js). Elke helft zit aan een arm die een halve cirkel draait; de helft zelf draait
    de andere kant op, zodat hij met de bolle kant onder landt. */
-.fab{--d:46px;--t:.64s cubic-bezier(.35,1.1,.45,1);position:absolute;left:50%;bottom:var(--sb);width:64px;height:64px;margin-left:-32px;z-index:8}
+/* --t begint en eindigt zacht: start hij op volle snelheid, dan lijkt de plaat te verspringen. --end: vlak voor het einde van --t */
+.fab{--d:46px;--t:.85s cubic-bezier(.42,0,.25,1);--end:.83s;position:absolute;left:50%;bottom:var(--sb);width:64px;height:64px;margin-left:-32px;z-index:8}
 .fab>*{position:absolute;left:0;top:0}
 .fab .pill{width:64px;height:64px;border-radius:32px;transition:left var(--t),width var(--t)}
 /* Overal 15 px: van plaat tot kruisje, en van de buitenhoek tot de ronding van het glas */
 .fab.open .pill{left:calc(var(--d) * -1 - 14px);width:calc(92px + var(--d) * 2)}
 .fab .arm,.fab .disc{left:6px;top:6px;width:52px;height:52px;pointer-events:none}
-.fab .arm{visibility:hidden;transition:transform var(--t),visibility 0s .62s}
+.fab .arm{visibility:hidden;transition:transform var(--t),visibility 0s var(--end)}
 .fab .arm.l{transform-origin:calc(26px - var(--d) / 2) 50%}
 .fab .arm.r{transform-origin:calc(26px + var(--d) / 2) 50%}
 .fab .half{display:block;transition:transform var(--t)}
-.fab .groove{transition:opacity .56s linear}
+.fab .groove{transition:opacity .75s linear}
 .fab .art{opacity:0;transition:opacity .18s} /* bij het sluiten al weg voordat de helften elkaar raken */
 .fab.open .arm{visibility:visible;transition:transform var(--t),visibility 0s}
 .fab.open .arm.l{transform:translateY(-12px) rotate(-180deg)}
@@ -82,14 +83,14 @@ img{display:block}
 .fab.open .arm.r{transform:translateY(-12px) rotate(180deg)}
 .fab.open .arm.r .half{transform:rotate(-90deg)}
 .fab.open .groove{opacity:0}
-.fab.open .art{opacity:1;transition:opacity .08s}
+.fab.open .art{opacity:1;transition:opacity .16s .1s}
 /* Dicht ligt er één hele plaat, zonder naad in het midden. Met opacity en niet met visibility: die erft hij
    van de knop, en dan komt de plaat na het vegen later terug dan het glas. */
-.fab .disc{transition:opacity 0s .62s}
+.fab .disc{transition:opacity 0s var(--end)}
 .fab.open .disc{opacity:0;transition:none}
-.fab .core{width:64px;height:64px;border-radius:32px;display:flex;align-items:center;justify-content:center;color:#fff;transition:color .25s .15s}
+.fab .core{width:64px;height:64px;border-radius:32px;display:flex;align-items:center;justify-content:center;color:#fff;transition:color .25s .3s}
 .fab .core svg{transition:transform var(--t)}
-.fab.open .core{left:13px;width:38px;color:var(--night);transition:color .15s}
+.fab.open .core{left:13px;width:38px;color:var(--night);transition:color .2s .2s}
 .fab.open .core svg{transform:rotate(45deg) scale(.72)}
 .fab .pick{width:72px;height:64px;border-radius:32px;visibility:hidden}
 .fab .pick.l{left:-60px}
