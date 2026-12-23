@@ -270,7 +270,7 @@ export async function setSettings(patch) {
 export async function addRecent(q) {
   q = q.trim();
   if (!q) return;
-  state.recent = [q, ...state.recent.filter((r) => norm(r) !== norm(q))].slice(0, 6);
+  state.recent = [q, ...state.recent.filter((r) => norm(r) !== norm(q))].slice(0, 5);
   await db.kvSet('recent', state.recent);
   emit('recent');
 }
@@ -278,6 +278,7 @@ export async function addRecent(q) {
 export async function setLoose(list) {
   state.loose = list;
   await db.kvSet('loose', list);
+  emit('settings');
 }
 
 export async function replaceAll({ albums, artists, wishlist, settings, recent, blobs, loose = [] }) {

@@ -12,6 +12,26 @@ export const CHANGELOG = [
     ],
   },
   {
+    version: '1.0.35', date: '23 december 2026', title: 'Een plusknop die openvouwt',
+    intro: 'De plusknop is nu een plaat, en je instellingen hebben een eigen tabblad.',
+    items: [
+      'Tik op de plaat en hij splitst in twee halve platen: links zoek je een album, rechts scan je de hoes of barcode. Tik op het kruisje of ernaast en hij rolt weer dicht. De knop staat alleen bij Albums.',
+      'Het laatste tabblad heet nu Instellingen. Zoeken en scannen staan er nog steeds bovenaan.',
+      'Begin je met zoeken, dan zie je je vijf laatste zoekopdrachten. Met het kruisje wis je de tekst in één keer.',
+      'Scrol je door je platen, dan blijft alleen het plaatje naast de tabbladen staan. Zo zie je meer van je collectie.',
+    ],
+  },
+  {
+    version: '1.0.34', date: '23 december 2026', title: 'Halve punten',
+    intro: 'Soms is een plaat net iets meer dan een vier. Dat kun je nu precies aangeven.',
+    items: [
+      'Tik op de linkerhelft van een plaatje voor een half punt, op de rechterhelft voor een heel punt.',
+      'Of schuif met je vinger over de plaatjes. Je rating staat er in cijfers onder.',
+      'Tik nog eens op dezelfde plek om je rating te wissen.',
+      'Halve punten gaan mee in je Excel-backup. Je kunt ze daar ook zelf invullen.',
+    ],
+  },
+  {
     version: '1.0.33', date: '22 december 2026', title: 'Zoeken dat wél vindt',
     intro: 'Veel platen die eerst onvindbaar bleven, staan nu gewoon bovenaan.',
     items: [
