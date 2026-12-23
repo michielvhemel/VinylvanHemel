@@ -2,6 +2,14 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.51', date: '23 december 2026', title: 'Kleur uit één stuk',
+    intro: 'De kop en je collectie delen nu dezelfde achtergrond.',
+    items: [
+      'De zachte kleur van elk tabblad loopt ongestoord door achter de naam, ook als je scrolt of veegt.',
+      'Je platen verdwijnen netjes onder de kop, zonder witte balk, lijn of schaduw.',
+    ],
+  },
+  {
     version: '1.0.50', date: '23 december 2026', title: 'Meer ruimte voor je platen',
     intro: 'De kop is lager en rustiger, met alle aandacht voor de naam.',
     items: [
