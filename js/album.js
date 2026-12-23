@@ -8,6 +8,7 @@ import { openTrackScan } from './camera.js';
 import { downscale, appleCover, storeImage, assignSides, appleLink } from './api.js';
 import { buy } from './panorama.js';
 import { tint } from './color.js';
+import { aboutEl } from './about.js';
 
 const SRC = { discogs: 'via Discogs', apple: 'via Apple Music', musicbrainz: 'via MusicBrainz', scan: 'via scan', handmatig: 'handmatig' };
 let lastTab = 0;
@@ -52,7 +53,7 @@ function albumView(a, s, rerender) {
   };
   names.forEach((n, i) => seg.append(h('button', { role: 'tab', onclick: () => pick(i) }, n)));
   pick(lastTab);
-  return [h('div', { class: 'side' }, bar, h('div', { class: 'alb-cover' }, coverEl(a, { alt: `Cover van ${a.title}`, size: sizeFor(144) })), head, rating),
+  return [h('div', { class: 'side' }, bar, h('div', { class: 'alb-cover' }, coverEl(a, { alt: `Cover van ${a.title}`, size: sizeFor(144) })), head, rating, aboutEl(a)),
     h('div', { class: 'main' }, seg, content)];
 }
 

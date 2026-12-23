@@ -39,6 +39,7 @@ export function openSettings() {
           h('button', { class: 'srow', onclick: () => openToken(draw) }, 'Discogs', h('span', { class: 'val' }, st.discogsToken ? h('span', { class: 'ok' }, 'Verbonden') : 'Koppelen', icon('chev'))),
           h('div', { class: 'srow' }, 'Covers', h('span', { class: 'val' }, 'Apple, Discogs, MusicBrainz')),
           h('div', { class: 'srow' }, 'Artiestfoto’s', h('span', { class: 'val' }, 'Wikimedia Commons')),
+          h('div', { class: 'srow' }, 'Beschrijvingen', h('span', { class: 'val' }, 'CritiqueBrainz, Wikipedia')),
           h('button', { class: 'srow', onclick: () => openDiag() }, 'Test verbinding', h('span', { class: 'val' }, icon('chev')))),
         h('span', { class: 'seclabel' }, 'Opslag'),
         h('div', { class: 'card' },
