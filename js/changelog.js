@@ -2,6 +2,16 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.36', date: '23 december 2026', title: 'Jouw smaak, per artiest',
+    intro: 'Open een artiest en ontdek wat je platen over jouw smaak vertellen.',
+    items: [
+      'De app vergelijkt de albums die je hebt met de albums die je niet hebt, en laat zien welke kant van de artiest je aanspreekt.',
+      'Elke plaat is een rondje: gevuld als je hem hebt, open als je hem mist. Tik erop voor de titel.',
+      'Een kooptip die bij je platen past, met uitleg. Eén tik en hij staat op je wishlist.',
+      'Koop je een plaat of geef je sterren, dan verandert de analyse vanzelf mee.',
+    ],
+  },
+  {
     version: '1.0.33', date: '22 december 2026', title: 'Zoeken dat wél vindt',
     intro: 'Veel platen die eerst onvindbaar bleven, staan nu gewoon bovenaan.',
     items: [
