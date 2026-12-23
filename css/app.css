@@ -7,7 +7,6 @@
   --grad-panorama:linear-gradient(90deg,#F6F2FB 0%,#F6F2FB 12%,#FCF1F3 37%,#FEF4EC 62%,#FDF7E9 87%,#FDF7E9 100%);
   --grad-opening:linear-gradient(180deg,#F6F2FB 0%,#FCF1F3 100%);
   --grad-sheet:linear-gradient(180deg,#FEF4EC 0%,#FDF7E9 40%,#FFFFFF 100%);
-  --grad-bought:linear-gradient(90deg,#F7C9A0,#E9B44C);
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,system-ui,sans-serif;
   --r-cover:8px; --r-card:14px; --r-sheet:24px; --r-bar:32px;
   --ease-spring:cubic-bezier(.2,.8,.2,1); --ease-rise:cubic-bezier(.45,0,.35,1);
@@ -160,12 +159,16 @@ img{display:block}
 .lrow{height:44px;display:flex;align-items:center;padding:0 16px;font-size:15px;border-bottom:1px solid var(--separator);text-align:left;width:100%;gap:10px}
 .lrow:last-child{border-bottom:0}
 .lrow .chev{margin-left:auto;color:var(--grey-3)}
-.swipe{position:relative;overflow:hidden;border-bottom:1px solid var(--separator)}
-.swipe:last-child{border-bottom:0}
-.swipe .bg{position:absolute;inset:0;background:var(--grad-bought);display:flex;align-items:center;gap:8px;padding-left:14px;font-size:13px;font-weight:700}
-.swipe .bg .riseclip{width:26px;height:14px;overflow:hidden;position:relative}
-.swipe .bg .riseclip svg{position:absolute;left:0;bottom:0;width:26px;height:14px;transition:transform .2s}
-.swipe .row{border-bottom:0;touch-action:pan-y}
+.wish{display:flex;align-items:center;border-bottom:1px solid var(--separator)}
+.wish:last-child{border-bottom:0}
+.wish .row{border-bottom:0;flex:1;min-width:0;width:auto;padding-right:0;background:none}
+.wish{transition:background .2s}
+.wish:has(.row:active),.wish.got{background:var(--tint-gold)}
+.wish .more{flex:0 0 48px;height:72px;display:flex;align-items:center;justify-content:center;color:var(--gold-dark)}
+.wish .ring{width:24px;height:24px;flex:0 0 24px;border-radius:12px;border:1.5px solid var(--grey-3);display:flex;align-items:center;justify-content:center;transition:background .15s,border-color .15s}
+.wish .ring svg{opacity:0;transform:scale(.4);transition:opacity .15s,transform .25s var(--ease-spring)}
+.wish.got .ring{background:var(--gold);border-color:var(--gold)}
+.wish.got .ring svg{opacity:1;transform:none}
 .prio{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;font-weight:600;background:var(--tint-rose);color:var(--night);margin-left:2px}
 
 .searchfield{display:flex;align-items:center;gap:8px;width:100%;height:44px;padding:0 12px;border-radius:12px;background:rgba(118,118,128,.12);font-size:15px;color:#48484a;text-align:left}
@@ -228,6 +231,45 @@ img{display:block}
 .asheet button:last-child{border-bottom:0}
 .asheet button.danger{color:#D70015}
 .asheet button.bold{font-weight:600}
+
+/* Pop-up midden op het scherm */
+.poplayer{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:var(--st) var(--sr) var(--sb) var(--sl)}
+.pop{position:relative;width:100%;max-width:320px;max-height:100%;overflow:hidden auto;border-radius:28px;background:var(--grad-sheet);box-shadow:0 24px 64px rgba(0,0,0,.28);
+  opacity:0;transform:translateY(24px) scale(.92);transition:opacity .22s,transform .38s var(--ease-spring);outline:none}
+.pop.on{opacity:1;transform:none}
+/* Gekocht (js/bought.js): eerst komt de pop-up, dan de plaat als zon boven de hoes, dan het vinkje */
+.bought{background:linear-gradient(180deg,#F6F2FB 0%,#FCF1F3 22%,#FEF4EC 46%,#FFFFFF 78%)}
+.bought .scene{position:relative;height:278px}
+.bought .glow{position:absolute;left:50%;top:-52px;width:320px;height:320px;margin-left:-160px;background:radial-gradient(closest-side,rgba(233,180,76,.5),rgba(247,201,160,.26) 55%,rgba(247,201,160,0));animation:boughtGlow 1s .3s ease-out both}
+.bought .sky{position:absolute;left:50%;top:0;width:144px;height:104px;margin-left:-72px;overflow:hidden}
+.bought .rec{position:absolute;left:0;top:32px;width:144px;height:144px;animation:boughtRise .95s .28s cubic-bezier(.2,.9,.25,1) both}
+.bought .rec svg{display:block;width:100%;height:100%;animation:vvhSpin 5s linear infinite}
+.bought .hz{position:absolute;left:50%;top:107px;width:176px;height:5px;margin-left:-88px;border-radius:3px;background:var(--night)}
+.bought .sleeve{position:absolute;left:50%;top:120px;width:152px;height:152px;margin-left:-76px}
+.bought .sleeve .cover{box-shadow:0 8px 22px rgba(0,0,0,.2)}
+.bought .tick{position:absolute;right:-12px;bottom:-4px;width:38px;height:38px;border-radius:19px;background:var(--gold);border:3px solid #fff;color:var(--night);display:flex;align-items:center;justify-content:center;animation:boughtTick .45s .95s cubic-bezier(.3,1.7,.5,1) both}
+.bought .tick svg{width:18px;height:18px}
+.bought .info{position:relative;padding:10px 20px 8px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.bought h2{margin:0 0 6px;font-size:30px;font-weight:800;letter-spacing:-.7px;line-height:36px}
+.bought .info b{font-size:17px;font-weight:600;line-height:22px;max-width:100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.bought .who{font-size:15px;color:var(--grey-2);line-height:20px;max-width:100%}
+.bought .since{font-size:13px;color:var(--gold-dark);font-weight:600;margin:6px 0 16px}
+.bought .alt{display:flex;justify-content:space-between;width:100%}
+.bought .alt button{height:48px;padding:0 4px;font-size:15px;font-weight:600;color:var(--gold-dark)}
+.bought .alt button:last-child{color:var(--grey-2)}
+/* Toch niet: de plaat gaat weer onder */
+.bought.undo .rec{animation:boughtSet .42s ease-in both}
+.bought.undo .tick,.bought.undo .glow{animation:none;opacity:0;transition:opacity .3s}
+@keyframes boughtRise{from{transform:translateY(74px)}}
+@keyframes boughtSet{to{transform:translateY(74px)}}
+@keyframes boughtGlow{from{opacity:0;transform:translateY(40px) scale(.7)}}
+@keyframes boughtTick{from{opacity:0;transform:scale(.2)}}
+@media (prefers-reduced-motion:reduce){.pop{transform:none}.bought *{animation:none!important}}
+@media (orientation:landscape) and (max-height:600px){
+  .pop{max-width:560px}
+  .bought.pop{display:grid;grid-template-columns:240px minmax(0,1fr);align-items:center;padding-bottom:12px}
+  .bought .info{padding:20px 24px 0 0}
+}
 
 /* Albumpagina, wishlist-plaat en artiest: staand onder elkaar, liggend naast elkaar */
 .side,.main{display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -609,7 +651,7 @@ img{display:block}
 /* Liggende telefoon en ruim scherm: wishlist in twee kolommen, instellingen niet te breed */
 @media (orientation:landscape) and (max-height:600px),(min-width:600px) and (min-height:601px){
   .wishes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .wishes .swipe:nth-last-child(2):nth-child(odd){border-bottom:0}
+  .wishes .wish:nth-last-child(2):nth-child(odd){border-bottom:0}
   .setpanel{max-width:680px;margin:0 auto}
 }
 /* Album en artiest: hoes of foto links, de rest rechts */

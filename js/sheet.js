@@ -102,6 +102,32 @@ export function openFull(build, { mode = 'fade', onClose } = {}) {
   return api;
 }
 
+/** Pop-up midden op het scherm. Tik ernaast om te sluiten. */
+export function openPop(build) {
+  const scrim = h('div', { class: 'scrim' });
+  const el = h('div', { class: 'pop', role: 'dialog', 'aria-modal': 'true', tabindex: '-1' });
+  const layer = h('div', { class: 'poplayer' }, scrim, el);
+  let closed = false;
+  const api = {
+    el,
+    close() {
+      if (closed) return; closed = true;
+      el.classList.remove('on'); scrim.classList.remove('on');
+      layer.style.pointerEvents = 'none';
+      const i = stack.indexOf(api); if (i >= 0) stack.splice(i, 1);
+      setTimeout(() => layer.remove(), reduceMotion() ? 0 : 300);
+    },
+  };
+  const opened = performance.now();
+  scrim.addEventListener('click', () => { if (performance.now() - opened > 400) api.close(); }); // dubbeltik sluit niet meteen
+  build(api);
+  document.activeElement?.blur?.(); // toetsenbord weg
+  layers().append(layer);
+  stack.push(api);
+  frame(() => { el.classList.add('on'); scrim.classList.add('on'); el.focus({ preventScroll: true }); });
+  return api;
+}
+
 /** iOS-achtige action sheet. actions: [{label, danger, bold, fn}] */
 export function actionSheet({ title, message, actions, cancel = 'Annuleer' }) {
   return new Promise((resolve) => {
