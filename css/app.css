@@ -79,7 +79,7 @@ img{display:block}
 .fab .arm.r{transform-origin:calc(26px + var(--d) / 2) 50%}
 .fab .half{display:block;transition:transform var(--t)}
 .fab .groove{transition:opacity .56s linear}
-.fab .art{opacity:0;transition:opacity .12s .46s}
+.fab .art{opacity:0;transition:opacity .18s} /* bij het sluiten al weg voordat de helften elkaar raken */
 .fab.open .arm{visibility:visible;transition:transform var(--t),visibility 0s}
 .fab.open .arm.l{transform:translateY(-14px) rotate(-180deg)}
 .fab.open .arm.l .half{transform:rotate(90deg) scale(1.1)}
