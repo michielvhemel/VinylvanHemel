@@ -11,7 +11,7 @@ import { openAdd, askDouble } from './add.js';
 import { openCamera } from './camera.js';
 import { openSearch } from './search.js';
 import { mountSettings } from './settings.js';
-import { mountFab, vinylPlus } from './fab.js';
+import { mountFab, vinylPlus, vinylCheck } from './fab.js';
 import { layoutTiles } from './tiles.js';
 import { fetchTracksFor, storeImage, appleCover } from './api.js';
 import { fetchArtistPhotos } from './artistphoto.js';
@@ -355,7 +355,7 @@ function wishRow(w) {
     await sleep(reduceMotion() ? 0 : 260); // even zien dat hij is afgevinkt
     await buy(w);
   } },
-    h('span', { class: 'buybtn', 'aria-hidden': 'true' }, icon('check')), thumbEl(w),
+    h('span', { class: 'buybtn' }, vinylCheck()), thumbEl(w),
     h('span', { class: 'txt' }, h('b', { class: 'one' }, w.title), h('span', { class: 'one' }, w.artist)));
   holdable(row, () => { if (!buying) actionSheet({ title: w.title, message: w.artist, actions: [{ label: 'Verwijder van wishlist', danger: true, fn: () => dropWish(w).catch(console.error) }] }); });
   return row;

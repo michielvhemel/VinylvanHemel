@@ -161,13 +161,16 @@ img{display:block}
 .lrow .chev{margin-left:auto;color:var(--grey-3)}
 .wish{transition:background .2s;-webkit-touch-callout:none}
 .wish:active,.wish.got{background:var(--tint-gold)}
-/* Het vinkje is de knop: bol en goudkleurig, zakt in onder je vinger en loopt vol als de plaat gekocht is */
-.wish .buybtn{width:38px;height:38px;flex:0 0 38px;border-radius:19px;display:flex;align-items:center;justify-content:center;color:var(--gold-dark);
-  background:linear-gradient(180deg,#FFFFFF,#FBEBCB);border:1.5px solid var(--gold);box-shadow:0 2px 5px rgba(138,98,16,.28),inset 0 1px 0 #fff;
-  transition:transform .26s var(--ease-spring),background .15s,box-shadow .15s}
-.wish .buybtn svg{width:18px;height:18px}
-.wish:active .buybtn{transform:scale(.88);box-shadow:0 0 1px rgba(138,98,16,.4);transition-duration:.085s}
-.wish.got .buybtn{background:var(--gold);color:var(--night);box-shadow:none}
+/* Het vinkje is de knop: vlak, zoals de plusknop. Zakt in onder je vinger en kleurt goud als de plaat gekocht is */
+.wish .buybtn{flex:0 0 36px;transition:transform .26s var(--ease-spring)}
+.wish .buybtn svg{display:block}
+.wish .plate{fill:var(--night);transition:fill .15s}
+.wish .sign{stroke:#fff;transition:stroke .15s}
+.wish .line{transition:opacity .15s}
+.wish:active .buybtn{transform:scale(.88);transition-duration:.085s}
+.wish.got .plate{fill:var(--gold)}
+.wish.got .sign{stroke:var(--night)}
+.wish.got .line{opacity:0}
 
 .searchfield{display:flex;align-items:center;gap:8px;width:100%;height:44px;padding:0 12px;border-radius:12px;background:rgba(118,118,128,.12);font-size:15px;color:#48484a;text-align:left}
 .searchfield input{flex:1;border:0;background:transparent;font:inherit;font-size:16px;color:var(--night);outline:none;min-width:0;height:100%}
