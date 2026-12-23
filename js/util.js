@@ -68,8 +68,7 @@ export const mark = (w = 56, hgt = 34, label = 'Vinyl van Hemel') => svg(`<svg w
 
 const I = {
   search: '<svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>',
-  plus: '<svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="#1d1d1f" stroke-width="2" aria-hidden="true"><path d="M8 2v12M2 8h12"/></svg>',
-  more: '<svg width="22" height="22" viewBox="0 0 24 24" fill="#1d1d1f" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  list: '<svg width="24" height="24" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 7h13M11 14h13M11 21h13M5 7h.01M5 14h.01M5 21h.01"/></svg>',
   down: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#1d1d1f" stroke-width="2" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>',
   back: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#1d1d1f" stroke-width="2" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>',
   close: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#1d1d1f" stroke-width="2" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg>',
@@ -145,6 +144,27 @@ export function emptyState({ title, text, button, onclick }) {
       h('div', { style: 'position:absolute;left:0;bottom:0' }, recHalf(72, 39))),
     h('h3', null, title), h('p', null, text),
     button ? h('button', { class: 'btn gold', onclick }, button) : null);
+}
+
+/** Zoekveld met een kruisje dat de tekst in één keer wist. Na wissen blijft het toetsenbord open. */
+export function searchField(input) {
+  const clear = h('button', { class: 'clear', type: 'button', 'aria-label': 'Wis zoektekst', hidden: true }, h('span', null, icon('close')));
+  const show = () => { clear.hidden = !input.value; };
+  clear.addEventListener('pointerdown', (e) => e.preventDefault());
+  clear.addEventListener('click', (e) => {
+    e.preventDefault();
+    input.value = '';
+    input.dispatchEvent(new Event('input'));
+    input.focus({ preventScroll: true });
+  });
+  input.addEventListener('input', show);
+  return h('label', { class: 'searchfield' }, icon('search'), input, clear);
+}
+
+/** De laatst gezochte albums en artiesten, of niets als er nog niet gezocht is. */
+export function recentList(recent, onpick) {
+  return recent.length ? [h('span', { class: 'seclabel' }, 'Recent gezocht'),
+    h('div', { class: 'card' }, ...recent.map((r) => h('button', { class: 'lrow recent', onclick: () => onpick(r) }, icon('search'), h('span', { class: 'one' }, r))))] : [];
 }
 
 export function debounce(fn, ms) {

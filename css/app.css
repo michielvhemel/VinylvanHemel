@@ -48,13 +48,14 @@ img{display:block}
 .big-title>*{position:absolute;left:0;top:0;margin:0;font-weight:800;line-height:1;transform-origin:0 0;will-change:transform,opacity}
 .big-title .mark{line-height:0}
 .big-title h1{font-size:56px;letter-spacing:-1.6px}
-.big-title .mini{font-size:17px;letter-spacing:-.486px;opacity:0}
 .panel{width:var(--pw);flex:0 0 var(--pw);height:100%;overflow-y:auto;overflow-x:hidden;scroll-snap-align:start;-webkit-overflow-scrolling:touch;
   padding:calc(var(--st) + 169px) 20px calc(var(--sb) + 120px);position:relative}
 .panel-inner{width:100%;display:flex;flex-direction:column;gap:16px}
 .subline{font-size:13px;color:var(--grey-2)}
-.tabs{position:absolute;left:20px;top:calc(var(--st) + 113px);z-index:6;will-change:transform}
-.trow{display:flex;gap:24px;white-space:nowrap;will-change:transform}
+.tabs{position:absolute;left:0;right:0;padding-left:20px;top:calc(var(--st) + 113px);z-index:6;pointer-events:none;will-change:transform}
+.tabs>*{pointer-events:auto}
+.tabs.fade{-webkit-mask-image:linear-gradient(90deg,transparent calc(var(--edge) - 10px),#000 var(--edge));mask-image:linear-gradient(90deg,transparent calc(var(--edge) - 10px),#000 var(--edge))}
+.trow{display:flex;width:max-content;gap:24px;white-space:nowrap;will-change:transform}
 .tab{font-size:20px;font-weight:600;line-height:28px;color:var(--grey-2);min-height:44px;position:relative;transition:color .2s}
 .tab[aria-current="page"]{color:var(--night)}
 .tab .ind{position:absolute;left:0;bottom:3px;width:22px;height:3px;border-radius:2px;background:transparent;transition:background .2s}
@@ -63,9 +64,43 @@ img{display:block}
 .topbar{position:absolute;left:0;right:0;top:-120px;height:calc(var(--st) + 289px);border-radius:0 0 22px 22px;border-top:0;z-index:5;opacity:0;visibility:hidden;will-change:transform,opacity}
 .topbar.on{visibility:visible}
 .topbar.glass{background:rgba(255,255,255,.72)}
-.fab{position:absolute;left:50%;transform:translateX(-50%);bottom:var(--sb);width:128px;height:56px;border-radius:28px;display:flex;justify-content:space-around;align-items:center;z-index:8}
-.plus{width:44px;height:44px;border-radius:22px;background:var(--gold);display:flex;align-items:center;justify-content:center}
-.more{width:44px;height:44px;display:flex;align-items:center;justify-content:center}
+/* Plaatknop (js/fab.js). Elke helft zit aan een arm die een halve cirkel draait; de helft zelf draait
+   de andere kant op, zodat hij met de bolle kant onder landt. */
+.fab{--d:68px;--t:.52s cubic-bezier(.35,1.12,.45,1);position:absolute;left:50%;bottom:var(--sb);width:64px;height:64px;margin-left:-32px;z-index:8}
+.fab>*{position:absolute;left:0;top:0}
+.fab .away{position:fixed;inset:0;display:none}
+.fab.open .away{display:block}
+.fab .pill{width:64px;height:64px;border-radius:32px;transition:left var(--t),width var(--t)}
+.fab.open .pill{left:calc(var(--d) * -1);width:calc(64px + var(--d) * 2)}
+.fab .arm,.fab .disc{left:6px;top:6px;width:52px;height:52px;pointer-events:none}
+.fab .arm{visibility:hidden;transition:transform var(--t),visibility 0s .5s}
+.fab .arm.l{transform-origin:calc(26px - var(--d) / 2) 50%}
+.fab .arm.r{transform-origin:calc(26px + var(--d) / 2) 50%}
+.fab .half{display:block;transition:transform var(--t)}
+.fab .lab{opacity:0;transition:opacity .25s}
+.fab.open .arm{visibility:visible;transition:transform var(--t),visibility 0s}
+.fab.open .arm.l{transform:rotate(-180deg)}
+.fab.open .arm.l .half{transform:rotate(90deg)}
+.fab.open .arm.r{transform:rotate(180deg)}
+.fab.open .arm.r .half{transform:rotate(-90deg)}
+.fab.open .lab{opacity:1}
+/* Dicht ligt er één hele plaat, zonder naad in het midden */
+.fab .disc{transition:visibility 0s .5s}
+.fab.open .disc{visibility:hidden;transition:none}
+.fab .core{width:64px;height:64px;border-radius:32px;display:flex;align-items:center;justify-content:center;color:#fff;transition:color .25s .15s}
+.fab .core svg{transition:transform var(--t)}
+.fab.open .core{color:var(--night);transition:color .15s}
+.fab.open .core svg{transform:rotate(45deg) scale(.72)}
+.fab .pick{width:64px;height:64px;border-radius:32px;display:flex;justify-content:center;padding-top:6px;visibility:hidden;opacity:0;transition:opacity .12s,visibility 0s .12s}
+.fab .pick svg{transform:translateY(12px);transition:transform .3s var(--ease-spring)}
+.fab .pick.l{left:calc(var(--d) * -1)}
+.fab .pick.r{left:var(--d)}
+.fab.open .pick{visibility:visible;opacity:1;transition:opacity .2s .28s,visibility 0s .2s}
+.fab.open .pick svg{transform:none;transition-delay:.28s}
+.fab.open .pick:active svg{transform:scale(.88);transition-delay:0s}
+.vplus{width:40px;height:40px;flex:0 0 40px;position:relative}
+.vplus::after{content:"";position:absolute;inset:-2px}
+.vplus svg{display:block;width:40px;height:40px}
 
 /* Albums grid */
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 8px}
@@ -129,6 +164,13 @@ img{display:block}
 
 .searchfield{display:flex;align-items:center;gap:8px;width:100%;height:44px;padding:0 12px;border-radius:12px;background:rgba(118,118,128,.12);font-size:15px;color:#48484a;text-align:left}
 .searchfield input{flex:1;border:0;background:transparent;font:inherit;font-size:16px;color:var(--night);outline:none;min-width:0;height:100%}
+.searchfield input::-webkit-search-cancel-button{display:none}
+.searchfield .clear{width:44px;height:44px;margin-right:-12px;flex:0 0 44px;display:flex;align-items:center;justify-content:center}
+.searchfield .clear[hidden]{display:none}
+.searchfield .clear span{width:20px;height:20px;border-radius:10px;background:var(--grey-2);display:flex;align-items:center;justify-content:center}
+.searchfield .clear svg{width:10px;height:10px}
+.searchfield .clear path{stroke:#fff;stroke-width:2.6}
+.lrow.recent svg{color:var(--grey-3);flex:0 0 auto}
 .tiles2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .bigtile{height:120px;border-radius:var(--r-card);padding:16px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;font-size:14px;font-weight:600;background:#fff}
 .bigtile.dark{background:var(--night);color:#fff}
@@ -434,7 +476,8 @@ img{display:block}
   .ltabs{display:flex;gap:20px;white-space:nowrap}
   .ltabs .tab{font-size:17px}
   .lbar .acts{display:flex;gap:6px}
-  .lbar .rbtn.add{background:var(--gold)}
+  .lbar .name span,.lbar .find{transition:opacity .25s,visibility .25s}
+  .lbar.on .name span,.lbar.on .find{opacity:0;visibility:hidden}
 
   .panel{padding:calc(var(--lh) + 4px) var(--sr) calc(var(--sb) + 16px) var(--sl)}
   .panel-inner{gap:12px}
@@ -486,15 +529,11 @@ img{display:block}
   .cam .frame{left:50%;right:auto;top:50%;width:min(64vw,56vh);transform:translate(-50%,-50%)}
   .cam .frame.bar{width:min(76vw,560px);height:22%}
 }
-/* Liggende telefoon en ruim scherm: wishlist en Toevoegen in twee kolommen */
+/* Liggende telefoon en ruim scherm: wishlist in twee kolommen, instellingen niet te breed */
 @media (orientation:landscape) and (max-height:600px),(min-width:600px) and (min-height:601px){
   .wishes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .wishes .swipe:nth-last-child(2):nth-child(odd){border-bottom:0}
-  .addpanel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px;align-items:start}
-  .addpanel .searchfield{grid-area:1/1}
-  .addpanel .tiles2{grid-area:2/1}
-  .addpanel .subline{grid-area:1/2;align-self:end}
-  .addpanel .recent{grid-area:2/2}
+  .setpanel{max-width:680px;margin:0 auto}
 }
 /* Album en artiest: hoes of foto links, de rest rechts */
 @media (orientation:landscape) and (max-height:600px),(min-width:740px) and (min-height:601px){

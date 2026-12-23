@@ -248,7 +248,7 @@ function suggestions({ title, onClose, onManual, onOwn, onBarcode, label }) {
         barcodeBtn(), manual());
     },
     offline() { box.replaceChildren(offline(() => { s.close(); })); },
-    error(e) { box.replaceChildren(h('p', { class: 'hint', style: 'margin:0' }, `Dat lukte niet${e && e.message ? ` (${e.message})` : ''}. Probeer het opnieuw, of kijk onder ••• › Test verbinding.`), barcodeBtn(), manual()); },
+    error(e) { box.replaceChildren(h('p', { class: 'hint', style: 'margin:0' }, `Dat lukte niet${e && e.message ? ` (${e.message})` : ''}. Probeer het opnieuw, of kijk bij Instellingen › Test verbinding.`), barcodeBtn(), manual()); },
   };
   // Barcode-resultaten: zonder tekstveld
   const renderPlain = (results, q) => {
