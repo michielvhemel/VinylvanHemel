@@ -2,6 +2,15 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.41', date: '23 december 2026', title: 'Gewoon verder bladeren',
+    intro: 'De opengevouwen plusknop zit je niet meer in de weg.',
+    items: [
+      'Je scrolt door je platen en opent albums terwijl de knop open blijft staan.',
+      'Klaar? Tik op het kruisje en de plaat rolt weer dicht.',
+      'Veeg je tussen de tabbladen, dan schuiven de namen weer door tot de rand van je scherm.',
+    ],
+  },
+  {
     version: '1.0.40', date: '23 december 2026', title: 'Sneller zien of je hem al hebt',
     intro: 'Handig in de platenzaak: je vindt je eigen platen beter en koopt niets dubbel.',
     items: [

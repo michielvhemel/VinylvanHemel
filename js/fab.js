@@ -1,5 +1,6 @@
 // Plusknop: een plaat die openvouwt. Hij splitst door het midden en de helften rollen in een halve
-// cirkel naar links (zoeken) en rechts (camera). Kruisje, tik ernaast of vegen: hij rolt weer dicht.
+// cirkel naar links (zoeken) en rechts (camera). Het kruisje rolt hem weer dicht. Open houdt hij niets
+// tegen: scrollen en albums openen werken gewoon door.
 import { h, icon, svg } from './util.js';
 import { openAdd } from './add.js';
 import { openCamera } from './camera.js';
@@ -26,8 +27,7 @@ export function mountFab() {
   const photo = pick('r', 'Scan de hoes of barcode', () => openCamera('hoes'));
   const main = h('button', { class: 'core', 'aria-label': 'Plaat toevoegen', 'aria-expanded': 'false', onclick: () => set(!open) },
     svg('<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>'));
-  const away = h('div', { class: 'away', 'aria-hidden': 'true', onclick: () => set(false) });
-  const el = h('div', { class: 'fab' }, away,
+  const el = h('div', { class: 'fab' },
     h('div', { class: 'pill glass' }),
     h('div', { class: 'arm l' }, half(true)), h('div', { class: 'arm r' }, half(false)), disc(),
     list, main, photo);
@@ -40,7 +40,6 @@ export function mountFab() {
     main.setAttribute('aria-label', on ? 'Sluiten' : 'Plaat toevoegen');
     for (const b of [list, photo]) b.setAttribute('tabindex', on ? '0' : '-1');
   }
-  for (const t of ['touchmove', 'wheel']) away.addEventListener(t, () => set(false), { passive: true });
   el.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) { set(false); main.focus(); } });
   addEventListener('resize', () => set(false));
   return { el, shut: () => set(false) };

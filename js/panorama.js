@@ -140,7 +140,7 @@ function onPano(force) {
   if (!SDA) {
     const i = Math.floor(f), t = f - i;
     const off = OFFS[i] + ((OFFS[Math.min(i + 1, 3)] - OFFS[i]) * t);
-    els.trow.style.transform = `translate3d(${-off}px,0,0)`;
+    slide = { off, first: Math.min(1, f) };
   }
   const idx = Math.round(f);
   if (idx !== cur || force === true) {
@@ -171,7 +171,7 @@ const SHRINK = 112;           // zoveel scrollen tot de kop klein is
 const BAR = 120;             // zoveel schuift de onderkant van de balk mee omhoog
 const BESIDE = 38;            // ruimte voor het plaatje links van de kopjes
 const tops = [0, 0, 0, 0];
-let portrait = true, drawn = '';
+let portrait = true, drawn = '', slide = { off: 0, first: 0 };
 const mix = (a, b, t) => a + (b - a) * t;
 const glassAt = (top) => clamp((top - 100) / 36, 0, 1);
 
@@ -188,21 +188,31 @@ function drawHeader(x, f, force) {
   // Met SDA loopt het opzij schuiven via CSS; --reach bepaalt hieronder alleen hoe ver
   if (!SDA) els.title.style.transform = `translate3d(${ROOMY.matches ? 0 : -0.55 * x * (1 - p)}px,0,0)`;
 
+  // Het plaatje hoort bij Albums: ze schuiven bij het vegen samen naar links weg, tot voorbij de schermrand.
+  // De ruimte ernaast verdwijnt mee, zodat elk volgend kopje gewoon links begint.
+  const beside = BESIDE * Math.min(1, p / 0.6), fixed = ROOMY.matches;
+  const size = mix(1, 0.5, p), away = fixed ? 0 : -((OFFS[1] + BESIDE) * p) / size;
+  if (!SDA) {
+    els.trow.style.transform = `translate3d(${beside * (fixed ? 1 : 1 - slide.first) - slide.off}px,0,0)`;
+    els.mark.firstChild.style.transform = `translate3d(${away * slide.first}px,0,0)`;
+  }
+
   const key = `${top.toFixed(2)}|${glass.toFixed(3)}`;
   if (key === drawn && !force) return;
   drawn = key;
-  if (SDA) els.title.style.setProperty('--reach', (1 - p).toFixed(4));
+  if (SDA) {
+    els.title.style.setProperty('--reach', (1 - p).toFixed(4));
+    els.title.style.setProperty('--away', `${away.toFixed(2)}px`);
+    els.trow.style.setProperty('--beside', `${beside.toFixed(2)}px`);
+    els.trow.style.setProperty('--stay', `${fixed ? beside.toFixed(2) : 0}px`);
+  }
   // De naam en de zoekknop verdwijnen, het plaatje komt links naast de kopjes te staan
-  els.mark.style.transform = `translate3d(0,${mix(12, -36, p)}px,0) scale(${mix(1, 0.5, p)})`;
+  els.mark.style.transform = `translate3d(0,${mix(12, -36, p)}px,0) scale(${size})`;
   els.h1.style.transform = `translate3d(${mix(68, 35, p)}px,${mix(0, -36.5, p)}px,0) scale(${mix(1, 0.3, p)})`;
   els.h1.style.opacity = clamp((0.55 - p) / 0.4, 0, 1);
   els.search.style.opacity = clamp((0.45 - p) / 0.35, 0, 1);
   els.search.style.visibility = p < 0.45 ? '' : 'hidden';
-  const aside = Math.min(1, p / 0.6);
-  els.tabs.style.transform = `translate3d(${BESIDE * aside}px,${-SHRINK * p}px,0)`;
-  // Kopjes die naar links wegschuiven, vervagen vlak voor het plaatje
-  els.tabs.classList.toggle('fade', aside > 0);
-  els.tabs.style.setProperty('--edge', `${18 * aside}px`);
+  els.tabs.style.transform = `translate3d(0,${-SHRINK * p}px,0)`;
   els.bar.style.transform = `translate3d(0,${-top}px,0)`;
   els.bar.style.opacity = glass;
   els.bar.classList.toggle('on', glass > 0);
