@@ -1,5 +1,5 @@
 // Hoofdscherm: panorama Albums › Artiesten › Wishlist › Instellingen
-import { h, icon, mark, recHalf, clamp, reduceMotion, sleep, emptyState, plural, toast } from './util.js';
+import { h, svg, icon, mark, recHalf, clamp, reduceMotion, sleep, emptyState, plural, toast } from './util.js';
 import { state, onChange, albumsSorted, artistsWithCounts, latestAlbumOf, wishSorted, wishById, wishToAlbum, undoBuy, saveAlbum, albumById, inCollection, delBlob, sizeFor } from './store.js';
 import { coverEl, thumbEl, imgInto } from './common.js';
 import { pressable, holdable } from './press.js';
@@ -11,7 +11,7 @@ import { openAdd, askDouble } from './add.js';
 import { openCamera } from './camera.js';
 import { openSearch } from './search.js';
 import { mountSettings } from './settings.js';
-import { mountFab, vinylPlus, vinylCheck } from './fab.js';
+import { mountFab, vinylPlus } from './fab.js';
 import { layoutTiles } from './tiles.js';
 import { fetchTracksFor, storeImage, appleCover } from './api.js';
 import { fetchArtistPhotos } from './artistphoto.js';
@@ -347,7 +347,9 @@ export function renderWish() {
   box.replaceChildren(card);
 }
 
-// Het vinkje is de knop voor gekocht; de rest van de rij doet hetzelfde. Ingedrukt houden: van de wishlist halen.
+// Een open rondje; pas bij gekocht loopt het vol en verschijnt het vinkje
+const RING = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle class="ring" cx="12" cy="12" r="11.1" stroke-width="1.8"/><path class="sign" d="M7.6 12.5l3 3L16.4 9.2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+// Het rondje is de knop voor gekocht; de rest van de rij doet hetzelfde. Ingedrukt houden: van de wishlist halen.
 function wishRow(w) {
   const row = h('button', { class: 'row wish', 'aria-label': `${w.title} van ${w.artist}. Tik als je hem gekocht hebt. Houd ingedrukt om hem te verwijderen.`, onclick: async () => {
     if (buying) return;
@@ -355,7 +357,7 @@ function wishRow(w) {
     await sleep(reduceMotion() ? 0 : 260); // even zien dat hij is afgevinkt
     await buy(w);
   } },
-    h('span', { class: 'buybtn' }, vinylCheck()), thumbEl(w),
+    h('span', { class: 'buybtn' }, svg(RING)), thumbEl(w),
     h('span', { class: 'txt' }, h('b', { class: 'one' }, w.title), h('span', { class: 'one' }, w.artist)));
   holdable(row, () => { if (!buying) actionSheet({ title: w.title, message: w.artist, actions: [{ label: 'Verwijder van wishlist', danger: true, fn: () => dropWish(w).catch(console.error) }] }); });
   return row;
