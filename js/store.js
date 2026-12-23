@@ -305,7 +305,7 @@ export async function removeWish(id) {
   };
 }
 export const wishSorted = () => [...state.wishlist].sort((a, b) =>
-  (a.priority === 'hoog' ? 0 : 1) - (b.priority === 'hoog' ? 0 : 1) || (b.addedAt || '').localeCompare(a.addedAt || ''));
+  (b.addedAt || '').localeCompare(a.addedAt || ''));
 
 // Gekocht: wish -> album met aankoopdatum vandaag
 export async function wishToAlbum(w, extra = {}) {

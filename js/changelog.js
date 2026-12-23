@@ -2,6 +2,16 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.44', date: '23 december 2026', title: 'Gekocht!',
+    intro: 'Een plaat van je wishlist afvinken is nu een klein feestje.',
+    items: [
+      'Elke plaat op je wishlist heeft een knop met een vinkje. Eén tik en hij staat in je collectie; vegen hoeft niet meer.',
+      'Een pop-up toont de hoes, met de plaat die er als een zon achter opkomt.',
+      'Toch niet gekocht? Eén tik in de pop-up en hij staat weer op je wishlist.',
+      'Wil je een plaat niet meer? Houd hem ingedrukt en haal hem van je lijst. Prioriteiten zijn weg: je nieuwste wens staat bovenaan.',
+    ],
+  },
+  {
     version: '1.0.43', date: '23 december 2026', title: 'Lichter scrollen',
     intro: 'Een geopend album of een geopende artiest scrollt met veel minder werk voor je iPhone.',
     items: [

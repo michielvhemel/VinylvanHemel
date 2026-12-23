@@ -1,15 +1,17 @@
 // Hoofdscherm: panorama Albums › Artiesten › Wishlist › Instellingen
-import { h, icon, mark, recHalf, clamp, reduceMotion, emptyState, plural, toast } from './util.js';
-import { state, onChange, albumsSorted, artistsWithCounts, latestAlbumOf, wishSorted, wishToAlbum, undoBuy, saveAlbum, albumById, inCollection, delBlob, sizeFor } from './store.js';
+import { h, icon, mark, recHalf, clamp, reduceMotion, sleep, emptyState, plural, toast } from './util.js';
+import { state, onChange, albumsSorted, artistsWithCounts, latestAlbumOf, wishSorted, wishById, wishToAlbum, undoBuy, saveAlbum, albumById, inCollection, delBlob, sizeFor } from './store.js';
 import { coverEl, thumbEl, imgInto } from './common.js';
-import { pressable } from './press.js';
-import { openAlbum, openWish } from './album.js';
+import { pressable, holdable } from './press.js';
+import { openAlbum, dropWish } from './album.js';
+import { showBought } from './bought.js';
+import { actionSheet } from './sheet.js';
 import { openArtist } from './artist.js';
 import { openAdd, askDouble } from './add.js';
 import { openCamera } from './camera.js';
 import { openSearch } from './search.js';
 import { mountSettings } from './settings.js';
-import { mountFab, vinylPlus } from './fab.js';
+import { mountFab, vinylPlus, vinylCheck } from './fab.js';
 import { layoutTiles } from './tiles.js';
 import { fetchTracksFor, storeImage, appleCover } from './api.js';
 import { fetchArtistPhotos } from './artistphoto.js';
@@ -345,51 +347,38 @@ export function renderWish() {
   box.replaceChildren(card);
 }
 
+// Het vinkje is de knop voor gekocht; de rest van de rij doet hetzelfde. Ingedrukt houden: van de wishlist halen.
 function wishRow(w) {
-  const rise = recHalf(26, 14, '#ffffff');
-  const bg = h('div', { class: 'bg', 'aria-hidden': 'true' }, h('span', { class: 'riseclip' }, rise), 'Gekocht');
-  const row = h('button', { class: 'row', onclick: (e) => { if (moved) { e.preventDefault(); return; } openWish(w.id); }, 'aria-label': `${w.title} van ${w.artist}. Veeg naar rechts als je hem gekocht hebt.` },
-    thumbEl(w), h('span', { class: 'txt' }, h('b', { class: 'one' }, w.title), h('span', { class: 'one' }, w.artist, ' · ', w.priority || 'ooit')));
-  const wrap = h('div', { class: 'swipe' }, bg, row);
-  let x0, y0, dx = 0, lock = null, moved = false;
-  rise.style.transform = 'translateY(14px)';
-  row.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; lock = null; moved = false; row.style.transition = 'none'; }, { passive: true });
-  row.addEventListener('touchmove', (e) => {
-    const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
-    if (!lock && (Math.abs(mx) > 3 || Math.abs(my) > 3)) lock = Math.abs(mx) > Math.abs(my) && mx > 0 ? 'x' : 'y';
-    if (lock !== 'x') return;
-    if (e.cancelable) e.preventDefault();
-    moved = true;
-    dx = Math.max(0, mx);
-    row.style.transform = `translateX(${dx}px)`;
-    const k = clamp(dx / (row.offsetWidth * 0.45), 0, 1);
-    rise.style.transform = `translateY(${(1 - k) * 14}px)`;
-  }, { passive: false });
-  const end = async () => {
-    if (lock !== 'x') return;
-    row.style.transition = 'transform .3s cubic-bezier(.2,.8,.2,1)';
-    if (dx > row.offsetWidth * 0.45) {
-      row.style.transform = `translateX(${row.offsetWidth}px)`;
-      rise.style.transform = 'translateY(0)';
-      setTimeout(() => buy(w), 320);
-    } else {
-      row.style.transform = '';
-      rise.style.transform = 'translateY(14px)';
-    }
-    setTimeout(() => { moved = false; }, 50);
-  };
-  row.addEventListener('touchend', end);
-  row.addEventListener('touchcancel', end);
-  return wrap;
+  const row = h('button', { class: 'row wish', 'aria-label': `${w.title} van ${w.artist}. Tik als je hem gekocht hebt. Houd ingedrukt om hem te verwijderen.`, onclick: async () => {
+    if (buying) return;
+    row.classList.add('got');
+    await sleep(reduceMotion() ? 0 : 260); // even zien dat hij is afgevinkt
+    await buy(w);
+  } },
+    h('span', { class: 'buybtn' }, vinylCheck()), thumbEl(w),
+    h('span', { class: 'txt' }, h('b', { class: 'one' }, w.title), h('span', { class: 'one' }, w.artist)));
+  holdable(row, () => { if (!buying) actionSheet({ title: w.title, message: w.artist, actions: [{ label: 'Verwijder van wishlist', danger: true, fn: () => dropWish(w).catch(console.error) }] }); });
+  return row;
 }
 
+let buying = false;
 export async function buy(w) {
-  const have = inCollection(w.title, w.artist);
-  if (have && !await askDouble(have)) { renderWish(); return; } // de weggeveegde rij komt terug
-  const album = await wishToAlbum(w);
-  toast(`Gekocht: ${album.title}`, [
-    { label: 'Bekijk', fn: () => openAlbum(album.id) },
-    { label: 'Herstel', fn: () => undoBuy(w, album.id).catch(console.error) }]);
+  if (buying || !wishById(w.id)) return;
+  buying = true;
+  let album;
+  try {
+    const have = inCollection(w.title, w.artist);
+    if (have && !await askDouble(have)) { renderWish(); return; } // het vinkje gaat weer weg
+    album = await wishToAlbum(w);
+  } catch (e) {
+    console.error(e); renderWish();
+    if (!e.told) toast('Dat lukte niet. Probeer het opnieuw.');
+    return;
+  } finally { buying = false; }
+  showBought(album, {
+    onView: () => openAlbum(album.id),
+    onUndo: () => undoBuy(w, album.id).catch(console.error),
+  });
   if (!album.tracks?.length) {
     const found = await fetchTracksFor(album);
     const fresh = albumById(album.id);
