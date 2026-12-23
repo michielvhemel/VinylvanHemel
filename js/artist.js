@@ -18,7 +18,7 @@ export function openArtist(id) {
     // Alles wat op deze pagina staat; verandert dat terwijl er een album bovenop ligt, dan tekenen we opnieuw
     const shown = () => {
       const art = artistById(id);
-      return art && JSON.stringify([[{ id: art.photoBlobId, coverUrl: art.photoUrl }], albumsOfArtist(id), wishesOfArtist(art)].map((l) => l.map((x) => [x.id, x.title, x.year, x.genre, x.priority, x.coverBlobId, x.coverUrl])));
+      return art && JSON.stringify([[{ id: art.photoBlobId, coverUrl: art.photoUrl }], albumsOfArtist(id), wishesOfArtist(art)].map((l) => l.map((x) => [x.id, x.title, x.year, x.genre, x.coverBlobId, x.coverUrl])));
     };
     const taste = tasteCard(id);
     let last;
@@ -50,7 +50,7 @@ export function openArtist(id) {
         albums.length ? list(albums, (x) => [x.year, x.genre].filter(Boolean).join(' · ') || ' ', openAlbum) : null,
         taste.el,
         wishes.length ? h('span', { class: 'seclabel' }, 'Op je wishlist') : null,
-        wishes.length ? list(wishes, (x) => [x.year, x.priority].filter(Boolean).join(' · '), openWish) : null));
+        wishes.length ? list(wishes, (x) => x.year, openWish) : null));
       taste.update();
       s.body.scrollTop = top;
       tint(s.el, { coverBlobId: art.photoBlobId, coverUrl: art.photoUrl }, latestAlbumOf(id));
