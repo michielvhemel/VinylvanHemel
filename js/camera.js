@@ -4,7 +4,7 @@ import { albumById, saveAlbum } from './store.js';
 import { openFull, openSheet, actionSheet } from './sheet.js';
 import { assignSides } from './api.js';
 import { searchOnline, searchBarcode } from './find.js';
-import { resultRow, offline, openAdd, openManual } from './add.js';
+import { resultRow, offline, openAdd, openManual, wishTag } from './add.js';
 import { recognize, warmUp, parseTracklist, prepare, goodLines, matchScore } from './ocr.js';
 
 // ---------- Barcode-detector (native of ZXing-WASM, lokaal) ----------
@@ -90,7 +90,7 @@ export function openCamera(mode = 'barcode') {
     };
     [['hoes', 'Hoes'], ['barcode', 'Barcode']].forEach(([m, l]) => modes.append(h('button', { 'data-m': m, onclick: () => setMode(m) }, l)));
     const close = h('button', { class: 'rbtn glass', 'aria-label': 'Sluiten', onclick: () => f.close() }, icon('close'));
-    cam.append(video, still, frame, h('div', { class: 'top' }, close, modes, h('span', { style: 'width:40px' })), hint, shutter, alt);
+    cam.append(video, still, frame, h('div', { class: 'top' }, close, modes, h('span', { style: 'width:40px' })), wishTag() || '', hint, shutter, alt);
     f.el.append(cam);
 
     const resume = () => { busy = false; still.style.display = 'none'; video.style.display = ''; if (mode === 'barcode') scanLoop(); };
@@ -203,7 +203,7 @@ function suggestions({ title, onClose, onManual, onOwn, onBarcode, label }) {
   const box = h('div', { style: 'display:flex;flex-direction:column;gap:12px' }, loader());
   if (label) box.firstChild.replaceChildren(box.firstChild.firstChild, label);
   const s = openSheet((sh) => {
-    sh.body.append(h('div', { class: 'bar' }, h('h2', { class: 'one' }, title), h('button', { class: 'rbtn glass', 'aria-label': 'Sluiten', onclick: () => sh.close() }, icon('close'))), box);
+    sh.body.append(h('div', { class: 'bar' }, h('h2', { class: 'one' }, title), h('button', { class: 'rbtn glass', 'aria-label': 'Sluiten', onclick: () => sh.close() }, icon('close'))), wishTag() || '', box);
   }, { cls: 'white', onClose: () => { if (!switching) onClose(); } });
   s.el.style.top = '40%';
   const manual = () => h('button', { class: 'link', style: 'min-height:44px', onclick: () => { s.close(); onManual(query); } }, 'Niet gevonden? Zoek handmatig');

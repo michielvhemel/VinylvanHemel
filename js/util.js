@@ -95,6 +95,7 @@ const I = {
   handle: '<svg width="18" height="12" viewBox="0 0 18 12" fill="#aeaeb2" aria-hidden="true"><rect y="0" width="18" height="2" rx="1"/><rect y="5" width="18" height="2" rx="1"/><rect y="10" width="18" height="2" rx="1"/></svg>',
   chev: '<svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="#c7c7cc" stroke-width="2" aria-hidden="true"><path d="M1.5 1.5l5 5-5 5"/></svg>',
   person: '<svg viewBox="0 0 120 120" fill="#aeaeb2" aria-hidden="true"><circle cx="60" cy="42" r="26"/><path d="M14 120c4-30 22-46 46-46s42 16 46 46z"/></svg>',
+  heart: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.6C7 16.9 3 13.4 3 9.2A4.8 4.8 0 0 1 7.8 4.4c1.7 0 3.3.9 4.2 2.4.9-1.5 2.5-2.4 4.2-2.4A4.8 4.8 0 0 1 21 9.2c0 4.2-4 7.7-9 11.4z"/></svg>',
   check: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5"/></svg>',
   trash: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4"/></svg>',
 };
