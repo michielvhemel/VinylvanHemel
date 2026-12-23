@@ -33,6 +33,7 @@ export function mountPanorama(root) {
   const mkTabs = () => NAMES.map((n, i) => h('button', { class: 'tab', onclick: () => go(i) }, n, h('span', { class: 'ind' })));
   const trow = h('div', { class: 'trow' }, ...mkTabs());
   const tabs = h('nav', { class: 'tabs', 'aria-label': 'Panelen' }, trow);
+  const bar = h('div', { class: 'topbar', 'aria-hidden': 'true' }, h('i'));
   const tint = h('div', { class: 'skytint', 'aria-hidden': 'true' });
   const fab = mountFab();
 
@@ -44,8 +45,8 @@ export function mountPanorama(root) {
       h('button', { class: 'rbtn find', 'aria-label': 'Zoeken', onclick: () => openSearch() }, icon('search')),
       vinylPlus({ 'aria-label': 'Plaat toevoegen', onclick: () => openAdd() })));
 
-  root.append(pano, tint, title, tabs, fab.el, lbar);
-  els = { root, pano, title, panels, tabs, trow, tint, fab, ltabs, lbar };
+  root.append(pano, bar, tint, title, tabs, fab.el, lbar);
+  els = { root, pano, title, panels, tabs, trow, bar, tint, fab, ltabs, lbar };
 
   if (SDA) root.classList.add('sda');
   pano.addEventListener('scroll', schedule, { passive: true });
@@ -105,7 +106,7 @@ function measure() {
 const marks = [null, null, null, null];
 let markTimer, restored = 0;
 const tilesOf = (i) => [...els.panels[i].querySelectorAll('.tile,.atile')];
-const topLine = (i) => els.panels[i].getBoundingClientRect().top; // onderkant van de kop
+const topLine = (i) => els.panels[i].getBoundingClientRect().top + els.bar.offsetHeight; // onderkant van de kop
 function markSoon(i) {
   if (performance.now() - restored < 400) return;
   clearTimeout(markTimer);
@@ -145,6 +146,7 @@ function onPano(force) {
     const off = OFFS[i] + ((OFFS[Math.min(i + 1, 3)] - OFFS[i]) * t);
     els.title.style.transform = `translate3d(${-RUN * f / 3}px,0,0)`;
     els.trow.style.transform = `translate3d(${-off}px,0,0)`;
+    els.bar.firstChild.style.transform = `translate3d(${-f * PW}px,0,0)`;
   }
   const idx = Math.round(f);
   if (idx !== cur || force === true) {
@@ -156,6 +158,8 @@ function onPano(force) {
   movePlus(f);
   rewind(x);
   drawTint(f);
+  // Glas alleen als er iets onder de kop schuift; aan- of uitgaan zie je niet, want de kleur is gelijk
+  els.bar.classList.toggle('on', tops.some((t, i) => t && Math.abs(f - i) < 1 && !els.panels[i].classList.contains('cf-on')));
   els.lbar.classList.toggle('on', tops[cur] > 40 && !els.panels[cur].classList.contains('cf-on'));
 }
 // De plusknop hoort bij Albums en Wishlist. Vanaf 40% van de weg naar een ander tabblad zakt hij in het
