@@ -4,5 +4,5 @@ Meegeleverde open-source onderdelen:
 - barcode-detector 3 en zxing-wasm (MIT) – barcodes, https://github.com/Sec-ant/barcode-detector
 - fflate (MIT) – zip voor backup en Excel, https://github.com/101arrowz/fflate
 
-Teksten in data/beschrijvingen.json: fragmenten van recensies op https://critiquebrainz.org.
-Per tekst staan schrijver, recensienummer en licentie erbij: sa = CC BY-SA 3.0, nc = CC BY-NC-SA 3.0.
+Teksten in data/beschrijvingen.json: vertaalde en ingekorte fragmenten van recensies op https://critiquebrainz.org.
+Per tekst staan schrijver, recensienummer en licentie erbij: sa = CC BY-SA 3.0, nc = CC BY-NC-SA 3.0. De vertaling valt onder dezelfde licentie.

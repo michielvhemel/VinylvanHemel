@@ -1,6 +1,6 @@
 // Korte beschrijving bij een plaat, het liefst uit een recensie van een liefhebber.
-// Voor bekende platen is het fragment met de hand gekozen (data/beschrijvingen.json); voor de rest kiest de app zelf.
-// De tekst blijft in de taal van de schrijver.
+// Bekende platen staan in het Nederlands vertaald in data/beschrijvingen.json. Voor de rest kiest de app een
+// Nederlandse tekst als die er is, en anders een Engelse. De app vertaalt zelf niets.
 // Alleen teksten met een vrije licentie: CritiqueBrainz (recensies van leden en van de BBC) en anders Wikipedia.
 // Citaten uit andere bladen slaan we over, want die vallen niet onder die licentie.
 import { h, norm, nowISO, sleep } from './util.js';
@@ -95,7 +95,7 @@ const LICENSES = [
 ];
 const review = (r, lic) => ({ by: r.by, source: r.bbc ? 'BBC Music' : 'CritiqueBrainz', url: `${CB}/review/${r.id}`, ...lic });
 
-// Met de hand gekozen: [artiest, album, tekst, schrijver, BBC?, recensie, licentie, MusicBrainz-nummer]
+// Vooraf gekozen en vertaald: [artiest, album, tekst, schrijver, BBC?, recensie, licentie, MusicBrainz-nummer]
 const BY_HAND = new URL('../data/beschrijvingen.json', import.meta.url).href;
 let byHand;
 async function handmade() {
@@ -103,7 +103,7 @@ async function handmade() {
     byHand = fetch(BY_HAND).then((res) => { if (!res.ok) throw new Error(`beschrijving-${res.status}`); return res.json(); }).then((list) => {
       const map = new Map();
       for (const [artist, title, text, by, bbc, id, lic, rgId] of list) {
-        const about = { text, lang: 'en', ...review({ by, bbc, id }, lic === 'nc' ? LICENSES[2][1] : LICENSES[1][1]) };
+        const about = { text, lang: 'nl', how: 'vertaald en ingekort', ...review({ by, bbc, id }, lic === 'nc' ? LICENSES[2][1] : LICENSES[1][1]) };
         map.set(rgId, about);
         map.set(nameOf({ artist, title }), about);
       }
@@ -130,23 +130,30 @@ async function fromReviews(rgId, album) {
     }
   }
   const pick = (list) => list.sort((a, b) => b.score - a.score).map(({ score, ...x }) => x);
-  return pick(dutch)[0] || pick(english)[0] || null;
+  return { nl: pick(dutch)[0], en: pick(english)[0] };
 }
-async function fromWikipedia(rgId, album) {
+/** Geeft { nl, en }: titels van het Wikipedia-artikel over deze plaat, voor zover die er zijn. */
+async function articles(rgId) {
   const found = await wiki(WD, { action: 'query', list: 'search', srlimit: '1', srprop: '', srsearch: `haswbstatement:P436=${rgId}` });
   const id = found.query.search[0]?.title;
-  if (!id) return null;
+  if (!id) return {};
   const links = (await wiki(WD, { action: 'wbgetentities', props: 'sitelinks', sitefilter: 'nlwiki|enwiki', ids: id })).entities[id]?.sitelinks || {};
-  for (const lang of ['nl', 'en']) {
-    const title = links[`${lang}wiki`]?.title;
-    if (!title) continue;
-    const base = `https://${lang}.wikipedia.org`;
-    const page = (await wiki(`${base}/w/api.php`, { action: 'query', prop: 'extracts', explaintext: '1', titles: title })).query.pages[0];
-    if (!page?.extract) continue;
-    const text = passages(page.extract, album.title, { quotes: false })[0]?.text || opening(page.extract);
-    if (text) return { text, lang, source: 'Wikipedia', url: `${base}/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`, ...SA };
-  }
-  return null;
+  return { nl: links.nlwiki?.title, en: links.enwiki?.title };
+}
+async function fromWikipedia(lang, title, album) {
+  if (!title) return null;
+  const base = `https://${lang}.wikipedia.org`;
+  const page = (await wiki(`${base}/w/api.php`, { action: 'query', prop: 'extracts', explaintext: '1', titles: title })).query.pages[0];
+  if (!page?.extract) return null;
+  const text = passages(page.extract, album.title, { quotes: false })[0]?.text || opening(page.extract);
+  return text ? { text, lang, source: 'Wikipedia', url: `${base}/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`, ...SA } : null;
+}
+/** Nederlands gaat voor; is dat er niet, dan Engels. */
+async function find(rgId, album) {
+  const reviews = await fromReviews(rgId, album);
+  if (reviews.nl) return reviews.nl;
+  const pages = await articles(rgId);
+  return await fromWikipedia('nl', pages.nl, album) || reviews.en || fromWikipedia('en', pages.en, album);
 }
 
 // ---------- Ophalen en bewaren ----------
@@ -166,7 +173,7 @@ async function look(id) {
   let hit = ours.get(of) || ours.get(a.mbReleaseGroupId);
   if (!hit) {
     const rgId = a.mbReleaseGroupId || await mbAlbumId(a.artist, a.title);
-    hit = rgId ? ours.get(rgId) || await fromReviews(rgId, a) || await fromWikipedia(rgId, a) : null;
+    hit = rgId ? ours.get(rgId) || await find(rgId, a) : null;
   }
   const now = albumById(id);
   if (!now || nameOf(now) !== of) return null; // intussen verwijderd of hernoemd
@@ -197,7 +204,7 @@ export async function fetchAbouts() {
 const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
 function draw(box, about) {
   const text = h('p', { lang: about.lang }, about.text);
-  const source = h('p', { class: 'src' }, about.by ? `${about.by}, ` : null, link(about.url, about.source), ' · ', link(about.licenseUrl, about.license), ' · fragment');
+  const source = h('p', { class: 'src' }, about.by ? `${about.by}, ` : null, link(about.url, about.source), ' · ', link(about.licenseUrl, about.license), ` · ${about.how || 'fragment'}`);
   const more = h('button', { 'aria-expanded': 'false', onclick: () => {
     const open = box.classList.toggle('open');
     more.setAttribute('aria-expanded', String(open));

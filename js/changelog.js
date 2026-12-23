@@ -8,7 +8,7 @@ export const CHANGELOG = [
       'Een kort fragment van hooguit 50 woorden, waar het kan uit een recensie van een liefhebber. Anders komt het van Wikipedia.',
       'Je ziet eerst alleen het begin. Tik op Lees meer voor de rest, met bron en licentie erbij.',
       'Nieuwe platen krijgen hun beschrijving vanzelf. Is er geen goede tekst te vinden, dan blijft de plek leeg.',
-      'De meeste teksten zijn in het Engels, zoals de schrijver ze schreef.',
+      'Je leest de tekst in het Nederlands als die er is, en anders in het Engels.',
     ],
   },
   {
