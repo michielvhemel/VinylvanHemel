@@ -43,8 +43,8 @@ export function mountPanorama(root) {
       h('button', { class: 'rbtn find', 'aria-label': 'Zoeken', onclick: () => openSearch() }, icon('search')),
       vinylPlus({ 'aria-label': 'Plaat toevoegen', onclick: () => openAdd() })));
 
-  root.append(pano, bar, title, tabs, search, fab, lbar);
-  els = { root, pano, title, panels, tabs, trow, bar, search, ltabs, lbar };
+  root.append(pano, bar, title, tabs, search, fab.el, lbar);
+  els = { root, pano, title, panels, tabs, trow, bar, search, fab, ltabs, lbar };
   [els.mark, els.h1] = title.children;
 
   if (SDA) root.classList.add('sda');
@@ -145,6 +145,8 @@ function onPano(force) {
   const idx = Math.round(f);
   if (idx !== cur || force === true) {
     cur = idx;
+    els.root.classList.toggle('elsewhere', idx !== 0); // de plusknop staat alleen bij Albums
+    if (idx) els.fab.shut();
     [els.trow, els.ltabs].forEach((row) => [...row.children].forEach((b, k) => {
       if (k === idx) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     }));

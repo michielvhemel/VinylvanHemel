@@ -6,17 +6,19 @@ import { openCamera } from './camera.js';
 
 const GROOVES = '<g fill="none" stroke="#fff" stroke-opacity=".2" stroke-width=".9"><circle cx="26" cy="26" r="22"/><circle cx="26" cy="26" r="18.4"/><circle cx="26" cy="26" r="14.8"/></g><path d="M9.5 16.5A19 19 0 0 1 16.5 9.5M42.5 35.5A19 19 0 0 1 35.5 42.5" fill="none" stroke="#8E8E93" stroke-width="1.5" stroke-linecap="round"/>';
 const disc = (inner = '') => svg(`<svg class="disc" width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="26" fill="#1D1D1F"/>${GROOVES}${inner}</svg>`);
-// Een halve plaat; eenmaal los blijft alleen de omtrek over, met het icoon erin
+// Een halve plaat, voor onderweg
 const half = (left) => {
   const c = left ? 'l' : 'r', x = left ? 0 : 25.7;
-  return svg(`<svg class="half" width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><clipPath id="fab-${c}"><path d="M${x} 0h26.3v52H${x}z"/></clipPath><g class="solid" clip-path="url(#fab-${c})"><circle cx="26" cy="26" r="26" fill="#1D1D1F"/>${GROOVES}</g><path class="line" d="M${left ? 25 : 27} 1.5A24.5 24.5 0 0 ${left ? 0 : 1} ${left ? 25 : 27} 50.5z" fill="none" stroke="#1D1D1F" stroke-width="1.8" stroke-linejoin="round"/></svg>`);
+  return svg(`<svg class="half" width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><clipPath id="fab-${c}"><path d="M${x} 0h26.3v52H${x}z"/></clipPath><g clip-path="url(#fab-${c})"><circle cx="26" cy="26" r="26" fill="#1D1D1F"/><g class="groove">${GROOVES}</g></g></svg>`);
 };
+// Eenmaal geland is elke helft het logo: een opkomende plaat boven de horizon, met het icoon als gouden label
+const RISEN = '<svg class="risen" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><path d="M3.4 45a28.6 28.6 0 0 1 57.2 0z" fill="#1D1D1F"/><path d="M9.6 35.2A24 24 0 0 1 17.6 26M46.4 26A24 24 0 0 1 54.4 35.2" fill="none" stroke="#8E8E93" stroke-width="1.6" stroke-linecap="round"/><rect x="3.4" y="46.3" width="57.2" height="3.2" rx="1.6" fill="#1D1D1F"/></svg>';
 
 /** Losse plaatknop, voor de lage balk in liggende stand. */
 export const vinylPlus = (props) => h('button', { ...props, class: 'vplus' }, disc('<path d="M26 17v18M17 26h18" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'));
 
 export function mountFab() {
-  const pick = (cls, label, name, fn) => h('button', { class: `pick ${cls}`, 'aria-label': label, tabindex: '-1', onclick: () => { set(false); fn(); } }, icon(name));
+  const pick = (cls, label, name, fn) => h('button', { class: `pick ${cls}`, 'aria-label': label, tabindex: '-1', onclick: () => { set(false); fn(); } }, svg(RISEN), icon(name));
   const list = pick('l', 'Zoek een plaat', 'list', () => openAdd());
   const photo = pick('r', 'Scan de hoes of barcode', 'camera', () => openCamera('hoes'));
   const main = h('button', { class: 'core', 'aria-label': 'Plaat toevoegen', 'aria-expanded': 'false', onclick: () => set(!open) },
@@ -38,5 +40,5 @@ export function mountFab() {
   for (const t of ['touchmove', 'wheel']) away.addEventListener(t, () => set(false), { passive: true });
   el.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) { set(false); main.focus(); } });
   addEventListener('resize', () => set(false));
-  return el;
+  return { el, shut: () => set(false) };
 }
