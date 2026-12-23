@@ -1,5 +1,5 @@
 // Plaat toevoegen: zoeken online, direct naar Collectie of Wishlist
-import { h, icon, recHalf, debounce, loader, emptyState, toast, nowISO, uuid, pickFile } from './util.js';
+import { h, icon, recHalf, debounce, loader, emptyState, toast, nowISO, uuid, pickFile, searchField, recentList } from './util.js';
 import { state, newAlbum, saveAlbum, saveWish, addRecent, inCollection, onWishlist, putBlob } from './store.js';
 import { openSheet, actionSheet } from './sheet.js';
 import { coverEl } from './common.js';
@@ -7,7 +7,7 @@ import { hasToken, resolveResult, downscale } from './api.js';
 import { searchOnline, albumsOf } from './find.js';
 import { openCamera } from './camera.js';
 import { openAlbum } from './album.js';
-import { openSettings } from './settings.js';
+import { openToken } from './settings.js';
 
 export async function addToCollection(r) {
   const fields = await resolveResult(r, { full: true });
@@ -56,17 +56,19 @@ export function openAdd(initial = '') {
   let input;
   openSheet((s) => {
     input = h('input', { type: 'search', placeholder: 'Artiest of album', 'aria-label': 'Zoek een plaat', enterkeyhint: 'search', autocomplete: 'off', autocorrect: 'off' });
-    const field = h('label', { class: 'searchfield' }, icon('search'), input);
+    const field = searchField(input);
     const out = h('div', { style: 'display:flex;flex-direction:column;gap:12px' });
-    let seq = 0;
+    let seq = 0, asked = '';
+    const again = (q) => { input.value = q; input.dispatchEvent(new Event('input')); input.blur(); go(q); addRecent(q); };
     const idle = () => out.replaceChildren(
+      ...recentList(state.recent.slice(0, 5), again),
       h('div', { class: 'tiles2' },
         h('button', { class: 'bigtile dark', onclick: () => { s.close(); openCamera('barcode'); } }, icon('barcode'), 'Scan barcode'),
         h('button', { class: 'bigtile', onclick: () => { s.close(); openCamera('hoes'); } }, icon('camera'), 'Foto van hoes')),
       h('p', { class: 'hint', style: 'margin:0' }, 'Typ om te zoeken, of scan de plaat. Daarna kies je: in je collectie of op je wishlist.'),
-      !hasToken() ? h('p', { class: 'hint', style: 'margin:0' }, 'Tip: koppel Discogs in ', h('button', { class: 'link', onclick: () => { s.close(); openSettings(); } }, 'Instellingen'), ' voor nummers per kant en persingen.') : null);
+      !hasToken() ? h('p', { class: 'hint', style: 'margin:0' }, 'Tip: ', h('button', { class: 'link', onclick: () => openToken(idle) }, 'koppel Discogs'), ' voor nummers per kant en persingen.') : null);
     const manual = (q) => { s.close(); openManual({ title: q }); };
-    const card = (list, q, open) => h('div', { class: 'card' }, ...list.map((r) => resultRow(r, { onAdded: () => addRecent(q), onArtist: open })));
+    const card = (list, q, open) => h('div', { class: 'card' }, ...list.map((r) => resultRow(r, { onAdded: () => addRecent(q), onArtist: open && ((x) => { addRecent(q); open(x); }) })));
     const label = (t) => h('span', { class: 'seclabel' }, t);
     // Alle albums van één artiest, met een weg terug naar de zoekresultaten
     const showArtist = async ({ artist, artistKey }, q) => {
@@ -86,7 +88,7 @@ export function openAdd(initial = '') {
       }
     };
     const go = async (q) => {
-      q = q.trim();
+      q = asked = q.trim();
       const my = ++seq;
       if (q.length < 2) { idle(); return; }
       out.replaceChildren(loader(`Zoeken${hasToken() ? ' in Discogs' : ''}…`));
@@ -129,14 +131,14 @@ export function openAdd(initial = '') {
         if (my === seq) out.replaceChildren(failed(() => go(input.value), e), h('button', { class: 'btn soft', onclick: () => manual(q) }, 'Zelf toevoegen'));
       }
     };
-    const deb = debounce(go, 450);
-    input.addEventListener('input', () => deb(input.value));
+    const deb = debounce(() => { if (input.value.trim() !== asked) go(input.value); }, 450);
+    input.addEventListener('input', () => { if (input.value) deb(); else go(''); });
+    input.addEventListener('change', () => { if (input.value.trim().length > 1) addRecent(input.value); });
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { input.blur(); go(input.value); addRecent(input.value); } });
     s.body.append(
       h('div', { class: 'bar' }, h('h2', null, 'Plaat toevoegen'), h('button', { class: 'rbtn glass', 'aria-label': 'Sluiten', onclick: () => s.close() }, icon('close'))),
       field, out);
-    input.value = initial;
-    if (initial) go(initial); else idle();
+    if (initial) again(initial); else idle();
   }, { cls: 'white' });
   if (!initial) input.focus({ preventScroll: true });
 }
@@ -195,5 +197,5 @@ export function offline(retry) {
 }
 
 export function failed(retry, e) {
-  return emptyState({ title: 'Zoeken lukte niet', text: `Geen antwoord van de zoekdiensten${e && e.message ? ` (${e.message})` : ''}. Kijk onder ••• › Test verbinding wat er misgaat.`, button: 'Opnieuw proberen', onclick: retry });
+  return emptyState({ title: 'Zoeken lukte niet', text: `Geen antwoord van de zoekdiensten${e && e.message ? ` (${e.message})` : ''}. Kijk bij Instellingen › Test verbinding wat er misgaat.`, button: 'Opnieuw proberen', onclick: retry });
 }

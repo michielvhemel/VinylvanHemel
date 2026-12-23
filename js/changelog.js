@@ -2,6 +2,16 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.35', date: '23 december 2026', title: 'Een plusknop die openvouwt',
+    intro: 'De plusknop is nu een plaat, en je instellingen hebben een eigen tabblad.',
+    items: [
+      'Tik op de plaat en hij splitst in twee halve platen: links zoek je een album, rechts scan je de hoes of barcode. Tik op het kruisje of ernaast en hij rolt weer dicht. De knop staat alleen bij Albums.',
+      'Het laatste tabblad heet nu Instellingen. Zoeken en scannen staan er nog steeds bovenaan.',
+      'Begin je met zoeken, dan zie je je vijf laatste zoekopdrachten. Met het kruisje wis je de tekst in één keer.',
+      'Scrol je door je platen, dan blijft alleen het plaatje naast de tabbladen staan. Zo zie je meer van je collectie.',
+    ],
+  },
+  {
     version: '1.0.34', date: '23 december 2026', title: 'Halve punten',
     intro: 'Soms is een plaat net iets meer dan een vier. Dat kun je nu precies aangeven.',
     items: [

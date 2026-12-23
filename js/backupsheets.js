@@ -141,7 +141,7 @@ export async function toSheets({ albums, artists, wishlist, blobs, loose = [], s
     ['Gemaakt op', fmtDateTime(createdAt)],
     ['Inhoud', `${plural(counts.albums, 'plaat', 'platen')}, ${counts.wishlist} op je wishlist, ${plural(counts.tracks, 'nummer', 'nummers')}, ${plural(counts.images, 'hoes of foto', 'hoezen en foto’s')}`],
     ['Kleuren van de kolommen', 'Crème: de plaat zelf. Goud: wat je zelf hebt ingevuld. Lavendel: aangevuld door de app. Grijs: alleen voor de app.'],
-    ['Alles terugzetten', 'Open de app, tik op ••• en kies “Herstel uit backup”. De app wordt dan precies wat er in dit bestand staat.'],
+    ['Alles terugzetten', 'Open de app, veeg naar Instellingen en kies “Herstel uit backup”. De app wordt dan precies wat er in dit bestand staat.'],
     ['Zelf iets aanpassen', 'Dat kan op de tabbladen Collectie, Wishlist en Nummers, behalve in de grijze kolommen en bij Aantal nummers. Een rating gaat van 0,5 tot en met 5, ook met halve punten. Verwijder je een rij in Collectie of Wishlist, dan is die plaat na het terugzetten ook weg. Zet je er een nieuwe plaat bij, dan zijn artiest en album genoeg: de app helpt je daarna de juiste plaat te kiezen.'],
     ['Discogs', 'Je Discogs-token staat om veiligheidsredenen niet in dit bestand. Koppel Discogs op een nieuw toestel opnieuw.'],
     [REST, JSON.stringify({ ...manifest, settings: safe, recent })],

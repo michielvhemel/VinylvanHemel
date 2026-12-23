@@ -1,4 +1,4 @@
-// Hoofdscherm: panorama Albums › Artiesten › Wishlist › Toevoegen
+// Hoofdscherm: panorama Albums › Artiesten › Wishlist › Instellingen
 import { h, icon, mark, recHalf, clamp, reduceMotion, emptyState, plural, toast } from './util.js';
 import { state, onChange, albumsSorted, artistsWithCounts, latestAlbumOf, wishSorted, wishToAlbum, saveAlbum, albumById, sizeFor } from './store.js';
 import { coverEl, thumbEl, imgInto } from './common.js';
@@ -8,19 +8,21 @@ import { openArtist } from './artist.js';
 import { openAdd } from './add.js';
 import { openCamera } from './camera.js';
 import { openSearch } from './search.js';
-import { openSettings } from './settings.js';
+import { mountSettings } from './settings.js';
+import { mountFab, vinylPlus } from './fab.js';
 import { layoutTiles } from './tiles.js';
 import { fetchTracksFor, storeImage, appleCover } from './api.js';
 import { fetchArtistPhotos } from './artistphoto.js';
 
-const NAMES = ['Albums', 'Artiesten', 'Wishlist', 'Toevoegen'];
+const NAMES = ['Albums', 'Artiesten', 'Wishlist', 'Instellingen'];
 let els = {};
 let cur = 0;
+let drawSettings;
 
 export function mountPanorama(root) {
   const pano = h('div', { class: 'pano hide-sb' });
   const title = h('div', { class: 'big-title', 'aria-hidden': 'true' },
-    h('span', { class: 'mark' }, mark(56, 34)), h('h1', null, 'Vinyl van Hemel'), h('span', { class: 'mini' }, 'Vinyl van Hemel'));
+    h('span', { class: 'mark' }, mark(56, 34)), h('h1', null, 'Vinyl van Hemel'));
   const panels = NAMES.map((n, i) => h('section', { class: 'panel hide-sb', 'aria-label': n, id: 'p' + i },
     h('div', { class: 'ptr', 'aria-hidden': 'true' }, h('div', { class: 'clip' }, recHalf(52, 28))),
     h('div', { class: 'panel-inner' })));
@@ -31,22 +33,19 @@ export function mountPanorama(root) {
   const tabs = h('nav', { class: 'tabs', 'aria-label': 'Panelen' }, trow);
   const bar = h('div', { class: 'topbar glass', 'aria-hidden': 'true' });
   const search = h('button', { class: 'searchbtn rbtn glass', 'aria-label': 'Zoeken', onclick: () => openSearch() }, icon('search'));
-  const fab = h('div', { class: 'fab glass' },
-    h('button', { class: 'plus', 'aria-label': 'Plaat toevoegen', onclick: () => openAdd() }, icon('plus')),
-    h('button', { class: 'more', 'aria-label': 'Meer: backup en instellingen', onclick: () => openSettings() }, icon('more')));
+  const fab = mountFab();
 
   // Liggend: alles in één lage balk, zodat er hoogte overblijft voor de platen
   const ltabs = h('nav', { class: 'ltabs', 'aria-label': 'Panelen' }, ...mkTabs());
   const lbar = h('div', { class: 'lbar' },
     h('div', { class: 'name' }, mark(28, 17), h('span', null, 'Vinyl van Hemel')), ltabs,
     h('div', { class: 'acts' },
-      h('button', { class: 'rbtn', 'aria-label': 'Zoeken', onclick: () => openSearch() }, icon('search')),
-      h('button', { class: 'rbtn', 'aria-label': 'Meer: backup en instellingen', onclick: () => openSettings() }, icon('more')),
-      h('button', { class: 'rbtn add', 'aria-label': 'Plaat toevoegen', onclick: () => openAdd() }, icon('plus'))));
+      h('button', { class: 'rbtn find', 'aria-label': 'Zoeken', onclick: () => openSearch() }, icon('search')),
+      vinylPlus({ 'aria-label': 'Plaat toevoegen', onclick: () => openAdd() })));
 
-  root.append(pano, bar, title, tabs, search, fab, lbar);
-  els = { root, pano, title, panels, tabs, trow, bar, ltabs, lbar };
-  [els.mark, els.h1, els.mini] = title.children;
+  root.append(pano, bar, title, tabs, search, fab.el, lbar);
+  els = { root, pano, title, panels, tabs, trow, bar, search, fab, ltabs, lbar };
+  [els.mark, els.h1] = title.children;
 
   if (SDA) root.classList.add('sda');
   pano.addEventListener('scroll', schedule, { passive: true });
@@ -58,10 +57,17 @@ export function mountPanorama(root) {
   });
   addEventListener('resize', () => requestAnimationFrame(measure));
 
+  // Laatste paneel: een plaat zoeken of scannen, en alle instellingen
+  inner(3).classList.add('setpanel');
+  drawSettings = mountSettings(inner(3), [
+    h('button', { class: 'searchfield', onclick: () => openAdd() }, icon('search'), 'Zoek een plaat'),
+    h('div', { class: 'tiles2' },
+      h('button', { class: 'bigtile dark', onclick: () => openCamera('barcode') }, icon('barcode'), 'Scan barcode'),
+      h('button', { class: 'bigtile', onclick: () => openCamera('hoes') }, icon('camera'), 'Foto van hoes'))]);
   renderAll();
   onChange((what) => {
     if (what === 'albums' || what === 'all' || what === 'artists') { renderAlbums(); renderArtists(); }
-    if (what === 'recent' || what === 'all') renderAdd();
+    if (what !== 'recent' && what !== 'artists') drawSettings();
     if (what === 'albums' || what === 'wishlist' || what === 'all') renderWish();
   });
   requestAnimationFrame(measure);
@@ -96,7 +102,7 @@ function measure() {
 const marks = [null, null, null, null];
 let markTimer, restored = 0;
 const tilesOf = (i) => [...els.panels[i].querySelectorAll('.tile,.atile')];
-const topLine = (i) => els.panels[i].getBoundingClientRect().top + (portrait ? 97 : 60); // onderkant van de balk
+const topLine = (i) => els.panels[i].getBoundingClientRect().top + (portrait ? 57 : 60); // onderkant van de balk
 function markSoon(i) {
   if (performance.now() - restored < 400) return;
   clearTimeout(markTimer);
@@ -139,6 +145,8 @@ function onPano(force) {
   const idx = Math.round(f);
   if (idx !== cur || force === true) {
     cur = idx;
+    els.root.classList.toggle('elsewhere', idx !== 0); // de plusknop staat alleen bij Albums
+    if (idx) els.fab.shut();
     [els.trow, els.ltabs].forEach((row) => [...row.children].forEach((b, k) => {
       if (k === idx) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     }));
@@ -159,13 +167,13 @@ function rewind(x) {
 // ---------- Krimpende kop ----------
 // De kop volgt de vinger: elke stand hoort bij een scrollpositie, dus er is geen omslagpunt.
 // Tijdens het vegen tussen twee panelen loopt hij vloeiend van de ene stand naar de andere.
-const SHRINK = 72;            // zoveel scrollen tot de kop klein is
-const BAR = 80;               // zoveel schuift de onderkant van de balk mee omhoog
-const MINI = 17 / 56;         // kleine titel ten opzichte van de grote
+const SHRINK = 112;           // zoveel scrollen tot de kop klein is
+const BAR = 120;             // zoveel schuift de onderkant van de balk mee omhoog
+const BESIDE = 38;            // ruimte voor het plaatje links van de kopjes
 const tops = [0, 0, 0, 0];
 let portrait = true, drawn = '';
 const mix = (a, b, t) => a + (b - a) * t;
-const glassAt = (top) => clamp((top - 60) / 36, 0, 1);
+const glassAt = (top) => clamp((top - 100) / 36, 0, 1);
 
 function drawHeader(x, f, force) {
   els.lbar.classList.toggle('on', tops[cur] > 40 && !els.panels[cur].classList.contains('cf-on'));
@@ -184,15 +192,17 @@ function drawHeader(x, f, force) {
   if (key === drawn && !force) return;
   drawn = key;
   if (SDA) els.title.style.setProperty('--reach', (1 - p).toFixed(4));
-  const s = mix(1, MINI, p);
-  const at = `translate3d(${mix(68, 35, p)}px,${mix(0, -36.5, p)}px,0)`;
-  els.mark.style.transform = `translate3d(0,${mix(12, -38.5, p)}px,0) scale(${mix(1, 0.5, p)})`;
-  els.h1.style.transform = `${at} scale(${s})`;
-  els.mini.style.transform = `${at} scale(${s / MINI})`;
-  // Aan het eind neemt een titel op ware grootte het over, zodat de letters haarscherp zijn
-  els.mini.style.opacity = clamp((p - 0.6) / 0.25, 0, 1);
-  els.h1.style.opacity = clamp((1 - p) / 0.15, 0, 1);
-  els.tabs.style.transform = `translate3d(0,${-SHRINK * p}px,0)`;
+  // De naam en de zoekknop verdwijnen, het plaatje komt links naast de kopjes te staan
+  els.mark.style.transform = `translate3d(0,${mix(12, -36, p)}px,0) scale(${mix(1, 0.5, p)})`;
+  els.h1.style.transform = `translate3d(${mix(68, 35, p)}px,${mix(0, -36.5, p)}px,0) scale(${mix(1, 0.3, p)})`;
+  els.h1.style.opacity = clamp((0.55 - p) / 0.4, 0, 1);
+  els.search.style.opacity = clamp((0.45 - p) / 0.35, 0, 1);
+  els.search.style.visibility = p < 0.45 ? '' : 'hidden';
+  const aside = Math.min(1, p / 0.6);
+  els.tabs.style.transform = `translate3d(${BESIDE * aside}px,${-SHRINK * p}px,0)`;
+  // Kopjes die naar links wegschuiven, vervagen vlak voor het plaatje
+  els.tabs.classList.toggle('fade', aside > 0);
+  els.tabs.style.setProperty('--edge', `${18 * aside}px`);
   els.bar.style.transform = `translate3d(0,${-top}px,0)`;
   els.bar.style.opacity = glass;
   els.bar.classList.toggle('on', glass > 0);
@@ -243,7 +253,7 @@ async function pullRefresh() {
   toast(n ? `Bijgewerkt: ${n}` : 'Alles is al bij');
 }
 
-function renderAll() { renderAlbums(); renderArtists(); renderWish(); renderAdd(); }
+function renderAll() { renderAlbums(); renderArtists(); renderWish(); drawSettings(); }
 const inner = (i) => els.panels[i].querySelector('.panel-inner');
 
 export function renderAlbums() {
@@ -357,18 +367,4 @@ export async function buy(w) {
     const fresh = albumById(album.id);
     if (tracks.length && fresh && !fresh.tracks.length) { fresh.tracks = tracks; fresh.trackSource = album.discogsMasterId ? 'discogs' : 'apple'; await saveAlbum(fresh); }
   }
-}
-
-export function renderAdd() {
-  const box = inner(3);
-  box.classList.add('addpanel');
-  const recent = state.recent.length
-    ? h('div', { class: 'card' }, ...state.recent.map((r) => h('button', { class: 'lrow', onclick: () => openAdd(r) }, h('span', { class: 'one' }, r))))
-    : h('p', { class: 'hint', style: 'margin:0' }, 'Nog niets gezocht.');
-  box.replaceChildren(
-    h('button', { class: 'searchfield', onclick: () => openAdd() }, icon('search'), 'Zoek een plaat'),
-    h('div', { class: 'tiles2' },
-      h('button', { class: 'bigtile dark', onclick: () => openCamera('barcode') }, icon('barcode'), 'Scan barcode'),
-      h('button', { class: 'bigtile', onclick: () => openCamera('hoes') }, icon('camera'), 'Foto van hoes')),
-    h('span', { class: 'subline', style: 'margin-top:8px' }, 'Recent gezocht'), h('div', { class: 'recent' }, recent));
 }
