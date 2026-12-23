@@ -2,6 +2,14 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.52', date: '23 december 2026', title: 'Een vleugje glas',
+    intro: 'De kop is nu van zacht gekleurd glas.',
+    items: [
+      'Scrol je, dan schemeren je platen heel subtiel door achter de naam.',
+      'Het glas heeft altijd de kleur van het tabblad en wordt dus nooit wit.',
+    ],
+  },
+  {
     version: '1.0.51', date: '23 december 2026', title: 'Kleur uit één stuk',
     intro: 'De kop en je collectie delen nu dezelfde achtergrond.',
     items: [

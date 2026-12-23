@@ -43,12 +43,12 @@ img{display:block}
 #app:empty{background:var(--grad-opening)}
 .pano{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:none}
 .pano-inner{position:relative;height:100%;width:calc(var(--pw) * 4);background:var(--grad-panorama);display:flex}
-/* Kop: blijft altijd staan. De panelen beginnen eronder (--head), dus erachter zie je gewoon de achtergrond.
+/* Kop: blijft altijd staan (--head hoog); platen schuiven er onder gekleurd glas door.
    152 punten is op een iPhone 14 even groot als de grootste letter van Windows Phone; links iets
    uitgelijnd omdat de S wat wit om zich heen heeft. */
 .big-title{position:absolute;left:13px;top:calc(var(--st) - 22px);margin:0;font:300 152px/1 Selawik,var(--font);letter-spacing:-3px;white-space:nowrap;pointer-events:none;z-index:6;will-change:transform}
-.panel{width:var(--pw);flex:0 0 var(--pw);height:calc(100% - var(--head));margin-top:var(--head);overflow-y:auto;overflow-x:hidden;scroll-snap-align:start;-webkit-overflow-scrolling:touch;
-  padding:8px 20px calc(var(--sb) + 120px);position:relative}
+.panel{width:var(--pw);flex:0 0 var(--pw);height:100%;overflow-y:auto;overflow-x:hidden;scroll-snap-align:start;-webkit-overflow-scrolling:touch;
+  padding:calc(var(--head) + 8px) 20px calc(var(--sb) + 120px);position:relative}
 .panel-inner{width:100%;display:flex;flex-direction:column;gap:16px}
 .subline{font-size:13px;color:var(--grey-2)}
 .tabs{position:absolute;left:0;right:0;padding-left:20px;top:calc(var(--st) + 127px);z-index:6;pointer-events:none}
@@ -58,9 +58,17 @@ img{display:block}
 .tab[aria-current="page"]{color:var(--night)}
 .tab .ind{position:absolute;left:0;bottom:3px;width:22px;height:3px;border-radius:2px;background:transparent;transition:background .2s}
 .tab[aria-current="page"] .ind{background:var(--gold)}
+/* Glas achter de kop. De strook erin is dezelfde achtergrond als die van de panelen en schuift mee met het vegen.
+   Zo heeft het glas overal de kleur van het tabblad; alleen platen eronder schemeren er zacht doorheen. */
+.topbar{position:absolute;left:0;right:0;top:0;height:var(--head);overflow:hidden;z-index:5;visibility:hidden;
+  -webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%)}
+.topbar.on{visibility:visible}
+.topbar i{position:absolute;left:0;top:0;height:100%;width:calc(var(--pw) * 4);background:var(--grad-panorama);will-change:transform;
+  /* Boven- en onderaan dekkend, zodat de kop zonder rand overgaat in de achtergrond; daartussen iets doorschijnend */
+  -webkit-mask-image:linear-gradient(#000 8%,rgba(0,0,0,.86) 40%,rgba(0,0,0,.86) 60%,#000 96%);mask-image:linear-gradient(#000 8%,rgba(0,0,0,.86) 40%,rgba(0,0,0,.86) 60%,#000 96%)}
 /* Kleurt de statusbalk van iOS mee: die neemt de achtergrondkleur over van een vast vlak bovenaan (js/panorama.js).
    Het vlak zelf vervloeit naar beneden, zodat je nergens een rand ziet. */
-.skytint{position:fixed;left:0;right:0;top:0;height:28px;pointer-events:none;background:var(--tint-lavender);
+.skytint{position:fixed;left:0;right:0;top:0;height:28px;z-index:5;pointer-events:none;background:var(--tint-lavender);
   -webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
 /* Plaatknop (js/fab.js). Elke helft zit aan een arm die een halve cirkel draait; de helft zelf draait
    de andere kant op, zodat hij met de bolle kant onder landt. */
@@ -435,7 +443,7 @@ img{display:block}
 .riser{width:48px;height:28px;overflow:hidden;position:relative;border-bottom:2px solid var(--night);flex:0 0 48px}
 .riser svg{position:absolute;left:0;bottom:0;animation:rise 1.6s ease-in-out infinite}
 @keyframes rise{0%,100%{transform:translateY(14px)}50%{transform:translateY(0)}}
-.ptr{position:absolute;left:0;right:0;top:-34px;display:flex;justify-content:center;pointer-events:none;opacity:0;z-index:1}
+.ptr{position:absolute;left:0;right:0;top:calc(var(--head) - 34px);display:flex;justify-content:center;pointer-events:none;opacity:0;z-index:1}
 .ptr .clip{width:52px;height:28px;overflow:hidden;position:relative;border-bottom:2px solid var(--night)}
 .ptr svg{position:absolute;left:0;bottom:0}
 
@@ -579,6 +587,8 @@ img{display:block}
 .sda .big-title{animation:vvhTitle linear both;animation-timeline:--pano}
 .sda .trow{animation:vvhTabs linear both;animation-timeline:--pano}
 .sda .fab{animation:vvhPlus linear both;animation-timeline:--pano}
+.sda .topbar i{animation:vvhStrip linear both;animation-timeline:--pano}
+@keyframes vvhStrip{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(var(--pw) * -3),0,0)}}
 @keyframes vvhTitle{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(var(--run,0px) * -1),0,0)}}
 @keyframes vvhTabs{0%{transform:translate3d(var(--o0,0px),0,0)}33.333%{transform:translate3d(var(--o1,0px),0,0)}66.667%{transform:translate3d(var(--o2,0px),0,0)}100%{transform:translate3d(var(--o3,0px),0,0)}}
 @keyframes vvhPlus{0%,13.333%,53.333%,80%{transform:translate3d(0,0,0)}33.333%,100%{transform:translate3d(0,var(--drop),0)}}
@@ -588,6 +598,7 @@ img{display:block}
   .sda .big-title{animation:vvhTitle linear both!important;animation-timeline:--pano!important}
   .sda .trow{animation:vvhTabs linear both!important;animation-timeline:--pano!important}
   .sda .fab{animation:vvhPlus linear both!important;animation-timeline:--pano!important}
+  .sda .topbar i{animation:vvhStrip linear both!important;animation-timeline:--pano!important}
 }
 
 /* ---------- Liggend (iPhone gekanteld) ----------
@@ -606,7 +617,7 @@ img{display:block}
   .lbar .name span,.lbar .find{transition:opacity .25s,visibility .25s}
   .lbar.on .name span,.lbar.on .find{opacity:0;visibility:hidden}
 
-  .panel{padding:4px var(--sr) calc(var(--sb) + 16px) var(--sl)}
+  .panel{padding:calc(var(--head) + 4px) var(--sr) calc(var(--sb) + 16px) var(--sl)}
   .panel-inner{gap:12px}
   .grid3{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:16px 12px}
   .awrap{--gap:12px}
