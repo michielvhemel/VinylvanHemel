@@ -2,6 +2,15 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.50', date: '23 december 2026', title: 'Meer ruimte voor je platen',
+    intro: 'De kop is lager en rustiger, met alle aandacht voor de naam.',
+    items: [
+      'De zoekknop rechtsboven is weg en de naam schuift omhoog. Je ziet meteen meer van je collectie.',
+      'De onderkant van de kop is nu een strakke, rechte lijn.',
+      'Zoeken in je eigen platen, artiesten en nummers doe je nu bovenaan Instellingen.',
+    ],
+  },
+  {
     version: '1.0.49', date: '23 december 2026', title: 'Maak kennis met ShelfCare',
     intro: 'Een nieuwe naam bovenaan je collectie, groots en licht vormgegeven.',
     items: [

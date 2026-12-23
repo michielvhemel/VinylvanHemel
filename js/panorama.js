@@ -34,7 +34,6 @@ export function mountPanorama(root) {
   const trow = h('div', { class: 'trow' }, ...mkTabs());
   const tabs = h('nav', { class: 'tabs', 'aria-label': 'Panelen' }, trow);
   const bar = h('div', { class: 'topbar glass', 'aria-hidden': 'true' });
-  const search = h('button', { class: 'searchbtn rbtn glass', 'aria-label': 'Zoeken', onclick: () => openSearch() }, icon('search'));
   const fab = mountFab();
 
   // Liggend: alles in één lage balk, zodat er hoogte overblijft voor de platen
@@ -45,8 +44,8 @@ export function mountPanorama(root) {
       h('button', { class: 'rbtn find', 'aria-label': 'Zoeken', onclick: () => openSearch() }, icon('search')),
       vinylPlus({ 'aria-label': 'Plaat toevoegen', onclick: () => openAdd() })));
 
-  root.append(pano, bar, title, tabs, search, fab.el, lbar);
-  els = { root, pano, title, panels, tabs, trow, bar, search, fab, ltabs, lbar };
+  root.append(pano, bar, title, tabs, fab.el, lbar);
+  els = { root, pano, title, panels, tabs, trow, bar, fab, ltabs, lbar };
 
   if (SDA) root.classList.add('sda');
   pano.addEventListener('scroll', schedule, { passive: true });
@@ -56,10 +55,13 @@ export function mountPanorama(root) {
   });
   addEventListener('resize', () => requestAnimationFrame(measure));
 
-  // Laatste paneel: een plaat zoeken of scannen, en alle instellingen
+  // Laatste paneel: zoeken in je eigen platen, een nieuwe plaat zoeken of scannen, en alle instellingen
   inner(3).classList.add('setpanel');
   drawSettings = mountSettings(inner(3), [
-    h('button', { class: 'searchfield', onclick: () => openAdd() }, icon('search'), 'Zoek een plaat'),
+    h('span', { class: 'seclabel' }, 'Je collectie'),
+    h('button', { class: 'searchfield', onclick: () => openSearch() }, icon('search'), 'Zoek in je eigen platen'),
+    h('span', { class: 'seclabel' }, 'Nieuwe plaat'),
+    h('button', { class: 'searchfield', onclick: () => openAdd() }, icon('search'), 'Zoek een nieuwe plaat'),
     h('div', { class: 'tiles2' },
       h('button', { class: 'bigtile dark', onclick: () => openCamera('barcode') }, icon('barcode'), 'Scan barcode'),
       h('button', { class: 'bigtile', onclick: () => openCamera('hoes') }, icon('camera'), 'Foto van hoes'))]);
