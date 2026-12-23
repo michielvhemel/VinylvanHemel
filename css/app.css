@@ -66,40 +66,40 @@ img{display:block}
 .topbar.glass{background:rgba(255,255,255,.72)}
 /* Plaatknop (js/fab.js). Elke helft zit aan een arm die een halve cirkel draait; de helft zelf draait
    de andere kant op, zodat hij met de bolle kant onder landt. */
-.fab{--d:68px;--t:.64s cubic-bezier(.35,1.1,.45,1);position:absolute;left:50%;bottom:var(--sb);width:64px;height:64px;margin-left:-32px;z-index:8}
+.fab{--d:48px;--t:.64s cubic-bezier(.35,1.1,.45,1);position:absolute;left:50%;bottom:var(--sb);width:64px;height:64px;margin-left:-32px;z-index:8}
 .fab>*{position:absolute;left:0;top:0}
 .fab .away{position:fixed;inset:0;display:none}
 .fab.open .away{display:block}
 .fab .pill{width:64px;height:64px;border-radius:32px;transition:left var(--t),width var(--t)}
-.fab.open .pill{left:calc(var(--d) * -1 - 6px);width:calc(76px + var(--d) * 2)}
+/* Tussen plaat en kruisje evenveel ruimte als tussen plaat en rand */
+.fab.open .pill{left:calc(var(--d) * -1 - 11px);width:calc(86px + var(--d) * 2)}
 .fab .arm,.fab .disc{left:6px;top:6px;width:52px;height:52px;pointer-events:none}
 .fab .arm{visibility:hidden;transition:transform var(--t),visibility 0s .62s}
 .fab .arm.l{transform-origin:calc(26px - var(--d) / 2) 50%}
 .fab .arm.r{transform-origin:calc(26px + var(--d) / 2) 50%}
 .fab .half{display:block;transition:transform var(--t)}
-.fab .pick svg:last-child :is(path,rect,circle){stroke-width:2.2}
-.fab .groove{transition:opacity .2s}
+.fab .groove{transition:opacity .56s linear}
+.fab .art{opacity:0;transition:opacity .12s .46s}
 .fab.open .arm{visibility:visible;transition:transform var(--t),visibility 0s}
 .fab.open .arm.l{transform:translateY(-14px) rotate(-180deg)}
 .fab.open .arm.l .half{transform:rotate(90deg) scale(1.1)}
 .fab.open .arm.r{transform:translateY(-14px) rotate(180deg)}
 .fab.open .arm.r .half{transform:rotate(-90deg) scale(1.1)}
-.fab.open .groove{opacity:0;transition-delay:.3s}
+.fab.open .groove{opacity:0}
+.fab.open .art{opacity:1;transition:opacity .08s}
 /* Dicht ligt er één hele plaat, zonder naad in het midden */
 .fab .disc{transition:visibility 0s .62s}
 .fab.open .disc{visibility:hidden;transition:none}
 .fab .core{width:64px;height:64px;border-radius:32px;display:flex;align-items:center;justify-content:center;color:#fff;transition:color .25s .15s}
 .fab .core svg{transition:transform var(--t)}
-.fab.open .core{color:var(--night);transition:color .15s}
+.fab.open .core{left:13px;width:38px;color:var(--night);transition:color .15s}
 .fab.open .core svg{transform:rotate(45deg) scale(.72)}
-.fab .pick{width:64px;height:64px;color:var(--sunlight);visibility:hidden;opacity:0;transition:opacity .12s,visibility 0s .12s,transform .2s var(--ease-spring)}
-.fab .pick svg{position:absolute;left:0;top:0}
-.fab .pick svg:last-child{left:24px;top:22.5px;width:16px;height:16px}
-.fab .pick.l svg:last-child{left:23.7px} /* de lijst is links iets lichter getekend */
-.fab .pick.l{left:calc(var(--d) * -1)}
-.fab .pick.r{left:var(--d)}
-.fab.open .pick{visibility:visible;opacity:1;transition:opacity .22s .4s,visibility 0s .4s,transform .2s var(--ease-spring)}
-.fab.open .pick:active{transform:scale(.93)}
+.fab .pick{width:72px;height:64px;border-radius:32px;visibility:hidden}
+.fab .pick.l{left:-59px}
+.fab .pick.r{left:51px}
+.fab.open .pick{visibility:visible}
+.fab.open:has(.pick.l:active) .arm.l .half{transform:rotate(90deg) scale(1.03);transition-duration:.12s}
+.fab.open:has(.pick.r:active) .arm.r .half{transform:rotate(-90deg) scale(1.03);transition-duration:.12s}
 /* De plusknop hoort alleen bij Albums */
 .fab,.vplus{transition:transform .3s var(--ease-spring),opacity .2s,visibility .3s}
 .elsewhere .fab{transform:translateY(calc(100% + var(--sb) + 24px));visibility:hidden}

@@ -2,6 +2,14 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.38', date: '23 december 2026', title: 'Mooier in balans',
+    intro: 'De plusknop vouwt nu in één vloeiende beweging open.',
+    items: [
+      'De halve platen liggen dichter bij het kruisje, met rondom gelijke ruimte.',
+      'De icoontjes draaien mee met de plaat en de groeven vervagen onderweg.',
+    ],
+  },
+  {
     version: '1.0.37', date: '23 december 2026', title: 'Het verhaal bij je plaat',
     intro: 'Onder je rating lees je nu wat een plaat zo bijzonder maakt.',
     items: [
