@@ -8,7 +8,7 @@ import { preloadScanner } from './camera.js';
 import { initCoverFlow } from './coverflow.js';
 import { upgradeCovers } from './api.js';
 import { fetchArtistPhotos } from './artistphoto.js';
-import { saveAlbum, saveWish, delBlob, refresh, onChange, prepareCovers } from './store.js';
+import { albumById, wishById, saveAlbum, saveWish, delBlob, refresh, onChange, prepareCovers } from './store.js';
 import { prepareTaste } from './taste.js';
 import { initColors } from './color.js';
 import { fetchAbouts } from './about.js';
@@ -85,15 +85,24 @@ main();
 
 // Bestaande covers eenmalig vervangen door een scherpere versie
 export async function hqCovers() {
-  const mk = (saveFn) => async (item, blobId) => {
+  // `was` is de plaat van vóór het ophalen. Is hij intussen verwijderd, of kreeg hij een andere naam of hoes, dan
+  // hoort de nieuwe hoes er niet meer bij.
+  const mk = (find, saveFn) => async (was, blobId, source) => {
+    const item = find(was.id);
+    if (!item || ['title', 'artist', 'coverBlobId', 'coverUrl'].some((k) => item[k] !== was[k])) {
+      if (blobId) await delBlob(blobId);
+      return false;
+    }
     if (blobId) {
-      if (item.coverBlobId && item.coverBlobId !== blobId) await delBlob(item.coverBlobId);
       item.coverBlobId = blobId; delete item.coverUrl;
+      if (source) item.coverSource = source;
     }
     item.coverHQ = true;
-    await saveFn(item);
+    await saveFn(item, { silent: true, quiet: true });
+    if (blobId && was.coverBlobId) await delBlob(was.coverBlobId);
+    return true;
   };
-  const n1 = await upgradeCovers([...state.albums], mk((a) => saveAlbum(a, { silent: true })));
-  const n2 = await upgradeCovers([...state.wishlist], mk(saveWish));
+  const n1 = await upgradeCovers([...state.albums], mk(albumById, saveAlbum));
+  const n2 = await upgradeCovers([...state.wishlist], mk(wishById, saveWish));
   if (n1 + n2) refresh();
 }

@@ -2,6 +2,26 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.40', date: '23 december 2026', title: 'Sneller zien of je hem al hebt',
+    intro: 'Handig in de platenzaak: je vindt je eigen platen beter en koopt niets dubbel.',
+    items: [
+      'Zoek in je collectie op artiest en titel samen. Leestekens en een tikfout maken niet meer uit.',
+      'Kom je een plaat van je wishlist tegen bij het zoeken of scannen, dan tik je meteen op Gekocht.',
+      'Heb je een plaat al, ook in een andere uitgave, dan zie je dat. Toch toevoegen kan altijd.',
+      'Titels zijn korter: Deluxe Edition en Remaster staan bij een nieuwe plaat voortaan bij Persing. En lukt zoeken niet, dan hoor je dat sneller.',
+    ],
+  },
+  {
+    version: '1.0.39', date: '23 december 2026', title: 'Niets raakt meer kwijt',
+    intro: 'Wat je verwijdert blijft weg, en wat je typt blijft staan.',
+    items: [
+      'Een verwijderde plaat komt niet meer vanzelf terug, en een notitie blijft bewaard, ook als je de app meteen sluit.',
+      'Stop je halverwege het bewerken, dan vraagt de app eerst of je je wijzigingen wilt bewaren.',
+      'Per ongeluk iets van je wishlist gehaald of op Gekocht gezet? Je maakt het met één tik ongedaan.',
+      'Prijzen als 1.250,00 en € 25 komen goed over, en is je iPhone vol, dan zegt de app dat eerlijk.',
+    ],
+  },
+  {
     version: '1.0.38', date: '23 december 2026', title: 'Mooier in balans',
     intro: 'De plusknop vouwt nu in één vloeiende beweging open.',
     items: [

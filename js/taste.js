@@ -2,7 +2,8 @@
 // Discografie, genres en beoordelingen komen van MusicBrainz (genres en beoordelingen: CC BY-NC-SA 3.0, dus altijd met bronvermelding).
 // De discografie blijft bewaard; de analyse zelf wordt steeds opnieuw berekend uit de collectie van dat moment.
 import { state, artistById, albumsOfArtist, onWishlist } from './store.js';
-import { mb, nameKey } from './api.js';
+import { mb } from './api.js';
+import { nameKey } from './names.js';
 import { db } from './db.js';
 import { norm, sleep, todayISO } from './util.js';
 import { skip } from './artistphoto.js';

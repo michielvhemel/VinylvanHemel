@@ -44,7 +44,11 @@ export const collator = new Intl.Collator('nl', { sensitivity: 'base', numeric: 
 export const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const nowISO = () => new Date().toISOString();
-export const todayISO = () => new Date().toISOString().slice(0, 10);
+/** De dag van vandaag volgens de klok van de iPhone zelf */
+export const todayISO = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 
 const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
 export function fmtDate(iso) {
@@ -59,6 +63,16 @@ export function fmtDateTime(iso) {
   return `${fmtDate(iso)}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 export const fmtPrice = (p) => (p == null || p === '' ? '' : '€ ' + Number(p).toLocaleString('nl-NL', { minimumFractionDigits: Number(p) % 1 ? 2 : 0, maximumFractionDigits: 2 }));
+/** Leest een getypte prijs: "€ 25", "12,50", "1.250,00" en "1.250". Geeft undefined als er geen bedrag in staat. */
+export function parsePrice(text) {
+  let s = String(text ?? '').replace(/[^\d.,]/g, '');
+  const end = Math.max(s.lastIndexOf(','), s.lastIndexOf('.'));
+  // Het laatste teken scheidt de centen, tenzij er drie cijfers achter staan of hetzelfde teken vaker voorkomt
+  const cents = end >= 0 && s.length - end - 1 < 3 && s.indexOf(s[end]) === end;
+  s = cents ? `${s.slice(0, end).replace(/[.,]/g, '')}.${s.slice(end + 1)}` : s.replace(/[.,]/g, '');
+  const n = parseFloat(s);
+  return isNaN(n) ? undefined : n;
+}
 export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 // ---------- Iconen ----------
@@ -88,11 +102,12 @@ export const icon = (name) => svg(I[name]);
 
 // ---------- Toast ----------
 let toastTimer;
+/** `action`: { label, fn }, of een lijst daarvan */
 export function toast(msg, action, ms = 2600) {
   const t = document.getElementById('toast');
   t.replaceChildren(h('span', null, msg));
   t.classList.toggle('act', !!action);
-  if (action) t.append(h('button', { onclick: () => { hideToast(); action.fn(); } }, action.label));
+  for (const a of action ? [action].flat() : []) t.append(h('button', { onclick: () => { hideToast(); a.fn(); } }, a.label));
   t.classList.add('on');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(hideToast, action ? 6000 : ms);

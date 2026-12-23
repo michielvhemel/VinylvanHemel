@@ -1,7 +1,8 @@
 // Artiestfoto's van Wikimedia Commons, opgezocht via Wikidata.
 // Alleen foto's onder CC BY, CC BY-SA of CC0. "Public domain" slaan we bewust over: dat geldt vaak alleen in Amerika.
 import { state, artistById, albumsOfArtist, saveArtist, artistsChanged, delBlob } from './store.js';
-import { appleSearch, appleArtistIds, nameKey, storeImage } from './api.js';
+import { appleSearch, appleArtistIds, storeImage } from './api.js';
+import { nameKey } from './names.js';
 import { nowISO, sleep } from './util.js';
 
 const WD = 'https://www.wikidata.org/w/api.php';

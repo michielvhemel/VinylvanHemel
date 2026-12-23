@@ -1,11 +1,11 @@
 // Hoofdscherm: panorama Albums › Artiesten › Wishlist › Instellingen
 import { h, icon, mark, recHalf, clamp, reduceMotion, emptyState, plural, toast } from './util.js';
-import { state, onChange, albumsSorted, artistsWithCounts, latestAlbumOf, wishSorted, wishToAlbum, saveAlbum, albumById, sizeFor } from './store.js';
+import { state, onChange, albumsSorted, artistsWithCounts, latestAlbumOf, wishSorted, wishToAlbum, undoBuy, saveAlbum, albumById, inCollection, delBlob, sizeFor } from './store.js';
 import { coverEl, thumbEl, imgInto } from './common.js';
 import { pressable } from './press.js';
 import { openAlbum, openWish } from './album.js';
 import { openArtist } from './artist.js';
-import { openAdd } from './add.js';
+import { openAdd, askDouble } from './add.js';
 import { openCamera } from './camera.js';
 import { openSearch } from './search.js';
 import { mountSettings } from './settings.js';
@@ -239,11 +239,12 @@ async function pullRefresh() {
   toast('Covers en foto’s bijwerken…');
   let n = 0;
   try {
-    for (const a of state.albums) {
+    for (const a of [...state.albums]) {
       if (a.coverBlobId) continue;
       const url = a.coverUrl || await appleCover(a.artist, a.title);
       if (!url) continue;
       const s = await storeImage(url);
+      if (!albumById(a.id) || a.coverBlobId) { if (s.blobId) await delBlob(s.blobId); continue; } // intussen verwijderd of zelf een hoes gekozen
       if (s.blobId) { a.coverBlobId = s.blobId; delete a.coverUrl; a.coverSource = a.coverSource || 'apple'; n++; await saveAlbum(a, { silent: true }); }
       else if (!a.coverUrl) { a.coverUrl = s.url; await saveAlbum(a, { silent: true }); n++; }
     }
@@ -360,11 +361,15 @@ function wishRow(w) {
 }
 
 export async function buy(w) {
+  const have = inCollection(w.title, w.artist);
+  if (have && !await askDouble(have)) { renderWish(); return; } // de weggeveegde rij komt terug
   const album = await wishToAlbum(w);
-  toast(`Gekocht: ${album.title} staat in je collectie`, { label: 'Bekijk', fn: () => openAlbum(album.id) });
+  toast(`Gekocht: ${album.title}`, [
+    { label: 'Bekijk', fn: () => openAlbum(album.id) },
+    { label: 'Herstel', fn: () => undoBuy(w, album.id).catch(console.error) }]);
   if (!album.tracks?.length) {
-    const tracks = await fetchTracksFor(album);
+    const found = await fetchTracksFor(album);
     const fresh = albumById(album.id);
-    if (tracks.length && fresh && !fresh.tracks.length) { fresh.tracks = tracks; fresh.trackSource = album.discogsMasterId ? 'discogs' : 'apple'; await saveAlbum(fresh); }
+    if (found && fresh && !fresh.tracks?.length) { Object.assign(fresh, found); await saveAlbum(fresh, { quiet: true }); }
   }
 }

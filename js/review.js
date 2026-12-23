@@ -1,6 +1,6 @@
 // Nakijken wat na een Excel-herstel onduidelijk is: platen die iemand zelf heeft ingetypt en nummers zonder plaat.
 import { h, icon, norm, toast, loader, plural, debounce } from './util.js';
-import { state, albumById, wishById, newAlbum, saveAlbum, saveWish, deleteAlbum, deleteWish, delBlob, setLoose } from './store.js';
+import { state, albumById, wishById, newAlbum, addAlbum, saveAlbum, saveWish, deleteAlbum, deleteWish, delBlob, setLoose } from './store.js';
 import { openSheet } from './sheet.js';
 import { coverEl } from './common.js';
 import { resolveResult, mbSearch, mbAlike } from './api.js';
@@ -240,7 +240,7 @@ export function openReview() {
         wrote(`${plural(l.tracks.length, 'nummer', 'nummers')} zonder plaat`, names, named ? `Jij schreef: ${[l.artist, l.title].filter(Boolean).join(' – ')}` : null),
         field('Zoek in je collectie', '', show), results,
         named ? h('button', { class: 'btn soft', onclick: act(async () => {
-          await saveAlbum({ ...newAlbum({ title: l.title || UNKNOWN[0], artist: l.artist, tracks: l.tracks, trackSource: 'handmatig' }), check: true });
+          await addAlbum({ ...newAlbum({ title: l.title || UNKNOWN[0], artist: l.artist, tracks: l.tracks, trackSource: 'handmatig' }), check: true });
           await dropLoose(id);
         }) }, 'Maak er een nieuwe plaat van') : null,
         skip(id),

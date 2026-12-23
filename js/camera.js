@@ -163,16 +163,17 @@ export function openCamera(mode = 'barcode') {
             if (sc >= 0.5 && (!seen.has(r.key) || seen.get(r.key).sc < sc)) seen.set(r.key, { r, sc });
           }
         };
-        let more = null;
+        let more = null, failed = 0;
         for (const q of queries) {
           label.textContent = `Zoeken naar “${q}”…`;
-          try { const res = await searchOnline(q); keep(res.results); more ||= res.more; } catch (e) { console.warn(e); }
+          try { const res = await searchOnline(q); keep(res.results); more ||= res.more; } catch (e) { console.warn(e); failed++; }
           if ([...seen.values()].some((x) => x.sc >= 0.99)) break;
         }
-        if (more && !seen.size) { label.textContent = 'Verder zoeken…'; try { keep((await more()).results); } catch (e) { console.warn(e); } }
+        if (more && !seen.size) { label.textContent = 'Verder zoeken…'; try { keep((await more()).results); } catch (e) { console.warn(e); failed++; } }
         const best = [...seen.values()].sort((a, b) => b.sc - a.sc).map((x) => x.r);
-        sheet.show(best.slice(0, 3), read);
-      } catch (e) { console.error(e); sheet.error(e); }
+        if (failed && !best.length) sheet.unanswered(read); // niet gevonden is iets anders dan niet kunnen zoeken
+        else sheet.show(best.slice(0, 3), read);
+      } catch (e) { console.error(e); sheet.error(); }
     };
 
     setMode(mode);
@@ -217,7 +218,7 @@ function suggestions({ title, onClose, onManual, onOwn, onBarcode, label }) {
         const { results, sure, more } = await searchOnline(v);
         const extra = more && !sure ? (await more().catch(() => ({ results: [] }))).results : [];
         render([...extra.slice(0, 2), ...results].slice(0, 5), v, true);
-      } catch (e) { api.error(e); }
+      } catch (e) { console.warn(e); api.unanswered(v); }
     };
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { inp.blur(); go(); } });
     return h('div', { style: 'display:flex;flex-direction:column;gap:6px' },
@@ -241,6 +242,10 @@ function suggestions({ title, onClose, onManual, onOwn, onBarcode, label }) {
       box.replaceChildren(h('p', { class: 'hint', style: 'margin:0' }, 'De zoekdiensten zijn even druk of onbereikbaar. Je barcode is wel goed gelezen.'),
         h('button', { class: 'btn dark', onclick: retry }, 'Opnieuw proberen'), ownBtn(), manual());
     },
+    unanswered(q) {
+      query = q;
+      box.replaceChildren(readField(q), h('p', { class: 'hint', style: 'margin:0' }, 'De tekst is gelezen, maar de zoekdiensten geven nu geen antwoord. Tik op Zoek om het opnieuw te proberen.'), barcodeBtn(), ownBtn(), manual());
+    },
     show: (results, q) => (onBarcode ? render(results, q, false) : renderPlain(results, q)),
     noText() {
       box.replaceChildren(
@@ -248,7 +253,7 @@ function suggestions({ title, onClose, onManual, onOwn, onBarcode, label }) {
         barcodeBtn(), manual());
     },
     offline() { box.replaceChildren(offline(() => { s.close(); })); },
-    error(e) { box.replaceChildren(h('p', { class: 'hint', style: 'margin:0' }, `Dat lukte niet${e && e.message ? ` (${e.message})` : ''}. Probeer het opnieuw, of kijk bij Instellingen › Test verbinding.`), barcodeBtn(), manual()); },
+    error() { box.replaceChildren(h('p', { class: 'hint', style: 'margin:0' }, 'Dat lukte niet. Probeer het opnieuw, of kijk bij Instellingen › Test verbinding.'), barcodeBtn(), manual()); },
   };
   // Barcode-resultaten: zonder tekstveld
   const renderPlain = (results, q) => {

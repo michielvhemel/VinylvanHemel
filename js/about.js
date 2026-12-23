@@ -5,7 +5,8 @@
 // Citaten uit andere bladen slaan we over, want die vallen niet onder die licentie.
 import { h, norm, nowISO, sleep } from './util.js';
 import { state, albumById, saveAlbum } from './store.js';
-import { mbAlbumId, nameKey } from './api.js';
+import { mbAlbumId } from './api.js';
+import { nameKey } from './names.js';
 
 export const MAX_WORDS = 50;
 const RETRY_DAYS = 30;
@@ -178,7 +179,7 @@ async function look(id) {
   const now = albumById(id);
   if (!now || nameOf(now) !== of) return null; // intussen verwijderd of hernoemd
   now.about = { of, at: nowISO(), ...hit };
-  await saveAlbum(now, { silent: true });
+  await saveAlbum(now, { silent: true, quiet: true });
   return hit;
 }
 let running = false;
