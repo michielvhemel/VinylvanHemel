@@ -2,6 +2,16 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.37', date: '23 december 2026', title: 'Het verhaal bij je plaat',
+    intro: 'Onder je rating lees je nu wat een plaat zo bijzonder maakt.',
+    items: [
+      'Een kort fragment van hooguit 50 woorden, waar het kan uit een recensie van een liefhebber. Anders komt het van Wikipedia.',
+      'Je ziet eerst alleen het begin. Tik op Lees meer voor de rest, met bron en licentie erbij.',
+      'Nieuwe platen krijgen hun beschrijving vanzelf. Is er geen goede tekst te vinden, dan blijft de plek leeg.',
+      'Je leest de tekst in het Nederlands als die er is, en anders in het Engels.',
+    ],
+  },
+  {
     version: '1.0.36', date: '23 december 2026', title: 'Jouw smaak, per artiest',
     intro: 'Open een artiest en ontdek wat je platen over jouw smaak vertellen.',
     items: [

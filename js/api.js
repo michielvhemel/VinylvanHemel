@@ -386,6 +386,18 @@ export function mbAlike(artist, title) {
   const a = words(artist), t = words(title);
   return a && t ? mbQuery(`artist:(${a}) AND releasegroup:(${t})`) : Promise.resolve([]);
 }
+/** Het MusicBrainz-nummer van een plaat, alleen als artiest én titel kloppen. Toevoegingen als (Remastered) tellen niet mee. */
+export async function mbAlbumId(artist, title) {
+  const t = title.replace(/\s+[-–—]\s+.*(remaster|edition|deluxe|version|expanded|anniversary).*$/i, '').replace(/\s*[([].*?[)\]]/g, '').trim() || title;
+  const q = (s) => `"${s.replace(/[\\"]/g, ' ')}"`;
+  const na = nameKey(artist), nt = nameKey(t);
+  if (!na || !nt) return null;
+  const hit = (await mbQuery(`releasegroup:${q(t)} AND artist:${q(artist)}`)).find((r) => {
+    const k = nameKey(r.artist);
+    return nameKey(r.title) === nt && (k === na || ` ${k} `.includes(` ${na} `) || ` ${na} `.includes(` ${k} `));
+  });
+  return hit?.rgId || null;
+}
 export async function mbSearch(q) {
   // Op albumtitel én artiest; de losse woorden vangen "artiest album" samen op. Langere woorden mogen een tikfout hebben.
   const list = norm(q).replace(/[’`]/g, "'").split(/[^\p{L}\p{N}']+/u).filter((w) => /[\p{L}\p{N}]/u.test(w)).slice(0, 10);

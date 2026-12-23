@@ -11,6 +11,7 @@ import { fetchArtistPhotos } from './artistphoto.js';
 import { saveAlbum, saveWish, delBlob, refresh, onChange, prepareCovers } from './store.js';
 import { prepareTaste } from './taste.js';
 import { initColors } from './color.js';
+import { fetchAbouts } from './about.js';
 
 async function main() {
   playOpening();
@@ -42,6 +43,11 @@ async function main() {
   const tasteSoon = () => { clearTimeout(tasteTimer); tasteTimer = setTimeout(prepareTaste, 15000); };
   onChange((what) => { if (what === 'albums' || what === 'all') tasteSoon(); });
   tasteSoon();
+  // Beschrijvingen: als laatste, want die haasten niet
+  let aboutTimer;
+  const aboutsSoon = () => { clearTimeout(aboutTimer); aboutTimer = setTimeout(() => fetchAbouts(), 30000); };
+  onChange((what) => { if (what === 'albums' || what === 'all') aboutsSoon(); });
+  aboutsSoon();
   // Klaarzetten voor straks: de scanner, en hoezen in de maat van de albumpagina en Cover Flow
   setTimeout(() => { preloadScanner(); prepareCovers().catch(() => {}); }, 9000);
   onChange((what) => { if (what === 'albums' || what === 'all') prepareCovers().catch(() => {}); });

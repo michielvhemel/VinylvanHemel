@@ -45,6 +45,7 @@ export function mountSettings(box, top) {
         h('div', { class: 'srow' }, 'Covers', h('span', { class: 'val' }, 'Apple, Discogs, MusicBrainz')),
         h('div', { class: 'srow' }, 'Artiestfoto’s', h('span', { class: 'val' }, 'Wikimedia Commons')),
         h('div', { class: 'srow' }, 'Smaakanalyse', h('span', { class: 'val' }, 'MusicBrainz')),
+        h('div', { class: 'srow' }, 'Beschrijvingen', h('span', { class: 'val' }, 'CritiqueBrainz, Wikipedia')),
         h('button', { class: 'srow', onclick: () => openDiag() }, 'Test verbinding', h('span', { class: 'val' }, icon('chev')))),
       h('span', { class: 'seclabel' }, 'Opslag'),
       h('div', { class: 'card' },
