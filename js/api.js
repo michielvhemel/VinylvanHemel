@@ -363,13 +363,14 @@ export async function fetchTracksFor(album) {
 // ---------- MusicBrainz + Cover Art Archive (gratis, geen account, werkt overal) ----------
 const MB = 'https://musicbrainz.org/ws/2';
 let mbLast = 0;
-async function mb(path, params = {}, tries = 2) {
+export async function mb(path, params = {}, tries = 2) {
+  // Elke vraag krijgt een eigen beurt, ook als er meerdere tegelijk komen: MusicBrainz staat er één per seconde toe
   const wait = mbLast + 1100 - Date.now();
+  mbLast = Math.max(Date.now(), mbLast + 1100);
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-  mbLast = Date.now();
   const qs = new URLSearchParams({ ...params, fmt: 'json' });
   const res = await fetch(`${MB}${path}?${qs}`, { headers: { Accept: 'application/json' }, credentials: 'omit' });
-  if (res.status === 503 && tries > 0) { await new Promise((r) => setTimeout(r, 1500)); return mb(path, params, tries - 1); }
+  if (res.status >= 500 && tries > 0) { await new Promise((r) => setTimeout(r, 1500)); return mb(path, params, tries - 1); }
   if (!res.ok) throw new Error('musicbrainz-' + res.status);
   return res.json();
 }

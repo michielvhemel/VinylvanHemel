@@ -162,7 +162,7 @@ export function openReview() {
       if (!list.length) {
         s.close();
         const left = reviewCount();
-        toast(left ? `Nog ${left} te controleren, via •••` : 'Alles staat goed in je collectie');
+        toast(left ? `Nog ${left} te controleren, bij Instellingen` : 'Alles staat goed in je collectie');
         return;
       }
       s.body.scrollTop = 0;
