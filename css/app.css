@@ -97,11 +97,11 @@ img{display:block}
 .fab.open .pick{visibility:visible}
 .fab.open:has(.pick.l:active) .arm.l .half{transform:rotate(90deg) scale(1.03);transition-duration:.12s}
 .fab.open:has(.pick.r:active) .arm.r .half{transform:rotate(-90deg) scale(1.03);transition-duration:.12s}
-/* De plusknop hoort bij Albums en Wishlist */
-.fab,.vplus{transition:transform .3s var(--ease-spring),opacity .2s,visibility .3s}
-.elsewhere .fab{transform:translateY(calc(100% + var(--sb) + 24px));visibility:hidden}
+/* De plusknop hoort bij Albums en Wishlist; movePlus in js/panorama.js laat hem met het vegen mee zakken */
+.fab{--drop:calc(100% + var(--sb) + 24px)}
+.vplus{opacity:var(--plus,1)}
+.elsewhere .fab,.elsewhere .vplus{visibility:hidden}
 .elsewhere .fab *{transition:none}
-.elsewhere .vplus{opacity:0;visibility:hidden}
 .panel:nth-child(even){padding-bottom:calc(var(--sb) + 32px)}
 .vplus{width:40px;height:40px;flex:0 0 40px;position:relative}
 .vplus::after{content:"";position:absolute;inset:-2px}
@@ -524,8 +524,10 @@ img{display:block}
 .sda .big-title{animation:vvhTitle linear both;animation-timeline:--pano}
 .sda .trow{animation:vvhTabs linear both;animation-timeline:--pano}
 .sda .mark svg{animation:vvhMark linear both;animation-timeline:--pano}
+.sda .fab{animation:vvhPlus linear both;animation-timeline:--pano}
 @keyframes vvhTitle{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(var(--pw) * -1.65 * var(--reach,1) * var(--slide)),0,0)}}
 @keyframes vvhTabs{0%{transform:translate3d(calc(var(--o0,0px) + var(--beside,0px)),0,0)}33.333%{transform:translate3d(calc(var(--o1,0px) + var(--stay,0px)),0,0)}66.667%{transform:translate3d(calc(var(--o2,0px) + var(--stay,0px)),0,0)}100%{transform:translate3d(calc(var(--o3,0px) + var(--stay,0px)),0,0)}}
+@keyframes vvhPlus{0%,13.333%,53.333%,80%{transform:translate3d(0,0,0)}33.333%,100%{transform:translate3d(0,var(--drop),0)}}
 @keyframes vvhMark{0%{transform:translate3d(0,0,0)}33.333%,100%{transform:translate3d(var(--away,0px),0,0)}}
 .pano-inner,.trow,.big-title{backface-visibility:hidden}
 .panel{contain:layout paint}
@@ -533,6 +535,7 @@ img{display:block}
   .sda .big-title{animation:vvhTitle linear both!important;animation-timeline:--pano!important}
   .sda .trow{animation:vvhTabs linear both!important;animation-timeline:--pano!important}
   .sda .mark svg{animation:vvhMark linear both!important;animation-timeline:--pano!important}
+  .sda .fab{animation:vvhPlus linear both!important;animation-timeline:--pano!important}
 }
 
 /* ---------- Liggend (iPhone gekanteld) ----------

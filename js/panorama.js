@@ -91,8 +91,7 @@ function measure() {
   portrait = btns[0].offsetWidth > 0; // liggend zijn deze kopjes verborgen
   if (portrait) {
     const base = btns[0].offsetLeft;
-    // Na Albums blijft links het einde van de vorige naam in beeld, precies zo breed als het plaatje naast Albums
-    OFFS = btns.map((b, i) => (ROOMY.matches || !i ? 0 : b.offsetLeft - base - BESIDE));
+    OFFS = btns.map((b) => (ROOMY.matches ? 0 : b.offsetLeft - base));
     if (SDA) OFFS.forEach((o, k) => els.root.style.setProperty(`--o${k}`, `${-o}px`));
   }
   if (artistCols && albumCols() !== artistCols) renderArtists();
@@ -147,14 +146,26 @@ function onPano(force) {
   const idx = Math.round(f);
   if (idx !== cur || force === true) {
     cur = idx;
-    els.root.classList.toggle('elsewhere', idx % 2 === 1); // de plusknop staat bij Albums en Wishlist
-    if (force !== true) els.fab.shut();
     [els.trow, els.ltabs].forEach((row) => [...row.children].forEach((b, k) => {
       if (k === idx) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     }));
   }
+  movePlus(f);
   rewind(x);
   drawHeader(x, f, force === true);
+}
+// De plusknop hoort bij Albums en Wishlist. Vanaf 40% van de weg naar een ander tabblad zakt hij in het
+// tempo van je vinger uit beeld, en terug komt hij net zo weer omhoog. Zelfde stappen als vvhPlus in app.css.
+let gone = -1;
+function movePlus(f) {
+  const q = clamp((Math.abs(f - 2 * Math.round(f / 2)) - 0.4) / 0.6, 0, 1);
+  if (q === gone) return;
+  gone = q;
+  if (!SDA) els.fab.el.style.transform = `translate3d(0,calc(${q} * var(--drop)),0)`;
+  els.lbar.style.setProperty('--plus', 1 - q); // liggend staat hij in de balk en vervaagt hij
+  const out = q > 0.99;
+  els.root.classList.toggle('elsewhere', out);
+  if (out) els.fab.shut(); // pas dicht als hij uit beeld is
 }
 // Elk tabblad begint weer bovenaan. Dat gebeurt pas als het helemaal uit beeld is, dus je ziet het
 // nooit verspringen; een veeg die je halverwege terugneemt, laat alles staan.
@@ -191,7 +202,7 @@ function drawHeader(x, f, force) {
   if (!SDA) els.title.style.transform = `translate3d(${ROOMY.matches ? 0 : -0.55 * x * (1 - p)}px,0,0)`;
 
   // Het plaatje hoort bij Albums: ze schuiven bij het vegen samen naar links weg, tot voorbij de schermrand.
-  // Op die plek blijft daarna het einde van de vorige naam staan (zie OFFS).
+  // De ruimte ernaast verdwijnt mee, zodat elk volgend kopje gewoon links begint.
   const beside = BESIDE * Math.min(1, p / 0.6), fixed = ROOMY.matches;
   const size = mix(1, 0.5, p), away = fixed ? 0 : -((OFFS[1] + BESIDE) * p) / size;
   if (!SDA) {

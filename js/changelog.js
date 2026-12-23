@@ -6,7 +6,7 @@ export const CHANGELOG = [
     intro: 'Een plaat waar je van droomt, zet je nu direct op je lijst.',
     items: [
       'De plusknop staat nu ook bij Wishlist. Zoek of scan je daar een plaat, dan is Wishlist de eerste keuze.',
-      'De naam van het vorige tabblad blijft links deels in beeld. Tik erop om terug te gaan.',
+      'Veeg je naar Artiesten of Instellingen, dan zakt de knop met je vinger mee uit beeld. Terug komt hij net zo weer omhoog.',
     ],
   },
   {
