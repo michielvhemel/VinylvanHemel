@@ -248,9 +248,14 @@ img{display:block}
 .alb-head{text-align:center;display:flex;flex-direction:column;gap:2px;min-width:0}
 .alb-head h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.3px}
 .alb-head .artist{font-size:17px;color:var(--gold-dark)}
-.rating{display:flex;justify-content:center;gap:4px}
-.rating button{width:44px;height:36px;display:flex;align-items:flex-end;justify-content:center;padding:0 0 10px}
-.rating span{display:block;line-height:0;transition:transform .25s var(--ease-spring),opacity .25s}
+.rating{display:flex;flex-direction:column;align-items:center}
+.rating .discs{display:flex;touch-action:pan-y;cursor:pointer;border-radius:12px}
+.rating .disc{position:relative;width:48px;height:44px;display:flex;align-items:center;justify-content:center;line-height:0;transform:translateY(3px);transition:transform .25s var(--ease-spring)}
+.rating .disc.on{transform:none}
+.rating .disc>svg{opacity:.28}
+.rating .lit{position:absolute;left:7px;top:13px;transition:clip-path .15s}
+.rating .val{margin-top:-6px;font-size:13px;line-height:18px;color:var(--grey-1);font-variant-numeric:tabular-nums}
+.tint .rating .val{color:var(--c-fg2)}
 .seg{display:flex;padding:2px;border-radius:10px;background:#e5e5ea;flex:0 0 auto}
 .seg button{flex:1;height:32px;border-radius:8px;font-size:13px;font-weight:600;color:#48484a;transition:background .2s}
 .seg button[aria-selected="true"]{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15);color:var(--night)}
