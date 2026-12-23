@@ -6,10 +6,10 @@ import { openCamera } from './camera.js';
 
 const GROOVES = '<g fill="none" stroke="#fff" stroke-opacity=".2" stroke-width=".9"><circle cx="26" cy="26" r="22"/><circle cx="26" cy="26" r="18.4"/><circle cx="26" cy="26" r="14.8"/></g><path d="M9.5 16.5A19 19 0 0 1 16.5 9.5M42.5 35.5A19 19 0 0 1 35.5 42.5" fill="none" stroke="#8E8E93" stroke-width="1.5" stroke-linecap="round"/>';
 const disc = (inner = '') => svg(`<svg class="disc" width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="26" fill="#1D1D1F"/>${GROOVES}${inner}</svg>`);
-// Een halve plaat; het label wordt goud zodra hij los is, net als in het logo
+// Een halve plaat; eenmaal los blijft alleen de omtrek over, met het icoon erin
 const half = (left) => {
   const c = left ? 'l' : 'r', x = left ? 0 : 25.7;
-  return svg(`<svg class="half" width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><clipPath id="fab-${c}"><path d="M${x} 0h26.3v52H${x}z"/></clipPath><g clip-path="url(#fab-${c})"><circle cx="26" cy="26" r="26" fill="#1D1D1F"/>${GROOVES}<circle class="lab" cx="26" cy="26" r="7" fill="#C8901A"/></g></svg>`);
+  return svg(`<svg class="half" width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><clipPath id="fab-${c}"><path d="M${x} 0h26.3v52H${x}z"/></clipPath><g class="solid" clip-path="url(#fab-${c})"><circle cx="26" cy="26" r="26" fill="#1D1D1F"/>${GROOVES}</g><path class="line" d="M${left ? 25 : 27} 1.5A24.5 24.5 0 0 ${left ? 0 : 1} ${left ? 25 : 27} 50.5z" fill="none" stroke="#1D1D1F" stroke-width="1.8" stroke-linejoin="round"/></svg>`);
 };
 
 /** Losse plaatknop, voor de lage balk in liggende stand. */
