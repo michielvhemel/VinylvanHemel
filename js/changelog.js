@@ -8,6 +8,7 @@ export const CHANGELOG = [
       'Elke plaat op je wishlist heeft een gouden vinkje. Eén tik en hij staat in je collectie; vegen hoeft niet meer.',
       'Een pop-up toont de hoes, met de plaat die er als een zon achter opkomt.',
       'Toch niet gekocht? Eén tik in de pop-up en hij staat weer op je wishlist.',
+      'Wil je een plaat niet meer? Houd hem ingedrukt en haal hem van je lijst. Prioriteiten zijn weg: je nieuwste wens staat bovenaan.',
     ],
   },
   {

@@ -2,9 +2,10 @@
 import { h, icon, mark, recHalf, clamp, reduceMotion, sleep, emptyState, plural, toast } from './util.js';
 import { state, onChange, albumsSorted, artistsWithCounts, latestAlbumOf, wishSorted, wishById, wishToAlbum, undoBuy, saveAlbum, albumById, inCollection, delBlob, sizeFor } from './store.js';
 import { coverEl, thumbEl, imgInto } from './common.js';
-import { pressable } from './press.js';
-import { openAlbum } from './album.js';
+import { pressable, holdable } from './press.js';
+import { openAlbum, dropWish } from './album.js';
 import { showBought } from './bought.js';
+import { actionSheet } from './sheet.js';
 import { openArtist } from './artist.js';
 import { openAdd, askDouble } from './add.js';
 import { openCamera } from './camera.js';
@@ -346,16 +347,17 @@ export function renderWish() {
   box.replaceChildren(card);
 }
 
-// Het vinkje is de knop voor gekocht; de rest van de rij doet hetzelfde.
+// Het vinkje is de knop voor gekocht; de rest van de rij doet hetzelfde. Ingedrukt houden: van de wishlist halen.
 function wishRow(w) {
-  const row = h('button', { class: 'row wish', 'aria-label': `${w.title} van ${w.artist}. Tik als je hem gekocht hebt.`, onclick: async () => {
+  const row = h('button', { class: 'row wish', 'aria-label': `${w.title} van ${w.artist}. Tik als je hem gekocht hebt. Houd ingedrukt om hem te verwijderen.`, onclick: async () => {
     if (buying) return;
     row.classList.add('got');
     await sleep(reduceMotion() ? 0 : 260); // even zien dat hij is afgevinkt
     await buy(w);
   } },
     h('span', { class: 'buybtn', 'aria-hidden': 'true' }, icon('check')), thumbEl(w),
-    h('span', { class: 'txt' }, h('b', { class: 'one' }, w.title), h('span', { class: 'one' }, w.artist, ' · ', w.priority || 'ooit')));
+    h('span', { class: 'txt' }, h('b', { class: 'one' }, w.title), h('span', { class: 'one' }, w.artist)));
+  holdable(row, () => { if (!buying) actionSheet({ title: w.title, message: w.artist, actions: [{ label: 'Verwijder van wishlist', danger: true, fn: () => dropWish(w).catch(console.error) }] }); });
   return row;
 }
 

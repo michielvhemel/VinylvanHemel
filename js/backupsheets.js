@@ -42,8 +42,10 @@ const ALBUM = [
 ];
 const WISH = [
   ['Artiest', 'artist', 'text', 26], ['Album', 'title', 'text', 34], ['Jaar', 'year', 'int', 8], ['Genre', 'genre', 'text', 18],
-  ['Toegevoegd op', 'addedAt', 'stamp', 16], ['Prioriteit', 'priority', 'text', 12, 'eigen'], ['Apple Music', 'appleUrl', 'text', 24, 'extra'],
+  ['Toegevoegd op', 'addedAt', 'stamp', 16], ['Apple Music', 'appleUrl', 'text', 24, 'extra'],
 ];
+// De app toont geen prioriteit meer. Wat er was, reist mee in de app-gegevens; oudere backups hebben er nog een kolom voor.
+const WISH_READ = [...WISH, ['Prioriteit', 'priority', 'text']];
 const TRACK = [['Kant', 'side', 'text', 8], ['Positie', 'position', 'text', 10], ['Nummer', 'title', 'text', 44], ['Duur', 'duration', 'dur', 9]];
 const STYLE = { text: 'text', dur: 'text', date: 'date', stamp: 'date', money: 'money', int: 'int', half: 'int' };
 
@@ -307,7 +309,7 @@ export function fromSheets(book, current = {}) {
     return o;
   });
   const wishTable = table(book, 'Wishlist', ['Artiest', 'Album']);
-  const wishlist = items(wishTable, WISH, 'wishlist', (o) => { o.priority = key(o.priority) === 'hoog' ? 'hoog' : 'ooit'; return o; });
+  const wishlist = items(wishTable, WISH_READ, 'wishlist', (o) => { if (o.priority) o.priority = key(o.priority) === 'hoog' ? 'hoog' : 'ooit'; return o; });
 
   const byId = new Map(albums.map((a) => [a.id, a]));
   const byName = new Map(albums.map((a) => [`${key(a.artist)}|${key(a.title)}`, a]));

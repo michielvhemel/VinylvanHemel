@@ -297,24 +297,21 @@ export function openEdit(id, onDone) {
 }
 
 // ---------- Wishlist-item ----------
+/** Haalt een plaat van de wishlist; in de melding maak je dat ongedaan. */
+export async function dropWish(w) {
+  const undo = await removeWish(w.id);
+  if (undo) toast(`${w.title} is van je wishlist gehaald`, { label: 'Ongedaan maken', fn: () => undo().catch(console.error) });
+}
 export function openWish(id) {
   const w = wishById(id);
   if (!w) return;
   openSheet((s) => {
-    const prio = h('div', { class: 'seg', role: 'tablist', style: 'width:200px;align-self:center' });
-    ['hoog', 'ooit'].forEach((p) => prio.append(h('button', { role: 'tab', 'aria-selected': String((w.priority || 'ooit') === p), onclick: async () => {
-      w.priority = p; await saveWish(w); [...prio.children].forEach((b) => b.setAttribute('aria-selected', String(b.textContent.toLowerCase() === p)));
-    } }, p === 'hoog' ? 'Hoog' : 'Ooit')));
     s.body.append(
       h('div', { class: 'side' }, h('div', { class: 'bar' }, h('button', { class: 'rbtn glass', 'aria-label': 'Sluiten', onclick: () => s.close() }, icon('down')), h('span', { class: 'chip', style: 'background:#FCF1F3;color:#1d1d1f' }, 'Op je wishlist')),
       h('div', { class: 'alb-cover' }, coverEl(w, { size: sizeFor(144) })),
       h('div', { class: 'alb-head' }, h('h1', { class: 'one' }, w.title), h('span', { class: 'artist one' }, w.artist), h('span', { class: 'muted', style: 'font-size:13px' }, ...metaLine(w)))),
-      h('div', { class: 'main' }, h('span', { class: 'seclabel', style: 'text-align:center' }, 'Prioriteit'), prio,
+      h('div', { class: 'main' },
       h('button', { class: 'btn gold', style: 'margin-top:12px', onclick: () => { s.close(); buy(w); } }, 'Gekocht: zet in collectie'),
-      h('button', { class: 'btn red', onclick: async () => {
-        s.close();
-        const undo = await removeWish(w.id);
-        if (undo) toast(`${w.title} is van je wishlist gehaald`, { label: 'Ongedaan maken', fn: () => undo().catch(console.error) });
-      } }, 'Verwijder van wishlist')));
+      h('button', { class: 'btn red', onclick: () => { s.close(); dropWish(w); } }, 'Verwijder van wishlist')));
   }, { cls: 'white wide' });
 }
