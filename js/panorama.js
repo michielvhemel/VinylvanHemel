@@ -18,6 +18,7 @@ const NAMES = ['Albums', 'Artiesten', 'Wishlist', 'Instellingen'];
 let els = {};
 let cur = 0;
 let drawSettings;
+export const onWishlistTab = () => cur === 2;
 
 export function mountPanorama(root) {
   const pano = h('div', { class: 'pano hide-sb' });
@@ -145,14 +146,26 @@ function onPano(force) {
   const idx = Math.round(f);
   if (idx !== cur || force === true) {
     cur = idx;
-    els.root.classList.toggle('elsewhere', idx !== 0); // de plusknop staat alleen bij Albums
-    if (idx) els.fab.shut();
     [els.trow, els.ltabs].forEach((row) => [...row.children].forEach((b, k) => {
       if (k === idx) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     }));
   }
+  movePlus(f);
   rewind(x);
   drawHeader(x, f, force === true);
+}
+// De plusknop hoort bij Albums en Wishlist. Vanaf 40% van de weg naar een ander tabblad zakt hij in het
+// tempo van je vinger uit beeld, en terug komt hij net zo weer omhoog. Zelfde stappen als vvhPlus in app.css.
+let gone = -1;
+function movePlus(f) {
+  const q = clamp((Math.abs(f - 2 * Math.round(f / 2)) - 0.4) / 0.6, 0, 1);
+  if (q === gone) return;
+  gone = q;
+  if (!SDA) els.fab.el.style.transform = `translate3d(0,calc(${q} * var(--drop)),0)`;
+  els.lbar.style.setProperty('--plus', 1 - q); // liggend staat hij in de balk en vervaagt hij
+  const out = q > 0.99;
+  els.root.classList.toggle('elsewhere', out);
+  if (out) els.fab.shut(); // pas dicht als hij uit beeld is
 }
 // Elk tabblad begint weer bovenaan. Dat gebeurt pas als het helemaal uit beeld is, dus je ziet het
 // nooit verspringen; een veeg die je halverwege terugneemt, laat alles staan.
