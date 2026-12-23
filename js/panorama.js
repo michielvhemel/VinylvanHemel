@@ -18,6 +18,7 @@ const NAMES = ['Albums', 'Artiesten', 'Wishlist', 'Instellingen'];
 let els = {};
 let cur = 0;
 let drawSettings;
+export const onWishlistTab = () => cur === 2;
 
 export function mountPanorama(root) {
   const pano = h('div', { class: 'pano hide-sb' });
@@ -90,7 +91,8 @@ function measure() {
   portrait = btns[0].offsetWidth > 0; // liggend zijn deze kopjes verborgen
   if (portrait) {
     const base = btns[0].offsetLeft;
-    OFFS = btns.map((b) => (ROOMY.matches ? 0 : b.offsetLeft - base));
+    // Na Albums blijft links het einde van de vorige naam in beeld, precies zo breed als het plaatje naast Albums
+    OFFS = btns.map((b, i) => (ROOMY.matches || !i ? 0 : b.offsetLeft - base - BESIDE));
     if (SDA) OFFS.forEach((o, k) => els.root.style.setProperty(`--o${k}`, `${-o}px`));
   }
   if (artistCols && albumCols() !== artistCols) renderArtists();
@@ -145,8 +147,8 @@ function onPano(force) {
   const idx = Math.round(f);
   if (idx !== cur || force === true) {
     cur = idx;
-    els.root.classList.toggle('elsewhere', idx !== 0); // de plusknop staat alleen bij Albums
-    if (idx) els.fab.shut();
+    els.root.classList.toggle('elsewhere', idx % 2 === 1); // de plusknop staat bij Albums en Wishlist
+    if (force !== true) els.fab.shut();
     [els.trow, els.ltabs].forEach((row) => [...row.children].forEach((b, k) => {
       if (k === idx) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     }));
@@ -189,7 +191,7 @@ function drawHeader(x, f, force) {
   if (!SDA) els.title.style.transform = `translate3d(${ROOMY.matches ? 0 : -0.55 * x * (1 - p)}px,0,0)`;
 
   // Het plaatje hoort bij Albums: ze schuiven bij het vegen samen naar links weg, tot voorbij de schermrand.
-  // De ruimte ernaast verdwijnt mee, zodat elk volgend kopje gewoon links begint.
+  // Op die plek blijft daarna het einde van de vorige naam staan (zie OFFS).
   const beside = BESIDE * Math.min(1, p / 0.6), fixed = ROOMY.matches;
   const size = mix(1, 0.5, p), away = fixed ? 0 : -((OFFS[1] + BESIDE) * p) / size;
   if (!SDA) {
