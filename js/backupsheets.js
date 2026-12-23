@@ -35,7 +35,7 @@ function toDay(v, d1904) {
 const ALBUM = [
   ['Artiest', 'artist', 'text', 26], ['Album', 'title', 'text', 34], ['Jaar', 'year', 'int', 8], ['Genre', 'genre', 'text', 18],
   ['Toegevoegd op', 'addedAt', 'stamp', 16], ['Aantal nummers', null, 'int', 17],
-  ['Rating', 'rating', 'int', 9, 'eigen'], ['Gekocht op', 'purchaseDate', 'date', 14, 'eigen'], ['Gekocht bij', 'purchasePlace', 'text', 20, 'eigen'],
+  ['Rating', 'rating', 'half', 9, 'eigen'], ['Gekocht op', 'purchaseDate', 'date', 14, 'eigen'], ['Gekocht bij', 'purchasePlace', 'text', 20, 'eigen'],
   ['Prijs (€)', 'price', 'money', 11, 'eigen'], ['Notities', 'notes', 'text', 44, 'eigen'],
   ['Label', 'pressing.label', 'text', 20, 'extra'], ['Catalogusnr.', 'pressing.catno', 'text', 16, 'extra'],
   ['Land', 'pressing.country', 'text', 14, 'extra'], ['Persjaar', 'pressing.year', 'int', 11, 'extra'], ['Apple Music', 'appleUrl', 'text', 24, 'extra'],
@@ -45,7 +45,7 @@ const WISH = [
   ['Toegevoegd op', 'addedAt', 'stamp', 16], ['Prioriteit', 'priority', 'text', 12, 'eigen'], ['Apple Music', 'appleUrl', 'text', 24, 'extra'],
 ];
 const TRACK = [['Kant', 'side', 'text', 8], ['Positie', 'position', 'text', 10], ['Nummer', 'title', 'text', 44], ['Duur', 'duration', 'dur', 9]];
-const STYLE = { text: 'text', dur: 'text', date: 'date', stamp: 'date', money: 'money', int: 'int' };
+const STYLE = { text: 'text', dur: 'text', date: 'date', stamp: 'date', money: 'money', int: 'int', half: 'int' };
 
 const get = (o, path) => path.split('.').reduce((v, k) => v?.[k], o);
 function put(o, path, v) {
@@ -142,7 +142,7 @@ export async function toSheets({ albums, artists, wishlist, blobs, loose = [], s
     ['Inhoud', `${plural(counts.albums, 'plaat', 'platen')}, ${counts.wishlist} op je wishlist, ${plural(counts.tracks, 'nummer', 'nummers')}, ${plural(counts.images, 'hoes of foto', 'hoezen en foto’s')}`],
     ['Kleuren van de kolommen', 'Crème: de plaat zelf. Goud: wat je zelf hebt ingevuld. Lavendel: aangevuld door de app. Grijs: alleen voor de app.'],
     ['Alles terugzetten', 'Open de app, tik op ••• en kies “Herstel uit backup”. De app wordt dan precies wat er in dit bestand staat.'],
-    ['Zelf iets aanpassen', 'Dat kan op de tabbladen Collectie, Wishlist en Nummers, behalve in de grijze kolommen en bij Aantal nummers. Verwijder je een rij in Collectie of Wishlist, dan is die plaat na het terugzetten ook weg. Zet je er een nieuwe plaat bij, dan zijn artiest en album genoeg: de app helpt je daarna de juiste plaat te kiezen.'],
+    ['Zelf iets aanpassen', 'Dat kan op de tabbladen Collectie, Wishlist en Nummers, behalve in de grijze kolommen en bij Aantal nummers. Een rating gaat van 0,5 tot en met 5, ook met halve punten. Verwijder je een rij in Collectie of Wishlist, dan is die plaat na het terugzetten ook weg. Zet je er een nieuwe plaat bij, dan zijn artiest en album genoeg: de app helpt je daarna de juiste plaat te kiezen.'],
     ['Discogs', 'Je Discogs-token staat om veiligheidsredenen niet in dit bestand. Koppel Discogs op een nieuw toestel opnieuw.'],
     [REST, JSON.stringify({ ...manifest, settings: safe, recent })],
   ];
@@ -188,7 +188,10 @@ function fromRow(row, cols, d1904, bad) {
     if (v === '' || v == null) { if (kind !== 'stamp') put(o, f, undefined); continue; }
     if (kind === 'text') put(o, f, String(v));
     else if (kind === 'dur') put(o, f, typeof v === 'number' ? duration(v) : String(v));
-    else if (kind === 'int' || kind === 'money') {
+    else if (kind === 'half') {
+      const n = halves(v, d1904);
+      if (n == null) bad.push(head); else put(o, f, n);
+    } else if (kind === 'int' || kind === 'money') {
       const n = typeof v === 'number' ? v : parseFloat(String(v).replace(/[^\d.,-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
       if (isNaN(n)) bad.push(head); else put(o, f, kind === 'int' ? Math.round(n) : n);
     } else {
@@ -199,6 +202,15 @@ function fromRow(row, cols, d1904, bad) {
     }
   }
   return o;
+}
+/** Rating van 0 tot en met 5 in halve punten. Een getypte 3.5 wordt in een Nederlandse Excel 3 mei; dat is ook 3,5. */
+function halves(v, d1904) {
+  let n = typeof v === 'number' ? v : parseFloat(String(v).replace(/\s*½/, '.5').replace(',', '.').replace(/^[^\d.]+/, ''));
+  if (n > 366) {
+    const [, m, day] = (toDay(n, d1904) || '').split('-').map(Number);
+    n = m === 5 && day < 5 ? day + 0.5 : NaN;
+  }
+  return isNaN(n) ? undefined : Math.min(5, Math.max(0, Math.round(n * 2) / 2));
 }
 // Excel maakt van een getypte 3:45 een tijdstip van 3 uur en 45 minuten
 const duration = (n) => { const m = Math.round(n * 1440); return `${Math.floor(m / 60)}:${pad(m % 60)}`; };
@@ -286,7 +298,7 @@ export function fromSheets(book, current = {}) {
     });
   };
   const albums = items(main, ALBUM, 'albums', (o, r) => {
-    o.rating = Math.min(5, Math.max(0, o.rating || 0));
+    o.rating = o.rating || 0;
     o.notes = o.notes || '';
     for (let i = 1; r[key(`Notities vervolg ${i}`)]; i++) o.notes += r[key(`Notities vervolg ${i}`)];
     if (o.pressing && !Object.values(o.pressing).some((v) => v != null)) delete o.pressing;
