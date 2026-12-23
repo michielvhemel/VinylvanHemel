@@ -6,6 +6,7 @@ export const CHANGELOG = [
     intro: 'De kop is lager en rustiger, met alle aandacht voor de naam.',
     items: [
       'De zoekknop rechtsboven is weg en de naam schuift omhoog. Je ziet meteen meer van je collectie.',
+      'De onderkant van de kop is nu een strakke, rechte lijn.',
       'Houd je je iPhone liggend, dan kun je nog steeds in je eigen collectie zoeken.',
     ],
   },
