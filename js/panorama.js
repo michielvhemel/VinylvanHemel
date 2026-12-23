@@ -24,8 +24,7 @@ export const onWishlistTab = () => cur === 2;
 
 export function mountPanorama(root) {
   const pano = h('div', { class: 'pano hide-sb' });
-  const title = h('div', { class: 'big-title', 'aria-hidden': 'true' },
-    h('span', { class: 'mark' }, mark(28, 17)), h('h1', null, 'ShelfCare'));
+  const title = h('h1', { class: 'big-title', 'aria-hidden': 'true' }, 'ShelfCare');
   const panels = NAMES.map((n, i) => h('section', { class: 'panel hide-sb', 'aria-label': n, id: 'p' + i },
     h('div', { class: 'ptr', 'aria-hidden': 'true' }, h('div', { class: 'clip' }, recHalf(52, 28))),
     h('div', { class: 'panel-inner' })));
@@ -48,14 +47,11 @@ export function mountPanorama(root) {
 
   root.append(pano, bar, title, tabs, search, fab.el, lbar);
   els = { root, pano, title, panels, tabs, trow, bar, search, fab, ltabs, lbar };
-  [els.mark, els.h1] = title.children;
 
   if (SDA) root.classList.add('sda');
   pano.addEventListener('scroll', schedule, { passive: true });
   panels.forEach((p, i) => {
-    p.addEventListener('scroll', () => { tops[i] = p.scrollTop; markSoon(i); schedule(); pullIndicator(p); snapSoon(i); }, { passive: true });
-    p.addEventListener('touchstart', () => { touching = true; clearTimeout(snapTimer); }, { passive: true });
-    for (const t of ['touchend', 'touchcancel']) p.addEventListener(t, () => { touching = false; snapSoon(i); }, { passive: true });
+    p.addEventListener('scroll', () => { tops[i] = p.scrollTop; markSoon(i); schedule(); pullIndicator(p); }, { passive: true });
     if (i < 2) p.addEventListener('touchend', () => { if (p.scrollTop < -72) pullRefresh(); });
   });
   addEventListener('resize', () => requestAnimationFrame(measure));
@@ -95,7 +91,7 @@ function measure() {
     const base = btns[0].offsetLeft;
     OFFS = btns.map((b) => (ROOMY.matches ? 0 : b.offsetLeft - base));
     // De naam schuift precies zo ver mee dat zijn einde bij het laatste paneel rechts in beeld staat
-    RUN = Math.max(0, els.h1.offsetWidth + 40 - PW);
+    RUN = Math.max(0, els.title.offsetWidth + 40 - PW);
     if (SDA) els.root.style.setProperty('--run', `${RUN}px`);
     if (SDA) OFFS.forEach((o, k) => els.root.style.setProperty(`--o${k}`, `${-o}px`));
   }
@@ -108,7 +104,7 @@ function measure() {
 const marks = [null, null, null, null];
 let markTimer, restored = 0;
 const tilesOf = (i) => [...els.panels[i].querySelectorAll('.tile,.atile')];
-const topLine = (i) => els.panels[i].getBoundingClientRect().top + (portrait ? 57 : 60); // onderkant van de balk
+const topLine = (i) => els.panels[i].getBoundingClientRect().top + (portrait ? els.bar.offsetHeight : 60); // onderkant van de kop
 function markSoon(i) {
   if (performance.now() - restored < 400) return;
   clearTimeout(markTimer);
@@ -146,7 +142,8 @@ function onPano(force) {
   if (!SDA) {
     const i = Math.floor(f), t = f - i;
     const off = OFFS[i] + ((OFFS[Math.min(i + 1, 3)] - OFFS[i]) * t);
-    slide = { off, first: Math.min(1, f) };
+    els.title.style.transform = `translate3d(${-RUN * f / 3}px,0,0)`;
+    els.trow.style.transform = `translate3d(${-off}px,0,0)`;
   }
   const idx = Math.round(f);
   if (idx !== cur || force === true) {
@@ -157,7 +154,7 @@ function onPano(force) {
   }
   movePlus(f);
   rewind(x);
-  drawHeader(x, f, force === true);
+  drawHeader(f);
 }
 // De plusknop hoort bij Albums en Wishlist. Vanaf 40% van de weg naar een ander tabblad zakt hij in het
 // tempo van je vinger uit beeld, en terug komt hij net zo weer omhoog. Zelfde stappen als vvhPlus in app.css.
@@ -182,74 +179,22 @@ function rewind(x) {
   });
 }
 
-// ---------- Krimpende kop ----------
-// De kop volgt de vinger: elke stand hoort bij een scrollpositie, dus er is geen omslagpunt.
-// Tijdens het vegen tussen twee panelen loopt hij vloeiend van de ene stand naar de andere.
-const SHRINK = 166;           // zoveel scrollen tot de kop klein is
-const BAR = 174;             // zoveel schuift de onderkant van de balk mee omhoog
-const BESIDE = 38;            // ruimte voor het plaatje links van de kopjes
-const FOOT = 153, CAPS = 106, TOP = 14; // voet en hoogte van de letters, en hoe dicht ze bij de bovenrand komen
+// ---------- Vaste kop ----------
+// De kop blijft altijd even groot staan. Zodra er iets onderdoor schuift, komt er glas achter; tijdens
+// het vegen loopt dat vloeiend over van het ene paneel naar het andere.
 const tops = [0, 0, 0, 0];
-let portrait = true, drawn = '', slide = { off: 0, first: 0 };
-const mix = (a, b, t) => a + (b - a) * t;
-const glassAt = (top) => clamp((top - 154) / 36, 0, 1);
+let portrait = true, glass = -1;
+const glassAt = (top) => clamp((top - 2) / 24, 0, 1);
 
-function drawHeader(x, f, force) {
+function drawHeader(f) {
   els.lbar.classList.toggle('on', tops[cur] > 40 && !els.panels[cur].classList.contains('cf-on'));
-  if (!portrait) return;
   const i = Math.min(Math.floor(f), 2), t = f - i;
-  let top = mix(clamp(tops[i], 0, BAR), clamp(tops[i + 1], 0, BAR), t);
-  if (reduceMotion()) top = top > BAR / 2 ? BAR : 0;
-  // Zolang er platen onder de kopjes door schuiven, blijft het glas dekkend
-  const glass = Math.max(glassAt(tops[i]) * Math.min(1, 2 - 2 * t), glassAt(tops[i + 1]) * Math.min(1, 2 * t));
-  const p = Math.min(1, top / SHRINK);
-
-  // Met SDA loopt het opzij schuiven via CSS; --reach bepaalt hieronder alleen hoe ver
-  if (!SDA) els.title.style.transform = `translate3d(${-RUN * (f / 3) * (1 - p)}px,0,0)`;
-
-  // Het plaatje hoort bij Albums: ze schuiven bij het vegen samen naar links weg, tot voorbij de schermrand.
-  // De ruimte ernaast verdwijnt mee, zodat elk volgend kopje gewoon links begint.
-  const beside = BESIDE * Math.min(1, p / 0.6), fixed = ROOMY.matches;
-  const away = fixed ? 0 : -(OFFS[1] + BESIDE) * p;
-  if (!SDA) {
-    els.trow.style.transform = `translate3d(${beside * (fixed ? 1 : 1 - slide.first) - slide.off}px,0,0)`;
-    els.mark.firstChild.style.transform = `translate3d(${away * slide.first}px,0,0)`;
-  }
-
-  const key = `${top.toFixed(2)}|${glass.toFixed(3)}`;
-  if (key === drawn && !force) return;
-  drawn = key;
-  if (SDA) {
-    els.title.style.setProperty('--reach', (1 - p).toFixed(4));
-    els.title.style.setProperty('--away', `${away.toFixed(2)}px`);
-    els.trow.style.setProperty('--beside', `${beside.toFixed(2)}px`);
-    els.trow.style.setProperty('--stay', `${fixed ? beside.toFixed(2) : 0}px`);
-  }
-  // De naam zakt met de kopjes mee omhoog en krimpt zodra hij de bovenrand nadert. Het plaatje komt
-  // tegelijk links naast de kopjes op, en de zoekknop verdwijnt.
-  els.mark.style.transform = `translate3d(0,${SHRINK * (1 - p)}px,0)`;
-  els.mark.style.opacity = clamp((p - 0.35) / 0.4, 0, 1);
-  els.h1.style.transform = `translate3d(0,${-SHRINK * p}px,0) scale(${clamp((FOOT - TOP - SHRINK * p) / CAPS, 0.05, 1)})`;
-  els.h1.style.opacity = clamp((0.72 - p) / 0.3, 0, 1);
-  els.search.style.opacity = clamp((0.2 - p) / 0.17, 0, 1);
-  els.search.style.visibility = p < 0.2 ? '' : 'hidden';
-  els.tabs.style.transform = `translate3d(0,${-SHRINK * p}px,0)`;
-  els.bar.style.transform = `translate3d(0,${-top}px,0)`;
-  els.bar.style.opacity = glass;
-  els.bar.classList.toggle('on', glass > 0);
-}
-
-// Nooit halverwege blijven hangen: na het loslaten schuift de kop rustig open of dicht
-let touching = false, snapTimer;
-function snapSoon(i) {
-  clearTimeout(snapTimer);
-  if (!touching && portrait) snapTimer = setTimeout(() => snap(i), 110);
-}
-function snap(i) {
-  const p = els.panels[i], top = p.scrollTop;
-  if (touching || !portrait || i !== cur || top <= 0 || top >= BAR) return;
-  const fits = p.scrollHeight - p.clientHeight >= BAR;
-  p.scrollTo({ top: fits && top > BAR / 2 ? BAR : 0, behavior: reduceMotion() ? 'auto' : 'smooth' });
+  // Zolang er platen onder de kop door schuiven, blijft het glas dekkend
+  const g = Math.max(glassAt(tops[i]) * Math.min(1, 2 - 2 * t), glassAt(tops[i + 1]) * Math.min(1, 2 * t));
+  if (g === glass) return;
+  glass = g;
+  els.bar.style.opacity = g;
+  els.bar.classList.toggle('on', g > 0);
 }
 function pullIndicator(p) {
   const ptr = p.firstChild;

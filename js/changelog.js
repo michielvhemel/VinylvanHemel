@@ -7,7 +7,7 @@ export const CHANGELOG = [
     items: [
       'De naam is bijna drie keer zo groot en loopt sierlijk door over de rand van je scherm.',
       'Veeg je naar een ander tabblad, dan schuift hij rustig mee. Bij Instellingen zie je het einde.',
-      'Scrol je omlaag, dan krimpt de naam weg en krijgen je platen de ruimte.',
+      'Ook als je scrolt blijft alles staan. Je platen schuiven er zacht vervaagd onderdoor.',
     ],
   },
   {
