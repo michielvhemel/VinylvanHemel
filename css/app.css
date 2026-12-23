@@ -54,7 +54,6 @@ img{display:block}
 .subline{font-size:13px;color:var(--grey-2)}
 .tabs{position:absolute;left:0;right:0;padding-left:20px;top:calc(var(--st) + 113px);z-index:6;pointer-events:none;will-change:transform}
 .tabs>*{pointer-events:auto}
-.tabs.fade{-webkit-mask-image:linear-gradient(90deg,transparent calc(var(--edge) - 10px),#000 var(--edge));mask-image:linear-gradient(90deg,transparent calc(var(--edge) - 10px),#000 var(--edge))}
 .trow{display:flex;width:max-content;gap:24px;white-space:nowrap;will-change:transform}
 .tab{font-size:20px;font-weight:600;line-height:28px;color:var(--grey-2);min-height:44px;position:relative;transition:color .2s}
 .tab[aria-current="page"]{color:var(--night)}
@@ -68,8 +67,6 @@ img{display:block}
    de andere kant op, zodat hij met de bolle kant onder landt. */
 .fab{--d:48px;--t:.64s cubic-bezier(.35,1.1,.45,1);position:absolute;left:50%;bottom:var(--sb);width:64px;height:64px;margin-left:-32px;z-index:8}
 .fab>*{position:absolute;left:0;top:0}
-.fab .away{position:fixed;inset:0;display:none}
-.fab.open .away{display:block}
 .fab .pill{width:64px;height:64px;border-radius:32px;transition:left var(--t),width var(--t)}
 /* Tussen plaat en kruisje evenveel ruimte als tussen plaat en rand */
 .fab.open .pill{left:calc(var(--d) * -1 - 11px);width:calc(86px + var(--d) * 2)}
@@ -526,13 +523,16 @@ img{display:block}
 .sda .pano{scroll-timeline:--pano x}
 .sda .big-title{animation:vvhTitle linear both;animation-timeline:--pano}
 .sda .trow{animation:vvhTabs linear both;animation-timeline:--pano}
+.sda .mark svg{animation:vvhMark linear both;animation-timeline:--pano}
 @keyframes vvhTitle{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(var(--pw) * -1.65 * var(--reach,1) * var(--slide)),0,0)}}
-@keyframes vvhTabs{0%{transform:translate3d(var(--o0,0px),0,0)}33.333%{transform:translate3d(var(--o1,0px),0,0)}66.667%{transform:translate3d(var(--o2,0px),0,0)}100%{transform:translate3d(var(--o3,0px),0,0)}}
+@keyframes vvhTabs{0%{transform:translate3d(calc(var(--o0,0px) + var(--beside,0px)),0,0)}33.333%{transform:translate3d(calc(var(--o1,0px) + var(--stay,0px)),0,0)}66.667%{transform:translate3d(calc(var(--o2,0px) + var(--stay,0px)),0,0)}100%{transform:translate3d(calc(var(--o3,0px) + var(--stay,0px)),0,0)}}
+@keyframes vvhMark{0%{transform:translate3d(0,0,0)}33.333%,100%{transform:translate3d(var(--away,0px),0,0)}}
 .pano-inner,.trow,.big-title{backface-visibility:hidden}
 .panel{contain:layout paint}
 @media (prefers-reduced-motion:reduce){
   .sda .big-title{animation:vvhTitle linear both!important;animation-timeline:--pano!important}
   .sda .trow{animation:vvhTabs linear both!important;animation-timeline:--pano!important}
+  .sda .mark svg{animation:vvhMark linear both!important;animation-timeline:--pano!important}
 }
 
 /* ---------- Liggend (iPhone gekanteld) ----------
