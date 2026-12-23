@@ -1,6 +1,6 @@
 // Plaat toevoegen: zoeken online, direct naar Collectie of Wishlist
 import { h, icon, recHalf, debounce, loader, emptyState, toast, nowISO, uuid, pickFile, searchField, recentList } from './util.js';
-import { state, newAlbum, saveAlbum, saveWish, addRecent, inCollection, onWishlist, putBlob } from './store.js';
+import { state, newAlbum, addAlbum, addWish, addRecent, inCollection, onWishlist, putBlob } from './store.js';
 import { openSheet, actionSheet } from './sheet.js';
 import { coverEl } from './common.js';
 import { hasToken, resolveResult, downscale } from './api.js';
@@ -11,13 +11,13 @@ import { openToken } from './settings.js';
 
 export async function addToCollection(r) {
   const fields = await resolveResult(r, { full: true });
-  const album = await saveAlbum(newAlbum(fields));
+  const album = await addAlbum(newAlbum(fields));
   try { navigator.storage?.persist?.(); } catch {}
   return album;
 }
 export async function addToWishlist(r) {
   const fields = await resolveResult(r, { full: false });
-  return saveWish({
+  return addWish({
     id: uuid(), title: fields.title, artist: fields.artist, year: fields.year, genre: fields.genre,
     coverBlobId: fields.coverBlobId, coverUrl: fields.coverUrl, coverSource: fields.coverSource,
     priority: 'ooit', discogsMasterId: fields.discogsMasterId || r.masterId, appleId: r.appleId, appleUrl: r.appleUrl, addedAt: nowISO(),
@@ -42,7 +42,7 @@ export function resultRow(r, { onAdded, onArtist } = {}) {
       if (kind === 'c') { const a = await addToCollection(r); status('✓ In collectie', a.id); toast(`${a.title} staat in je collectie`); }
       else { await addToWishlist(r); status('✓ Op wishlist'); toast(`${r.title} staat op je wishlist`); }
       onAdded && onAdded(kind);
-    } catch (e) { console.error(e); toast('Dat lukte niet. Probeer het opnieuw.'); draw(); }
+    } catch (e) { console.error(e); if (!e.told) toast('Dat lukte niet. Probeer het opnieuw.'); draw(); }
   };
   draw();
   const sub = [r.artist, r.year, r.format && r.source === 'discogs' && r.releaseId ? r.format : null].filter(Boolean).join(' · ');
@@ -173,14 +173,14 @@ export function openManual({ title = '' } = {}) {
         const fields = { title: t, artist, year: parseInt(inp.year.value, 10) || undefined };
         if (photo) Object.assign(fields, { coverBlobId: await putBlob(photo), coverSource: 'foto', coverHQ: true });
         if (kind === 'c') {
-          const a = await saveAlbum(newAlbum(fields));
+          const a = await addAlbum(newAlbum(fields));
           try { navigator.storage?.persist?.(); } catch {}
           s.close(); openAlbum(a.id); toast(`${a.title} staat in je collectie`);
         } else {
-          await saveWish({ id: uuid(), ...fields, priority: 'ooit', addedAt: nowISO() });
+          await addWish({ id: uuid(), ...fields, priority: 'ooit', addedAt: nowISO() });
           s.close(); toast(`${t} staat op je wishlist`);
         }
-      } catch (e) { console.error(e); busy = false; toast('Dat lukte niet. Probeer het opnieuw.'); }
+      } catch (e) { console.error(e); busy = false; if (!e.told) toast('Dat lukte niet. Probeer het opnieuw.'); }
     };
     s.body.append(
       h('div', { class: 'bar' }, h('h2', null, 'Zelf toevoegen'), h('button', { class: 'rbtn glass', 'aria-label': 'Sluiten', onclick: () => s.close() }, icon('close'))),

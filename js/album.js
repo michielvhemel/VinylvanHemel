@@ -1,6 +1,6 @@
 // Albumpagina (sheet), bewerken en wishlist-detail
-import { h, icon, ratingEl, fmtDate, fmtPrice, plural, toast, debounce, pickFile, clamp, todayISO } from './util.js';
-import { state, albumById, saveAlbum, deleteAlbum, wishById, saveWish, deleteWish, putBlob, delBlob, artistById, sizeFor } from './store.js';
+import { h, icon, ratingEl, fmtDate, fmtPrice, plural, toast, pickFile, clamp, parsePrice } from './util.js';
+import { state, albumById, saveAlbum, deleteAlbum, wishById, saveWish, removeWish, putBlob, delBlob, sizeFor, onChange, draftNote } from './store.js';
 import { coverEl } from './common.js';
 import { openSheet, actionSheet, layerBelow } from './sheet.js';
 import { openArtist } from './artist.js';
@@ -16,16 +16,25 @@ let lastTab = 0;
 export function openAlbum(id) {
   const a = albumById(id);
   if (!a) return;
+  let off;
   openSheet((s) => {
+    let count;
     const render = () => {
       const album = albumById(id);
       if (!album) { s.close(); return; }
+      count = album.tracks?.length;
       s.body.replaceChildren(...albumView(album, s, render));
       tint(s.el, album);
     };
     s.render = render;
     render();
-  }, { cls: 'wide' });
+    // Is de plaat verwijderd, dan sluit de pagina. Komen de nummers binnen terwijl je kijkt, dan verschijnen ze.
+    off = onChange(() => {
+      const album = albumById(id);
+      if (!album) s.close();
+      else if (album.tracks?.length !== count && lastTab === 0) render();
+    });
+  }, { cls: 'wide', onClose: () => off?.() });
 }
 
 function albumView(a, s, rerender) {
@@ -42,7 +51,7 @@ function albumView(a, s, rerender) {
       if (!back) openArtist(a.artistId);
     } }, a.artist),
     h('span', { class: 'muted', style: 'font-size:13px' }, ...metaLine(a)));
-  const rating = ratingEl(a.rating, async (v) => { const fresh = albumById(a.id); fresh.rating = v; await saveAlbum(fresh, { silent: true }); });
+  const rating = ratingEl(a.rating, (v) => { const fresh = albumById(a.id); if (fresh) { fresh.rating = v; saveAlbum(fresh, { silent: true }).catch(console.error); } });
   const names = ['Nummers', 'Info', 'Notities', 'Persing'];
   const content = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
   const seg = h('div', { class: 'seg', role: 'tablist' });
@@ -100,10 +109,27 @@ function infoTab(a) {
 function notesTab(a) {
   const ta = h('textarea', { class: 'note', 'aria-label': 'Notities', placeholder: 'Schrijf iets over deze plaat…' });
   ta.value = a.notes || '';
-  const save = debounce(async () => { const f = albumById(a.id); if (f) { f.notes = ta.value; await saveAlbum(f, { silent: true }); } }, 400);
-  ta.addEventListener('input', save);
+  const hint = h('div', { class: 'hint', role: 'status' }, 'Wordt automatisch bewaard.');
+  let timer, dirty = false;
+  const save = async () => {
+    clearTimeout(timer);
+    const f = albumById(a.id);
+    if (!dirty || !f) return;
+    dirty = false;
+    f.notes = ta.value;
+    try {
+      await saveAlbum(f, { silent: true });
+      if (!dirty) draftNote();
+      hint.textContent = 'Wordt automatisch bewaard.';
+    } catch (e) {
+      console.error(e);
+      dirty = true;
+      hint.textContent = 'Nog niet bewaard. Maak ruimte vrij op je iPhone en typ daarna verder.';
+    }
+  };
+  ta.addEventListener('input', () => { dirty = true; draftNote(a.id, ta.value); clearTimeout(timer); timer = setTimeout(save, 400); });
   ta.addEventListener('blur', save);
-  return [ta, h('div', { class: 'hint' }, 'Wordt automatisch bewaard.')];
+  return [ta, hint];
 }
 function pressTab(a) {
   const p = a.pressing || {};
@@ -115,12 +141,17 @@ function pressTab(a) {
 export function openEdit(id, onDone) {
   const orig = albumById(id);
   if (!orig) return;
+  // De plaat zoals hij was bij het openen. Bij Gereed bewaren we alleen wat hier is aangepast, zodat een
+  // hoes of beschrijving die intussen binnenkwam blijft staan.
   const a = structuredClone(orig);
   a.pressing = a.pressing || {};
-  let newCover = null; // {blobId} | {url} | {remove:true}
-  openSheet((s) => {
+  let newCover = null; // {blobId} | {url}
+  let kept = false;
+  const dropCover = () => { if (newCover?.blobId) delBlob(newCover.blobId).catch(console.warn); };
+  let isDirty = () => false, done;
+  const sheet = openSheet((s) => {
     const coverBox = h('div', { class: 'alb-cover', style: 'width:112px;height:112px;flex-basis:112px' }, coverEl(a));
-    const setCover = (c) => { newCover = c; coverBox.replaceChildren(coverEl({ coverBlobId: c.blobId, coverUrl: c.url })); };
+    const setCover = (c) => { dropCover(); newCover = c; coverBox.replaceChildren(coverEl({ coverBlobId: c.blobId, coverUrl: c.url })); };
     const changeCover = () => actionSheet({
       title: 'Wijzig cover', actions: [
         { label: 'Maak foto', fn: async () => { const f = await pickFile('image/*', 'environment'); if (f) setCover({ blobId: await putBlob(await downscale(f, 800)), src: 'foto' }); } },
@@ -182,28 +213,46 @@ export function openEdit(id, onDone) {
     };
     drawTracks();
 
-    const done = async () => {
-      a.title = inp.title.value.trim() || 'Zonder titel';
-      a.artist = inp.artist.value.trim() || 'Onbekende artiest';
-      a.year = parseInt(inp.year.value, 10) || undefined;
-      a.genre = inp.genre.value.trim() || undefined;
-      a.purchaseDate = inp.purchaseDate.value || undefined;
-      a.purchasePlace = inp.purchasePlace.value.trim() || undefined;
-      const pr = parseFloat(inp.price.value.replace(',', '.'));
-      a.price = isNaN(pr) ? undefined : pr;
-      a.pressing = {
-        label: inp.label.value.trim() || undefined, catno: inp.catno.value.trim() || undefined,
-        country: inp.country.value.trim() || undefined, year: parseInt(inp.pyear.value, 10) || undefined,
-        discogsReleaseId: a.pressing.discogsReleaseId,
-      };
-      const cleaned = tracks.filter((t) => (t.title || '').trim());
-      if (JSON.stringify(cleaned) !== JSON.stringify(orig.tracks || [])) a.trackSource = cleaned.length ? (orig.trackSource && orig.tracks?.length ? orig.trackSource : 'handmatig') : undefined;
-      a.tracks = assignSides(cleaned);
-      if (newCover) {
-        if (orig.coverBlobId && orig.coverBlobId !== newCover.blobId) await delBlob(orig.coverBlobId);
-        a.coverBlobId = newCover.blobId; a.coverUrl = newCover.blobId ? undefined : newCover.url; a.coverSource = newCover.src;
+    const text = (key) => inp[key].value.trim() || undefined;
+    const number = (key) => parseInt(inp[key].value, 10) || undefined;
+    const form = () => ({
+      title: text('title') || 'Zonder titel', artist: text('artist') || 'Onbekende artiest', year: number('year'), genre: text('genre'),
+      purchaseDate: text('purchaseDate'), purchasePlace: text('purchasePlace'), price: parsePrice(inp.price.value),
+      label: text('label'), catno: text('catno'), country: text('country'), pyear: number('pyear'),
+      tracks: tracks.filter((t) => (t.title || '').trim()).map((t) => ({ ...t })),
+    });
+    let before;
+    /** Alleen de velden die zijn aangepast */
+    const changes = () => {
+      const now = form();
+      return Object.fromEntries(Object.entries(now).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(before[k])));
+    };
+    isDirty = () => !!newCover || Object.keys(changes()).length > 0;
+
+    let busy = false;
+    done = async () => {
+      const cur = albumById(id);
+      if (busy || !cur) return;
+      busy = true;
+      const { label, catno, country, pyear, tracks: list, ...fields } = changes();
+      const next = { ...fields };
+      const press = Object.entries({ label, catno, country, year: pyear }).filter(([k]) => (k === 'year' ? 'pyear' : k) in changes());
+      if (press.length) next.pressing = { ...cur.pressing, ...Object.fromEntries(press) };
+      if (list) {
+        next.trackSource = list.length ? (cur.trackSource && cur.tracks?.length ? cur.trackSource : 'handmatig') : undefined;
+        next.tracks = assignSides(list);
       }
-      await saveAlbum(a);
+      const old = cur.coverBlobId;
+      if (newCover) Object.assign(next, { coverBlobId: newCover.blobId, coverUrl: newCover.blobId ? undefined : newCover.url, coverSource: newCover.src });
+      const undo = Object.fromEntries(Object.keys(next).map((k) => [k, cur[k]]));
+      try { await saveAlbum(Object.assign(cur, next)); } catch (e) { // het venster blijft open, zodat er niets verloren gaat
+        console.error(e);
+        Object.assign(cur, undo);
+        busy = false;
+        return;
+      }
+      kept = true;
+      if (newCover && old && old !== newCover.blobId) await delBlob(old);
       s.close();
       onDone && onDone();
     };
@@ -211,7 +260,7 @@ export function openEdit(id, onDone) {
     s.el.classList.add('grey');
     body.append(
       h('div', { class: 'navbar', style: 'padding:0;margin-top:-8px' },
-        h('button', { onclick: () => s.close() }, 'Annuleer'), h('span', { class: 'ttl' }, 'Bewerken'), h('button', { class: 'done', onclick: done }, 'Gereed')),
+        h('button', { onclick: () => s.dismiss() }, 'Annuleer'), h('span', { class: 'ttl' }, 'Bewerken'), h('button', { class: 'done', onclick: done }, 'Gereed')),
       h('div', { style: 'display:flex;flex-direction:column;align-items:center;gap:8px' }, coverBox, h('button', { class: 'link', style: 'min-height:44px', onclick: changeCover }, 'Wijzig cover')),
       h('div', { class: 'form' }, fld('Titel', 'title', a.title), fld('Artiest', 'artist', a.artist)),
       h('div', { class: 'form' }, fld('Jaar', 'year', a.year, { inputmode: 'numeric' }), fld('Genre', 'genre', a.genre),
@@ -230,9 +279,21 @@ export function openEdit(id, onDone) {
       h('div', { class: 'form' }, fld('Label', 'label', a.pressing.label), fld('Catalogusnr.', 'catno', a.pressing.catno), fld('Land', 'country', a.pressing.country), fld('Persjaar', 'pyear', a.pressing.year, { inputmode: 'numeric' })),
       h('button', { class: 'btn red', style: 'margin-top:12px', onclick: async () => {
         const i = await actionSheet({ message: 'Deze plaat met nummers, notities en cover wordt verwijderd.', actions: [{ label: 'Verwijder plaat', danger: true }] });
-        if (i === 0) { await deleteAlbum(a.id); s.close(); toast('Plaat verwijderd'); }
+        if (i === 0) { s.close(); await deleteAlbum(a.id); toast('Plaat verwijderd'); }
       } }, 'Verwijder plaat uit collectie'));
-  }, { cls: 'grey' });
+    before = form();
+  }, {
+    cls: 'grey',
+    onClose: () => { if (!kept) dropCover(); },
+    beforeClose: () => {
+      if (!isDirty()) return true;
+      actionSheet({ title: 'Wijzigingen bewaren?', message: 'Je hebt iets aan deze plaat aangepast.', cancel: 'Verder bewerken', actions: [
+        { label: 'Bewaar', bold: true, fn: () => done() },
+        { label: 'Niet bewaren', danger: true, fn: () => sheet.close() },
+      ] });
+      return false;
+    },
+  });
 }
 
 // ---------- Wishlist-item ----------
@@ -250,6 +311,10 @@ export function openWish(id) {
       h('div', { class: 'alb-head' }, h('h1', { class: 'one' }, w.title), h('span', { class: 'artist one' }, w.artist), h('span', { class: 'muted', style: 'font-size:13px' }, ...metaLine(w)))),
       h('div', { class: 'main' }, h('span', { class: 'seclabel', style: 'text-align:center' }, 'Prioriteit'), prio,
       h('button', { class: 'btn gold', style: 'margin-top:12px', onclick: () => { s.close(); buy(w); } }, 'Gekocht: zet in collectie'),
-      h('button', { class: 'btn red', onclick: async () => { await deleteWish(w.id); s.close(); toast('Van wishlist gehaald'); } }, 'Verwijder van wishlist')));
+      h('button', { class: 'btn red', onclick: async () => {
+        s.close();
+        const undo = await removeWish(w.id);
+        if (undo) toast(`${w.title} is van je wishlist gehaald`, { label: 'Ongedaan maken', fn: () => undo().catch(console.error) });
+      } }, 'Verwijder van wishlist')));
   }, { cls: 'white wide' });
 }

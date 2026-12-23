@@ -49,7 +49,7 @@ function tipCard(tip, artist) {
     try {
       await addToWishlist({ source: 'mb', rgId: tip.id, title: tip.title, artist: artist.name, year: tip.year, genre: tip.genre, cover: thumb.replace('250', '1200') });
       toast(`${tip.title} staat op je wishlist`);
-    } catch (e) { console.error(e); btn.disabled = false; btn.textContent = 'Zet op wishlist'; toast('Dat lukte niet. Probeer het opnieuw.'); }
+    } catch (e) { console.error(e); btn.disabled = false; btn.textContent = 'Zet op wishlist'; if (!e.told) toast('Dat lukte niet. Probeer het opnieuw.'); }
   };
   return h('div', { class: 'card tip' }, wish ? thumbEl(wish) : coverEl({ coverUrl: thumb }),
     h('div', { class: 'txt' }, h('span', { class: 'kick' }, 'Kooptip'), h('b', null, tip.title, h('span', { class: 'yr' }, ` ${tip.year}`)), h('p', null, tip.why), btn));

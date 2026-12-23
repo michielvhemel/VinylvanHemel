@@ -11,7 +11,8 @@ function frame(cb) { requestAnimationFrame(() => requestAnimationFrame(cb)); }
 /**
  * Sheet die van onder opkomt. Veeg omlaag om te sluiten: vanaf het grijze balkje altijd,
  * elders als de inhoud helemaal bovenaan staat.
- * opts: { cls: 'white'|'grey', onClose, scrim: true }
+ * opts: { cls: 'white'|'grey', onClose, beforeClose }
+ * `beforeClose` geldt als de gebruiker zelf sluit (ernaast tikken, omlaag vegen, `dismiss`): geeft hij false, dan blijft de sheet open.
  * Geeft { el, body, close } terug.
  */
 export function openSheet(build, opts = {}) {
@@ -31,8 +32,9 @@ export function openSheet(build, opts = {}) {
       opts.onClose && opts.onClose(result);
     },
   };
+  api.dismiss = () => { if (!opts.beforeClose || opts.beforeClose()) api.close(); };
   const opened = performance.now();
-  scrim.addEventListener('click', () => { if (performance.now() - opened > 400) api.close(); }); // dubbeltik sluit niet meteen
+  scrim.addEventListener('click', () => { if (performance.now() - opened > 400) api.dismiss(); }); // dubbeltik sluit niet meteen
   build(api);
   layers().append(layer);
   stack.push(api);
@@ -71,7 +73,7 @@ function dragToClose(sheet, body, api) {
     const v = dy / Math.max(1, performance.now() - t0);
     sheet.classList.remove('drag');
     sheet.style.transform = '';
-    if (active && (dy > 120 || v > 0.6)) api.close();
+    if (active && (dy > 120 || v > 0.6)) api.dismiss();
     y0 = null; active = false;
   };
   sheet.addEventListener('touchend', end);

@@ -178,7 +178,7 @@ async function look(id) {
   const now = albumById(id);
   if (!now || nameOf(now) !== of) return null; // intussen verwijderd of hernoemd
   now.about = { of, at: nowISO(), ...hit };
-  await saveAlbum(now, { silent: true });
+  await saveAlbum(now, { silent: true, quiet: true });
   return hit;
 }
 let running = false;

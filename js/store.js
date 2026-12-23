@@ -1,6 +1,6 @@
 // Gegevens in het geheugen + opslag in IndexedDB.
 import { db } from './db.js';
-import { uuid, norm, nowISO, todayISO, collator, sleep } from './util.js';
+import { uuid, norm, nowISO, todayISO, collator, sleep, toast } from './util.js';
 
 export const state = {
   albums: [], artists: [], wishlist: [],
@@ -12,12 +12,33 @@ const listeners = new Set();
 export const onChange = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 const emit = (what) => listeners.forEach((fn) => fn(what));
 
+/** Meldt dat bewaren niet lukte. `e.told` voorkomt een tweede melding. */
+function tell(e) {
+  const full = e?.name === 'QuotaExceededError';
+  toast(full ? 'Je iPhone heeft geen ruimte meer. Dit is niet bewaard.' : 'Bewaren lukte niet. Probeer het opnieuw.', null, 6000);
+  if (e) e.told = true;
+}
+
 export async function load() {
   const [albums, artists, wishlist, settings, recent, loose] = await Promise.all([
     db.all('albums'), db.all('artists'), db.all('wishlist'), db.kvGet('settings', null), db.kvGet('recent', []), db.kvGet('loose', []),
   ]);
   Object.assign(state, { albums, artists, wishlist, recent, loose });
   if (settings) Object.assign(state.settings, settings);
+  await rescueNote().catch(console.warn);
+}
+
+// Een notitie waar je nog aan typt, staat ook meteen in dit geheugen. Sluit de app halverwege, dan is hij er de volgende keer nog.
+const DRAFT = 'vvh-notitie';
+/** Onthoudt wat er getypt is; zonder `id` is alles bewaard en mag het weg. */
+export function draftNote(id, notes) {
+  try { if (id) localStorage.setItem(DRAFT, JSON.stringify({ id, notes })); else localStorage.removeItem(DRAFT); } catch {}
+}
+async function rescueNote() {
+  const d = JSON.parse(localStorage.getItem(DRAFT) || 'null');
+  const a = d && albumById(d.id);
+  if (a && a.notes !== d.notes) { a.notes = d.notes; await saveAlbum(a, { silent: true, quiet: true }); }
+  draftNote();
 }
 
 // ---------- Blobs (covers en foto's) ----------
@@ -207,34 +228,56 @@ export function newAlbum(fields = {}) {
     addedAt: t, updatedAt: t, ...fields,
   };
 }
-export async function saveAlbum(album, { silent } = {}) {
+/** Zet een nieuwe plaat in de collectie. */
+export const addAlbum = (album) => store(album, true, {});
+/**
+ * Bewaart een bestaande plaat. Is die intussen verwijderd, dan gebeurt er niets en komt er null terug:
+ * werk op de achtergrond kan een verwijderde plaat dus nooit terugzetten.
+ * `quiet`: geen melding als het bewaren mislukt.
+ */
+export const saveAlbum = (album, opts = {}) => store(album, false, opts);
+async function store(album, fresh, { silent, quiet }) {
+  if (!fresh && !albumById(album.id)) return null;
   const artist = await ensureArtist(album.artist, album._discogsArtistId);
   delete album._discogsArtistId;
   album.artist = artist.name;
   album.artistId = artist.id;
   album.updatedAt = nowISO();
   const i = state.albums.findIndex((a) => a.id === album.id);
+  if (i < 0 && !fresh) { await cleanupArtists(); return null; }
   if (i >= 0) state.albums[i] = album; else state.albums.push(album);
-  await db.put('albums', album);
+  try { await db.put('albums', album); } catch (e) {
+    if (i < 0) state.albums = state.albums.filter((x) => x !== album);
+    if (!quiet) tell(e);
+    throw e;
+  }
   await cleanupArtists();
   if (!silent) emit('albums');
   return album;
 }
-export async function deleteAlbum(id) {
+export async function deleteAlbum(id, { keepCover } = {}) {
   const a = albumById(id);
   if (!a) return;
   state.albums = state.albums.filter((x) => x.id !== id);
   await db.del('albums', id);
-  if (a.coverBlobId) await delBlob(a.coverBlobId);
+  if (a.coverBlobId && !keepCover) await delBlob(a.coverBlobId);
   await cleanupArtists();
   emit('albums');
 }
 
 // ---------- Wishlist ----------
-export async function saveWish(w) {
+export const addWish = (w) => storeWish(w, true, {});
+/** Bewaart een plaat die op de wishlist staat; staat hij er niet meer op, dan gebeurt er niets. */
+export const saveWish = (w, opts = {}) => storeWish(w, false, opts);
+async function storeWish(w, fresh, { quiet }) {
   const i = state.wishlist.findIndex((x) => x.id === w.id);
+  if (i < 0 && !fresh) return null;
   if (i >= 0) state.wishlist[i] = w; else state.wishlist.push(w);
-  await db.put('wishlist', w);
+  try { await db.put('wishlist', w); } catch (e) {
+    if (i < 0) state.wishlist = state.wishlist.filter((x) => x !== w);
+    if (!quiet) tell(e);
+    throw e;
+  }
   emit('wishlist');
   return w;
 }
@@ -245,6 +288,17 @@ export async function deleteWish(id, { keepCover } = {}) {
   await db.del('wishlist', id);
   if (w.coverBlobId && !keepCover) await delBlob(w.coverBlobId);
   emit('wishlist');
+}
+/** Haalt een plaat van de wishlist en geeft een functie terug die dat ongedaan maakt, met hoes en al. */
+export async function removeWish(id) {
+  const w = wishById(id);
+  if (!w) return null;
+  const cover = w.coverBlobId ? await db.get('blobs', w.coverBlobId) : null;
+  await deleteWish(id);
+  return async () => {
+    if (cover) await db.put('blobs', cover);
+    await addWish(w);
+  };
 }
 export const wishSorted = () => [...state.wishlist].sort((a, b) =>
   (a.priority === 'hoog' ? 0 : 1) - (b.priority === 'hoog' ? 0 : 1) || (b.addedAt || '').localeCompare(a.addedAt || ''));
@@ -257,8 +311,18 @@ export async function wishToAlbum(w, extra = {}) {
     discogsMasterId: w.discogsMasterId, appleId: w.appleId, appleUrl: w.appleUrl,
     purchaseDate: todayISO(), ...extra,
   });
+  // Eerst de plaat bewaren: gaat dat mis, dan staat hij nog gewoon op de wishlist
+  await addAlbum(album);
   await deleteWish(w.id, { keepCover: true });
-  return saveAlbum(album);
+  return album;
+}
+/** Zet een net gekochte plaat terug op de wishlist. */
+export async function undoBuy(w, albumId) {
+  const a = albumById(albumId);
+  if (!a) return;
+  // De hoes kan intussen vervangen zijn door een scherpere
+  await addWish({ ...w, coverBlobId: a.coverBlobId, coverUrl: a.coverUrl, coverSource: a.coverSource });
+  await deleteAlbum(albumId, { keepCover: true });
 }
 
 // ---------- Instellingen / recent ----------

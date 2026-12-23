@@ -2,6 +2,16 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.38', date: '23 december 2026', title: 'Niets raakt meer kwijt',
+    intro: 'Wat je verwijdert blijft weg, en wat je typt blijft staan.',
+    items: [
+      'Een verwijderde plaat komt niet meer vanzelf terug, en een notitie blijft bewaard, ook als je de app meteen sluit.',
+      'Stop je halverwege het bewerken, dan vraagt de app eerst of je je wijzigingen wilt bewaren.',
+      'Per ongeluk iets van je wishlist gehaald of op Gekocht gezet? Je maakt het met één tik ongedaan.',
+      'Prijzen als 1.250,00 en € 25 komen goed over, en is je iPhone vol, dan zegt de app dat eerlijk.',
+    ],
+  },
+  {
     version: '1.0.37', date: '23 december 2026', title: 'Het verhaal bij je plaat',
     intro: 'Onder je rating lees je nu wat een plaat zo bijzonder maakt.',
     items: [

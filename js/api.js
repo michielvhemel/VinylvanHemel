@@ -500,6 +500,7 @@ export async function upgradeCovers(list, save) {
     for (const a of list) {
       if (a.check) continue; // eerst moet duidelijk zijn welke plaat het is
       if (a.coverSource === 'foto' || (a.coverHQ && (a.coverBlobId || a.coverUrl))) continue;
+      const was = { ...a }; // tijdens het ophalen kan de plaat veranderen
       let url = await appleCover(a.artist, a.title);
       if (!url && !appleAvailable()) break; // Apple is even niet bereikbaar: volgende keer verder
       const src = url ? 'apple' : null;
@@ -507,10 +508,9 @@ export async function upgradeCovers(list, save) {
       if (!url && a.discogsMasterId && hasToken()) {
         try { const m = await discogsMaster(a.discogsMasterId); url = m.images?.[0]?.uri; } catch {}
       }
-      if (!url) { a.coverHQ = true; await save(a, null); continue; }
+      if (!url) { await save(was); continue; }
       const s = await storeImage(url);
-      if (s.blobId) { if (src) a.coverSource = src; await save(a, s.blobId); n++; }
-      else { a.coverHQ = true; await save(a, null); }
+      if (await save(was, s.blobId, src) && s.blobId) n++;
       await new Promise((r) => setTimeout(r, 4000)); // rustig aan, zodat zoeken altijd voorgaat
     }
   } finally { upBusy = false; }
