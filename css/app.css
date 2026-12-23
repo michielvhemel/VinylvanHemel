@@ -65,7 +65,7 @@ img{display:block}
 .topbar.on{visibility:visible}
 .topbar.glass{background:rgba(255,255,255,.72)}
 /* Plaatknop (js/fab.js). Elke helft zit aan een arm die een halve cirkel draait; de helft zelf draait
-   mee, zodat hij met de bolle kant boven landt, als het logo. */
+   de andere kant op, zodat hij met de bolle kant onder landt. */
 .fab{--d:68px;--t:.64s cubic-bezier(.35,1.1,.45,1);position:absolute;left:50%;bottom:var(--sb);width:64px;height:64px;margin-left:-32px;z-index:8}
 .fab>*{position:absolute;left:0;top:0}
 .fab .away{position:fixed;inset:0;display:none}
@@ -77,12 +77,13 @@ img{display:block}
 .fab .arm.l{transform-origin:calc(26px - var(--d) / 2) 50%}
 .fab .arm.r{transform-origin:calc(26px + var(--d) / 2) 50%}
 .fab .half{display:block;transition:transform var(--t)}
+.fab .pick svg:last-child :is(path,rect,circle){stroke-width:2.2}
 .fab .groove{transition:opacity .2s}
 .fab.open .arm{visibility:visible;transition:transform var(--t),visibility 0s}
-.fab.open .arm.l{transform:translateY(13px) rotate(-180deg)}
-.fab.open .arm.l .half{transform:rotate(-90deg) scale(1.1)}
-.fab.open .arm.r{transform:translateY(13px) rotate(180deg)}
-.fab.open .arm.r .half{transform:rotate(90deg) scale(1.1)}
+.fab.open .arm.l{transform:translateY(-14px) rotate(-180deg)}
+.fab.open .arm.l .half{transform:rotate(90deg) scale(1.1)}
+.fab.open .arm.r{transform:translateY(-14px) rotate(180deg)}
+.fab.open .arm.r .half{transform:rotate(-90deg) scale(1.1)}
 .fab.open .groove{opacity:0;transition-delay:.3s}
 /* Dicht ligt er één hele plaat, zonder naad in het midden */
 .fab .disc{transition:visibility 0s .62s}
@@ -93,7 +94,8 @@ img{display:block}
 .fab.open .core svg{transform:rotate(45deg) scale(.72)}
 .fab .pick{width:64px;height:64px;color:var(--sunlight);visibility:hidden;opacity:0;transition:opacity .12s,visibility 0s .12s,transform .2s var(--ease-spring)}
 .fab .pick svg{position:absolute;left:0;top:0}
-.fab .pick svg:last-child{left:22px;top:24.5px;width:20px;height:20px}
+.fab .pick svg:last-child{left:24px;top:22.5px;width:16px;height:16px}
+.fab .pick.l svg:last-child{left:23.7px} /* de lijst is links iets lichter getekend */
 .fab .pick.l{left:calc(var(--d) * -1)}
 .fab .pick.r{left:var(--d)}
 .fab.open .pick{visibility:visible;opacity:1;transition:opacity .22s .4s,visibility 0s .4s,transform .2s var(--ease-spring)}

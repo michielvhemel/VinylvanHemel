@@ -11,14 +11,14 @@ const half = (left) => {
   const c = left ? 'l' : 'r', x = left ? 0 : 25.7;
   return svg(`<svg class="half" width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><clipPath id="fab-${c}"><path d="M${x} 0h26.3v52H${x}z"/></clipPath><g clip-path="url(#fab-${c})"><circle cx="26" cy="26" r="26" fill="#1D1D1F"/><g class="groove">${GROOVES}</g></g></svg>`);
 };
-// Eenmaal geland is elke helft het logo: een opkomende plaat boven de horizon, met het icoon als gouden label
-const RISEN = '<svg class="risen" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><path d="M3.4 45a28.6 28.6 0 0 1 57.2 0z" fill="#1D1D1F"/><path d="M9.6 35.2A24 24 0 0 1 17.6 26M46.4 26A24 24 0 0 1 54.4 35.2" fill="none" stroke="#8E8E93" stroke-width="1.6" stroke-linecap="round"/><rect x="3.4" y="46.3" width="57.2" height="3.2" rx="1.6" fill="#1D1D1F"/></svg>';
+// Eenmaal geland is elke helft het logo ondersteboven, met het icoon als gouden label
+const BOWL = '<svg class="bowl" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><path d="M3.4 18a28.6 28.6 0 0 0 57.2 0z" fill="#1D1D1F"/><path d="M9.6 27.8A24 24 0 0 0 17.6 37M46.4 37A24 24 0 0 0 54.4 27.8" fill="none" stroke="#8E8E93" stroke-width="1.6" stroke-linecap="round"/></svg>';
 
 /** Losse plaatknop, voor de lage balk in liggende stand. */
 export const vinylPlus = (props) => h('button', { ...props, class: 'vplus' }, disc('<path d="M26 17v18M17 26h18" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'));
 
 export function mountFab() {
-  const pick = (cls, label, name, fn) => h('button', { class: `pick ${cls}`, 'aria-label': label, tabindex: '-1', onclick: () => { set(false); fn(); } }, svg(RISEN), icon(name));
+  const pick = (cls, label, name, fn) => h('button', { class: `pick ${cls}`, 'aria-label': label, tabindex: '-1', onclick: () => { set(false); fn(); } }, svg(BOWL), icon(name));
   const list = pick('l', 'Zoek een plaat', 'list', () => openAdd());
   const photo = pick('r', 'Scan de hoes of barcode', 'camera', () => openCamera('hoes'));
   const main = h('button', { class: 'core', 'aria-label': 'Plaat toevoegen', 'aria-expanded': 'false', onclick: () => set(!open) },
