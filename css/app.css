@@ -204,6 +204,11 @@ img{display:block}
 .sheet.grey{background:#F2F2F7}
 .sheet.on{transform:translateY(0)}
 .sheet.drag{transition:none}
+/* Knoppen die met de pagina meescrollen: zonder vervaging vrijwel hetzelfde beeld, maar veel lichter */
+.sheet .glass{-webkit-backdrop-filter:none;backdrop-filter:none}
+/* Glas dat helemaal schuilgaat onder een stilliggend venster (js/sheet.js). De kop blijft: die zie je nog boven het venster.
+   Op bredere schermen blijft de pagina naast het venster zichtbaar, dus daar niet. */
+@media (max-width:600px){.under .glass:not(.topbar){-webkit-backdrop-filter:none;backdrop-filter:none}}
 .sheet .grab{align-self:center;width:36px;height:5px;border-radius:3px;background:#c7c7cc;margin:8px 0 2px;flex:0 0 auto}
 .sheet .body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 20px calc(var(--sb) + 24px);display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
 .sheet .bar{display:flex;justify-content:space-between;align-items:center;min-height:44px;gap:8px}

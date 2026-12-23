@@ -6,6 +6,14 @@ const stack = [];
 export const topLayer = () => stack[stack.length - 1];
 export const layerBelow = (api) => stack[stack.indexOf(api) - 1];
 
+// Ligt er een venster stil bovenop, dan hoeft het glas eronder niet te rekenen (.under in css/app.css).
+// Zodra het venster beweegt, staat het glas er weer.
+const settled = new Set();
+function settle(api, still) {
+  if (still) settled.add(api); else settled.delete(api);
+  document.getElementById('app').classList.toggle('under', settled.size > 0);
+}
+
 function frame(cb) { requestAnimationFrame(() => requestAnimationFrame(cb)); }
 
 /**
@@ -20,11 +28,15 @@ export function openSheet(build, opts = {}) {
   const body = h('div', { class: 'body' });
   const sheet = h('div', { class: 'sheet ' + (opts.cls || ''), role: 'dialog', 'aria-modal': 'true' }, h('div', { class: 'grab', 'aria-hidden': 'true' }), body);
   const layer = h('div', { style: 'position:absolute;inset:0' }, scrim, sheet);
-  let closed = false;
+  let closed = false, rest;
   const api = {
     el: sheet, body, layer,
+    /** Het venster komt in beweging, of schuift naar zijn plek en ligt daarna stil */
+    moving() { clearTimeout(rest); settle(api, false); },
+    landing() { clearTimeout(rest); rest = setTimeout(() => settle(api, true), 420); },
     close(result) {
       if (closed) return; closed = true;
+      api.moving();
       sheet.classList.remove('on'); scrim.classList.remove('on');
       layer.style.pointerEvents = 'none'; // tijdens het wegschuiven meteen verder kunnen
       const i = stack.indexOf(api); if (i >= 0) stack.splice(i, 1);
@@ -39,6 +51,7 @@ export function openSheet(build, opts = {}) {
   layers().append(layer);
   stack.push(api);
   frame(() => { sheet.classList.add('on'); scrim.classList.add('on'); });
+  api.landing();
   dragToClose(sheet, body, api);
   return api;
 }
@@ -62,7 +75,7 @@ function dragToClose(sheet, body, api) {
       if (dy < 0 && body.scrollTop > 0) { y0 = null; return; } // omhoog vegen blijft gewoon scrollen
       if (dy > 0 && e.cancelable) e.preventDefault(); // meteen, anders begint de inhoud te scrollen
     }
-    if (!active && dy > 8 && (grabbed || body.scrollTop <= 0)) { active = true; sheet.classList.add('drag'); }
+    if (!active && dy > 8 && (grabbed || body.scrollTop <= 0)) { active = true; api.moving(); sheet.classList.add('drag'); }
     if (active) {
       if (e.cancelable) e.preventDefault();
       sheet.style.transform = `translateY(${Math.max(0, dy)}px)`;
@@ -73,7 +86,10 @@ function dragToClose(sheet, body, api) {
     const v = dy / Math.max(1, performance.now() - t0);
     sheet.classList.remove('drag');
     sheet.style.transform = '';
-    if (active && (dy > 120 || v > 0.6)) api.dismiss();
+    if (active) {
+      api.landing(); // ook als sluiten niet doorgaat; sluit hij wel, dan zet close() dit weer uit
+      if (dy > 120 || v > 0.6) api.dismiss();
+    }
     y0 = null; active = false;
   };
   sheet.addEventListener('touchend', end);

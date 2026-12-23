@@ -2,6 +2,15 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.43', date: '23 december 2026', title: 'Lichter scrollen',
+    intro: 'Een geopend album of een geopende artiest scrollt met veel minder werk voor je iPhone.',
+    items: [
+      'Wat achter de open pagina schuilgaat, rekent niet meer mee terwijl jij scrolt.',
+      'De ronde knoppen bovenaan zijn lichter gemaakt en zien er vrijwel hetzelfde uit.',
+      'Sluiten met een veeg omlaag werkt zoals je gewend bent.',
+    ],
+  },
+  {
     version: '1.0.41', date: '23 december 2026', title: 'Gewoon verder bladeren',
     intro: 'De opengevouwen plusknop zit je niet meer in de weg.',
     items: [
