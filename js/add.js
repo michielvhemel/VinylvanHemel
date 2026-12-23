@@ -10,6 +10,7 @@ import { openAlbum, openWish } from './album.js';
 import { buy } from './panorama.js';
 import { splitEdition } from './names.js';
 import { openToken } from './settings.js';
+import { onWishlistTab } from './panorama.js';
 
 // Twee keer tikken terwijl de plaat nog wordt opgehaald, geeft toch één plaat
 const adding = new Map();
@@ -47,6 +48,9 @@ onChange((what) => {
   for (const ref of rows) { const draw = ref.deref(); if (draw) draw(); else rows.delete(ref); }
 });
 
+// Waar de plaat heen gaat: de gouden knop staat voorop. Op het tabblad Wishlist is dat de wishlist, anders de collectie.
+const order = (make) => (onWishlistTab() ? ['w', 'c'] : ['c', 'w']).map((kind, i) => make(kind, i ? 'soft' : 'gold'));
+
 /** Resultaatregel met knoppen Collectie / Wishlist. Met `onArtist` opent een tik op de tekst alles van die artiest. */
 export function resultRow(r, { onAdded, onArtist } = {}) {
   const acts = h('div', { class: 'acts' });
@@ -66,8 +70,7 @@ export function resultRow(r, { onAdded, onArtist } = {}) {
       return;
     }
     acts.replaceChildren(
-      h('button', { class: 'btn gold', onclick: () => run('c') }, 'Collectie'),
-      h('button', { class: 'btn soft', onclick: () => run('w') }, 'Wishlist'));
+      ...order((kind, cls) => h('button', { class: `btn ${cls}`, onclick: () => run(kind) }, kind === 'c' ? 'Collectie' : 'Wishlist')));
   };
   const run = async (kind) => {
     busy = true;
@@ -227,8 +230,7 @@ export function openManual({ title = '' } = {}) {
       h('div', { class: 'bar' }, h('h2', null, 'Zelf toevoegen'), h('button', { class: 'rbtn glass', 'aria-label': 'Sluiten', onclick: () => s.close() }, icon('close'))),
       h('div', { style: 'display:flex;flex-direction:column;align-items:center;gap:8px' }, cover, pick),
       h('div', { class: 'form' }, fld('Titel', 'title', title), fld('Artiest', 'artist', ''), fld('Jaar', 'year', '', { inputmode: 'numeric', maxlength: '4' })),
-      h('button', { class: 'btn gold', style: 'margin-top:4px', onclick: () => add('c') }, 'Zet in collectie'),
-      h('button', { class: 'btn soft', onclick: () => add('w') }, 'Zet op wishlist'),
+      ...order((kind, cls) => h('button', { class: `btn ${cls}`, onclick: () => add(kind) }, kind === 'c' ? 'Zet in collectie' : 'Zet op wishlist')),
       h('p', { class: 'hint', style: 'margin:0' }, 'Nummers, genre en persing vul je later aan met het potlood bij de plaat.'));
   }, { cls: 'grey', onClose: () => { if (shown) setTimeout(() => URL.revokeObjectURL(shown), 500); } });
 }
