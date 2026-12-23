@@ -1,6 +1,7 @@
 // Online bronnen: Discogs (zoeken, nummers, persing) en Apple iTunes (covers).
 import { state, putBlob, cleanArtistName, saveArtist } from './store.js';
-import { norm } from './util.js';
+import { norm, sleep } from './util.js';
+import { nameKey, splitEdition } from './names.js';
 
 const DG = 'https://api.discogs.com';
 export const hasToken = () => !!(state.settings.discogsToken || '').trim();
@@ -36,15 +37,21 @@ export const applePauseLeft = () => Math.max(0, applePause - Date.now());
 async function appleGet(url) {
   if (appleCache.has(url)) return appleCache.get(url);
   if (!appleAvailable()) throw new Error('apple-pauze');
-  let d, status = 0;
-  const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), 7000);
-  try {
-    const res = await fetch(url, { signal: ctl.signal, credentials: 'omit' });
-    status = res.status;
-    if (res.ok) d = await res.json();
-  } catch {} finally { clearTimeout(t); }
+  let d, status = 0, slow = false;
+  // Weigert Apple even, dan helpt een tweede keer vragen vaak al
+  for (let turn = 0; turn < 2 && !d; turn++) {
+    if (turn) await sleep(1200);
+    const ctl = new AbortController();
+    const t = setTimeout(() => { slow = true; ctl.abort(); }, 6000);
+    try {
+      const res = await fetch(url, { signal: ctl.signal, credentials: 'omit' });
+      status = res.status;
+      if (res.ok) d = await res.json();
+    } catch {} finally { clearTimeout(t); }
+    if (status !== 403 && status !== 429) break;
+  }
   if (!d) {
+    if (slow) { applePause = Date.now() + 30000; throw new Error('traag'); }
     if (status === 403 || status === 429) { applePause = Date.now() + 10000; throw new Error('apple-druk'); }
     try { d = await jsonp(url, 7000); } catch (e) { applePause = Date.now() + 30000; throw e; }
   }
@@ -95,9 +102,6 @@ export function appleLink(a) {
 }
 
 // ---------- Artiest herkennen ----------
-// Vergelijkbare naam: zonder accenten, leestekens, haakjes en 'The'
-export const nameKey = (s) => norm(s).replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/&/g, ' and ').replace(/['’`]/g, '')
-  .replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/^the /, '');
 /**
  * Zet de albums van de gezochte artiest bovenaan, in de volgorde van de bron.
  * Geeft { results, artist, count }: de eerste `count` resultaten zijn van `artist`.
@@ -329,6 +333,9 @@ export async function resolveResult(r, { full = true } = {}) {
     if (!out.coverUrl) { out.coverUrl = s.url; out.coverSource = u === apple ? 'apple' : r.source === 'mb' ? 'musicbrainz' : 'discogs'; }
   }
   if (out.coverBlobId) { delete out.coverUrl; out.coverHQ = true; }
+  // "(Deluxe Edition)" en dergelijke horen bij de persing, niet in de titel
+  const { title, edition } = splitEdition(out.title);
+  if (edition) { out.title = title; out.pressing = { ...out.pressing, edition }; }
   return out;
 }
 function fromRelease(rel) {
@@ -346,18 +353,21 @@ function fromRelease(rel) {
   return o;
 }
 
-// Nummers bijhalen voor een plaat (bijv. na 'Gekocht' van de wishlist)
+/** Nummers bijhalen voor een plaat (bijv. na 'Gekocht' van de wishlist): { tracks, trackSource }, of null. */
 export async function fetchTracksFor(album) {
-  try {
-    if (album.discogsMasterId && hasToken()) {
-      const m = await discogsMaster(album.discogsMasterId);
-      if (m.artists?.[0]) album._discogsArtistId = m.artists[0].id;
-      return mapTracklist(m.tracklist);
-    }
-    if (album.appleId && appleAvailable()) return await appleTracks(album.appleId);
-    if (album.mbReleaseGroupId) return (await mbResolve({ rgId: album.mbReleaseGroupId }, true)).tracks || [];
-  } catch (e) { console.warn(e); }
-  return [];
+  const asks = [
+    ['discogs', album.discogsMasterId && hasToken() && (async () => mapTracklist((await discogsMaster(album.discogsMasterId)).tracklist))],
+    ['apple', album.appleId && (() => appleTracks(album.appleId))],
+    ['musicbrainz', async () => {
+      const rgId = album.mbReleaseGroupId || await mbAlbumId(album.artist, album.title);
+      return rgId ? (await mbResolve({ rgId }, true)).tracks : [];
+    }],
+  ];
+  for (const [trackSource, ask] of asks) {
+    if (!ask) continue;
+    try { const tracks = await ask(); if (tracks?.length) return { tracks, trackSource }; } catch (e) { console.warn(e); }
+  }
+  return null;
 }
 
 // ---------- MusicBrainz + Cover Art Archive (gratis, geen account, werkt overal) ----------
@@ -369,10 +379,17 @@ export async function mb(path, params = {}, tries = 2) {
   mbLast = Math.max(Date.now(), mbLast + 1100);
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   const qs = new URLSearchParams({ ...params, fmt: 'json' });
-  const res = await fetch(`${MB}${path}?${qs}`, { headers: { Accept: 'application/json' }, credentials: 'omit' });
-  if (res.status >= 500 && tries > 0) { await new Promise((r) => setTimeout(r, 1500)); return mb(path, params, tries - 1); }
-  if (!res.ok) throw new Error('musicbrainz-' + res.status);
-  return res.json();
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 12000);
+  let status;
+  try {
+    const res = await fetch(`${MB}${path}?${qs}`, { headers: { Accept: 'application/json' }, credentials: 'omit', signal: ctl.signal });
+    if (res.ok) return await res.json();
+    status = res.status;
+  } finally { clearTimeout(t); }
+  if (status < 500 || !tries) throw new Error('musicbrainz-' + status);
+  await sleep(1500);
+  return mb(path, params, tries - 1);
 }
 const caa = (kind, id, size) => `https://coverartarchive.org/${kind}/${id}/front-${size}`;
 const credit = (ac) => cleanArtistName((ac || []).map((a) => a.name + (a.joinphrase || '')).join('').trim());

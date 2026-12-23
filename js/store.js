@@ -1,6 +1,7 @@
 // Gegevens in het geheugen + opslag in IndexedDB.
 import { db } from './db.js';
 import { uuid, norm, nowISO, todayISO, collator, sleep, toast } from './util.js';
+import { albumKey } from './names.js';
 
 export const state = {
   albums: [], artists: [], wishlist: [],
@@ -185,8 +186,11 @@ export function latestAlbumOf(artistId) {
   return state.albums.filter((a) => a.artistId === artistId && (a.coverBlobId || a.coverUrl))
     .sort((a, b) => (b.addedAt || '').localeCompare(a.addedAt || ''))[0];
 }
-export const inCollection = (title, artist) => state.albums.find((a) => norm(a.title) === norm(title) && norm(a.artist) === norm(artist));
-export const onWishlist = (title, artist) => state.wishlist.find((w) => norm(w.title) === norm(title) && norm(w.artist) === norm(artist));
+// Dezelfde naam gaat voor, anders telt ook een andere uitgave: "Rumours (Deluxe Edition)" is dezelfde plaat als "Rumours"
+const lookup = (list, title, artist) => list.find((x) => norm(x.title) === norm(title) && norm(x.artist) === norm(artist))
+  || list.find((x) => albumKey(x.title, x.artist) === albumKey(title, artist));
+export const inCollection = (title, artist) => lookup(state.albums, title, artist);
+export const onWishlist = (title, artist) => lookup(state.wishlist, title, artist);
 
 // ---------- Artiesten ----------
 export const cleanArtistName = (n) => (n || '').replace(/\s*\(\d+\)$/, '').replace(/\*$/, '').trim();
@@ -308,7 +312,8 @@ export async function wishToAlbum(w, extra = {}) {
   const album = newAlbum({
     title: w.title, artist: w.artist, year: w.year, genre: w.genre,
     coverBlobId: w.coverBlobId, coverUrl: w.coverUrl, coverSource: w.coverSource,
-    discogsMasterId: w.discogsMasterId, appleId: w.appleId, appleUrl: w.appleUrl,
+    discogsMasterId: w.discogsMasterId, appleId: w.appleId, appleUrl: w.appleUrl, mbReleaseGroupId: w.mbReleaseGroupId,
+    ...(w.edition ? { pressing: { edition: w.edition } } : {}),
     purchaseDate: todayISO(), ...extra,
   });
   // Eerst de plaat bewaren: gaat dat mis, dan staat hij nog gewoon op de wishlist

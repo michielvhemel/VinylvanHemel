@@ -1,55 +1,93 @@
 // Plaat toevoegen: zoeken online, direct naar Collectie of Wishlist
 import { h, icon, recHalf, debounce, loader, emptyState, toast, nowISO, uuid, pickFile, searchField, recentList } from './util.js';
-import { state, newAlbum, addAlbum, addWish, addRecent, inCollection, onWishlist, putBlob } from './store.js';
+import { state, albumById, onChange, newAlbum, addAlbum, addWish, addRecent, inCollection, onWishlist, putBlob } from './store.js';
 import { openSheet, actionSheet } from './sheet.js';
 import { coverEl } from './common.js';
 import { hasToken, resolveResult, downscale } from './api.js';
 import { searchOnline, albumsOf } from './find.js';
 import { openCamera } from './camera.js';
-import { openAlbum } from './album.js';
+import { openAlbum, openWish } from './album.js';
+import { buy } from './panorama.js';
+import { splitEdition } from './names.js';
 import { openToken } from './settings.js';
 
-export async function addToCollection(r) {
+// Twee keer tikken terwijl de plaat nog wordt opgehaald, geeft toch één plaat
+const adding = new Map();
+export function addToCollection(r) {
+  const k = `${r.artist}|${r.title}`;
+  if (!adding.has(k)) adding.set(k, fetchAndAdd(r).finally(() => adding.delete(k)));
+  return adding.get(k);
+}
+async function fetchAndAdd(r) {
   const fields = await resolveResult(r, { full: true });
   const album = await addAlbum(newAlbum(fields));
   try { navigator.storage?.persist?.(); } catch {}
   return album;
+}
+/** Vraagt of een plaat die er al is er nog een keer bij mag. Geeft true bij ja. */
+export async function askDouble(album) {
+  const i = await actionSheet({ title: 'Je hebt deze al', message: `${album.title} van ${album.artist} staat in je collectie.`, actions: [
+    { label: 'Toch toevoegen' }, { label: 'Bekijk je plaat', bold: true, fn: () => openAlbum(album.id) }] });
+  return i === 0;
 }
 export async function addToWishlist(r) {
   const fields = await resolveResult(r, { full: false });
   return addWish({
     id: uuid(), title: fields.title, artist: fields.artist, year: fields.year, genre: fields.genre,
     coverBlobId: fields.coverBlobId, coverUrl: fields.coverUrl, coverSource: fields.coverSource,
-    priority: 'ooit', discogsMasterId: fields.discogsMasterId || r.masterId, appleId: r.appleId, appleUrl: r.appleUrl, addedAt: nowISO(),
+    priority: 'ooit', discogsMasterId: fields.discogsMasterId || r.masterId, appleId: r.appleId, appleUrl: r.appleUrl,
+    mbReleaseGroupId: fields.mbReleaseGroupId, edition: fields.pressing?.edition, addedAt: nowISO(),
   });
 }
+
+// Zoekresultaten op het scherm lopen mee als er ergens een plaat bij komt of weggaat
+const rows = new Set();
+onChange((what) => {
+  if (!['albums', 'wishlist', 'all'].includes(what)) return;
+  for (const ref of rows) { const draw = ref.deref(); if (draw) draw(); else rows.delete(ref); }
+});
 
 /** Resultaatregel met knoppen Collectie / Wishlist. Met `onArtist` opent een tik op de tekst alles van die artiest. */
 export function resultRow(r, { onAdded, onArtist } = {}) {
   const acts = h('div', { class: 'acts' });
-  const status = (txt, albumId) => acts.replaceChildren(h('button', { class: 'done', onclick: () => albumId && openAlbum(albumId) }, txt));
+  const { title, edition } = splitEdition(r.title);
+  let busy = false, mine; // mine: de plaat die hier net is toegevoegd
+  const done = (txt, onclick) => h('button', { class: 'done', onclick }, txt);
   const draw = () => {
-    const c = inCollection(r.title, r.artist), w = onWishlist(r.title, r.artist);
-    if (c) return status('✓ In collectie', c.id);
-    if (w) return status('✓ Op wishlist');
+    if (busy) return;
+    const c = albumById(mine) || inCollection(r.title, r.artist), w = onWishlist(r.title, r.artist);
+    if (c) {
+      const other = c.id !== mine && edition && c.pressing?.edition !== edition; // je hebt hem, maar in een andere uitgave
+      acts.replaceChildren(done('✓ In collectie', () => openAlbum(c.id)), other && h('button', { class: 'btn soft', onclick: () => run('c') }, 'Toch erbij'));
+      return;
+    }
+    if (w) {
+      acts.replaceChildren(h('button', { class: 'btn gold', onclick: () => buy(w) }, 'Gekocht'), done('✓ Op wishlist', () => openWish(w.id)));
+      return;
+    }
     acts.replaceChildren(
       h('button', { class: 'btn gold', onclick: () => run('c') }, 'Collectie'),
       h('button', { class: 'btn soft', onclick: () => run('w') }, 'Wishlist'));
   };
   const run = async (kind) => {
+    busy = true;
     acts.replaceChildren(h('div', { class: 'riser', style: 'transform:scale(.7)' }, recHalf(48, 26, '#E9B44C')));
     try {
-      if (kind === 'c') { const a = await addToCollection(r); status('✓ In collectie', a.id); toast(`${a.title} staat in je collectie`); }
-      else { await addToWishlist(r); status('✓ Op wishlist'); toast(`${r.title} staat op je wishlist`); }
+      if (kind === 'c') { const a = await addToCollection(r); mine = a.id; toast(`${a.title} staat in je collectie`); }
+      else { await addToWishlist(r); toast(`${title} staat op je wishlist`); }
+      busy = false; draw();
       onAdded && onAdded(kind);
-    } catch (e) { console.error(e); if (!e.told) toast('Dat lukte niet. Probeer het opnieuw.'); draw(); }
+    } catch (e) { busy = false; console.error(e); if (!e.told) toast('Dat lukte niet. Probeer het opnieuw.'); draw(); }
   };
   draw();
+  acts.draw = draw; // blijft bestaan zolang de regel bestaat
+  rows.add(new WeakRef(draw));
   const sub = [r.artist, r.year, r.format && r.source === 'discogs' && r.releaseId ? r.format : null].filter(Boolean).join(' · ');
+  const text = () => [h('b', { class: 'one' }, title), h('span', { class: 'one' }, sub), edition && h('span', { class: 'one' }, edition)];
   return h('div', { class: 'rrow' }, coverEl({ coverUrl: r.thumb || r.cover }),
     onArtist && r.artistKey
-      ? h('button', { class: 'txt', 'aria-label': `${r.title}, ${sub}. Toon alle albums van ${r.artist}`, onclick: () => onArtist(r) }, h('b', { class: 'one' }, r.title), h('span', { class: 'one' }, sub))
-      : h('div', { class: 'txt' }, h('b', { class: 'one' }, r.title), h('span', { class: 'one' }, sub)), acts);
+      ? h('button', { class: 'txt', 'aria-label': `${title}, ${sub}. Toon alle albums van ${r.artist}`, onclick: () => onArtist(r) }, ...text())
+      : h('div', { class: 'txt' }, ...text()), acts);
 }
 
 export function openAdd(initial = '') {
@@ -167,7 +205,10 @@ export function openManual({ title = '' } = {}) {
     const add = async (kind) => {
       if (busy) return;
       const t = inp.title.value.trim(), artist = inp.artist.value.trim();
+      const have = inCollection(t, artist);
       if (!t || !artist) { toast(t ? 'Vul ook de artiest in' : 'Vul ook de titel in'); (t ? inp.artist : inp.title).focus(); return; }
+      if (kind === 'w' && onWishlist(t, artist)) { toast(`${t} staat al op je wishlist`); return; }
+      if (have && !await askDouble(have)) return;
       busy = true;
       try {
         const fields = { title: t, artist, year: parseInt(inp.year.value, 10) || undefined };
@@ -197,5 +238,7 @@ export function offline(retry) {
 }
 
 export function failed(retry, e) {
-  return emptyState({ title: 'Zoeken lukte niet', text: `Geen antwoord van de zoekdiensten${e && e.message ? ` (${e.message})` : ''}. Kijk bij Instellingen › Test verbinding wat er misgaat.`, button: 'Opnieuw proberen', onclick: retry });
+  if (!navigator.onLine) return offline(retry);
+  const text = e?.message === 'traag' ? 'Je verbinding is erg traag. Je collectie werkt gewoon.' : 'De zoekdiensten geven nu geen antwoord. Je collectie werkt gewoon.';
+  return emptyState({ title: 'Zoeken lukte niet', text: `${text} Blijft het misgaan? Kijk bij Instellingen › Test verbinding.`, button: 'Opnieuw proberen', onclick: retry });
 }

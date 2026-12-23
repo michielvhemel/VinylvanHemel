@@ -133,7 +133,7 @@ function notesTab(a) {
 }
 function pressTab(a) {
   const p = a.pressing || {};
-  return [kvCard([['Label', p.label], ['Catalogusnr.', p.catno], ['Land', p.country], ['Persjaar', p.year], ['Discogs', p.discogsReleaseId ? `release ${p.discogsReleaseId}` : '']]),
+  return [kvCard([['Uitgave', p.edition], ['Label', p.label], ['Catalogusnr.', p.catno], ['Land', p.country], ['Persjaar', p.year], ['Discogs', p.discogsReleaseId ? `release ${p.discogsReleaseId}` : '']]),
     h('div', { class: 'hint' }, 'Persing is optioneel. Vul in via het potlood, of scan de barcode om de juiste persing te koppelen.')];
 }
 
@@ -218,7 +218,7 @@ export function openEdit(id, onDone) {
     const form = () => ({
       title: text('title') || 'Zonder titel', artist: text('artist') || 'Onbekende artiest', year: number('year'), genre: text('genre'),
       purchaseDate: text('purchaseDate'), purchasePlace: text('purchasePlace'), price: parsePrice(inp.price.value),
-      label: text('label'), catno: text('catno'), country: text('country'), pyear: number('pyear'),
+      edition: text('edition'), label: text('label'), catno: text('catno'), country: text('country'), pyear: number('pyear'),
       tracks: tracks.filter((t) => (t.title || '').trim()).map((t) => ({ ...t })),
     });
     let before;
@@ -234,9 +234,9 @@ export function openEdit(id, onDone) {
       const cur = albumById(id);
       if (busy || !cur) return;
       busy = true;
-      const { label, catno, country, pyear, tracks: list, ...fields } = changes();
+      const { edition, label, catno, country, pyear, tracks: list, ...fields } = changes();
       const next = { ...fields };
-      const press = Object.entries({ label, catno, country, year: pyear }).filter(([k]) => (k === 'year' ? 'pyear' : k) in changes());
+      const press = Object.entries({ edition, label, catno, country, year: pyear }).filter(([k]) => (k === 'year' ? 'pyear' : k) in changes());
       if (press.length) next.pressing = { ...cur.pressing, ...Object.fromEntries(press) };
       if (list) {
         next.trackSource = list.length ? (cur.trackSource && cur.tracks?.length ? cur.trackSource : 'handmatig') : undefined;
@@ -276,7 +276,7 @@ export function openEdit(id, onDone) {
         tracksBox.lastChild.querySelector('.et').focus();
       } }, '+ Nummer toevoegen'),
       h('div', { class: 'seclabel' }, 'Persing (optioneel)'),
-      h('div', { class: 'form' }, fld('Label', 'label', a.pressing.label), fld('Catalogusnr.', 'catno', a.pressing.catno), fld('Land', 'country', a.pressing.country), fld('Persjaar', 'pyear', a.pressing.year, { inputmode: 'numeric' })),
+      h('div', { class: 'form' }, fld('Uitgave', 'edition', a.pressing.edition), fld('Label', 'label', a.pressing.label), fld('Catalogusnr.', 'catno', a.pressing.catno), fld('Land', 'country', a.pressing.country), fld('Persjaar', 'pyear', a.pressing.year, { inputmode: 'numeric' })),
       h('button', { class: 'btn red', style: 'margin-top:12px', onclick: async () => {
         const i = await actionSheet({ message: 'Deze plaat met nummers, notities en cover wordt verwijderd.', actions: [{ label: 'Verwijder plaat', danger: true }] });
         if (i === 0) { s.close(); await deleteAlbum(a.id); toast('Plaat verwijderd'); }

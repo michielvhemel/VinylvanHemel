@@ -1,6 +1,7 @@
 // Zoeken: lokaal in albums, artiesten, nummers en wishlist
-import { h, norm, emptyState, collator, searchField, recentList } from './util.js';
+import { h, emptyState, collator, searchField, recentList } from './util.js';
 import { state, artistsWithCounts, sizeFor, addRecent } from './store.js';
+import { flat, words, like } from './names.js';
 import { openFull } from './sheet.js';
 import { coverEl, thumbEl, imgInto } from './common.js';
 import { openAlbum, openWish } from './album.js';
@@ -26,22 +27,64 @@ export function openSearch() {
   input.focus({ preventScroll: true });
 }
 
+// ---------- Vergelijken ----------
+// Elk zoekwoord moet ergens in artiest, titel, genre of jaar staan. Kleine woordjes tellen niet mee.
+const SMALL = new Set(['the', 'and', 'en', 'n', 'de', 'het']);
+const cache = new Map();
+/** Een tekst klaar om in te zoeken; onthouden, want dit gebeurt bij elke letter die je typt */
+function prep(s) {
+  let p = cache.get(s);
+  if (!p) {
+    if (cache.size > 30000) cache.clear();
+    const text = flat(s);
+    p = { text, glued: text.replace(/ /g, ''), words: words(text) };
+    cache.set(s, p);
+  }
+  return p;
+}
+function matcher(q) {
+  const text = flat(q), all = words(text), glued = text.replace(/ /g, '');
+  const main = all.filter((w) => !SMALL.has(w));
+  const qw = main.length ? main : all;
+  const whole = (s) => { const p = prep(String(s || '')); return p.text.includes(text) || (glued.length > 3 && p.glued.includes(glued)); }; // "ac dc" en "acdc"
+  const every = (list, test) => qw.every((w) => list.some((s) => test(prep(String(s || '')), w)));
+  return {
+    whole,
+    has: (...list) => list.some(whole) || every(list, (p, w) => p.text.includes(w)),
+    almost: (...list) => every(list, (p, w) => p.words.some((x) => like(w, x))),
+    /** Nummers: minstens één woord uit de titel, de rest mag de artiest zijn */
+    song: (title, artist) => whole(title) || (!every([artist], (p, w) => p.text.includes(w)) && every([title, artist], (p, w) => p.words.some((x) => x.startsWith(w)))),
+  };
+}
+
 function render(res, q, f, fill) {
-  const n = norm(q);
+  const n = flat(q);
   if (!n) {
     res.replaceChildren(...recentList(state.recent.slice(0, 5), fill), h('p', { class: 'hint' }, 'Zoekt tegelijk in albums, artiesten, nummers en wishlist.'));
     return;
   }
-  const has = (s) => norm(s).includes(n);
-  const albums = state.albums.filter((a) => has(a.title) || has(a.artist) || has(a.genre) || String(a.year || '') === n)
-    .sort((a, b) => collator.compare(a.title, b.title)).slice(0, 50);
-  const artists = artistsWithCounts().filter((a) => has(a.name));
+  const m = matcher(q);
+  const fields = (a) => [a.title, a.artist, a.genre, a.year];
+  // Staat je hele zoekzin in de titel of artiest, dan komt de plaat bovenaan
+  const first = (a) => (m.whole(a.title) || m.whole(a.artist) ? 0 : 1);
+  const pick = (list, name, test) => list.filter((x) => test(...name(x)));
+  let albums = pick(state.albums, fields, m.has);
+  let artists = pick(artistsWithCounts(), (a) => [a.name], m.has);
+  let wishes = pick(state.wishlist, (w) => [w.title, w.artist], m.has);
   const tracks = [];
-  for (const a of state.albums) for (const t of a.tracks || []) if (has(t.title)) tracks.push({ t, a });
-  const wishes = state.wishlist.filter((w) => has(w.title) || has(w.artist));
+  for (const a of state.albums) for (const t of a.tracks || []) if (m.song(t.title, a.artist)) tracks.push({ t, a });
+  // Niets gevonden: misschien een tikfout
+  const guess = !albums.length && !artists.length && !wishes.length && !tracks.length;
+  if (guess) {
+    albums = pick(state.albums, fields, m.almost);
+    artists = pick(artistsWithCounts(), (a) => [a.name], m.almost);
+    wishes = pick(state.wishlist, (w) => [w.title, w.artist], m.almost);
+  }
+  albums = albums.sort((a, b) => first(a) - first(b) || collator.compare(a.title, b.title)).slice(0, 50);
   const out = [];
   const close = (fn) => () => { f.close(); fn(); };
   const found = (fn) => close(() => { addRecent(q); fn(); });
+  if (guess && (albums.length || artists.length || wishes.length)) out.push(h('p', { class: 'hint', style: 'margin:0' }, 'Bedoelde je een van deze?'));
   if (albums.length) out.push(h('span', { class: 'seclabel' }, 'Albums'), h('div', { class: 'card' }, ...albums.map((a) =>
     h('button', { class: 'row', onclick: found(() => openAlbum(a.id)) }, thumbEl(a), h('span', { class: 'txt' }, h('b', { class: 'one' }, a.title), h('span', { class: 'one' }, [a.artist, a.year].filter(Boolean).join(' · ')))))));
   if (artists.length) out.push(h('span', { class: 'seclabel' }, 'Artiesten'), h('div', { class: 'hscroll hide-sb' }, ...artists.map((a) => {
