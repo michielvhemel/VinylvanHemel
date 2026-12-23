@@ -121,7 +121,7 @@ function best(files, info) {
 }
 
 // ---------- Ophalen en bewaren ----------
-const skip = (name) => /^(various|various artists|diverse|diverse artiesten|verschillende artiesten|onbekende artiest|unknown artist|soundtrack)$/.test(nameKey(name));
+export const skip = (name) => /^(various|various artists|diverse|diverse artiesten|verschillende artiesten|onbekende artiest|unknown artist|soundtrack)$/.test(nameKey(name));
 const fromDiscogs = (a) => !a.photoBlobId && /discogs\.com/.test(a.photoUrl || '');
 function wanted(a, force, replace) {
   if (replace) return !skip(a.name);

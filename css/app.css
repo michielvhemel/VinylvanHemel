@@ -240,6 +240,56 @@ img{display:block}
 .credit{margin:0;font-size:11px;line-height:1.4;color:var(--grey-1);overflow-wrap:anywhere}
 .credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .tint .credit{color:var(--c-fg2)}
+
+/* Jouw smaak: analyse en kooptip op de artiestpagina */
+.taste{display:flex;flex-direction:column;gap:12px}
+.taste:empty{display:none}
+.taste p{margin:0;font-size:15px;line-height:1.4}
+.taste .credit{font-size:11px;padding:0 4px}
+.taste .credit a{white-space:nowrap}
+.tcard{padding:16px;gap:14px}
+.tcard h3{margin:0 0 -8px;font-size:21px;font-weight:800;letter-spacing:-.3px;line-height:1.2}
+.tcard .btn{align-self:flex-start}
+.taste .btn{background:#fff;color:var(--night);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.shelf .discs{display:flex;flex-wrap:wrap;margin:0 -3px}
+.shelf .discs button{width:26px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:8px}
+.shelf .discs button[aria-pressed="true"]{background:var(--c-line)}
+.shelf .discs svg{width:20px;height:20px;display:block}
+.shelf .discs .v{fill:var(--c-fg)}
+.shelf .discs .g{fill:none;stroke:var(--c-bg);stroke-width:.7;opacity:.5}
+.shelf .discs .l{fill:var(--c-label)}
+.shelf .discs .o{fill:none;stroke:var(--c-fg);stroke-width:1.2}
+.shelf .discs .no{opacity:.45}
+.shelf .discs .tip .o{stroke-dasharray:2.6 2}
+.shelf .discs .tip .l{fill:var(--c-fg)}
+.shelf .cap{display:flex;justify-content:space-between;gap:12px;font-size:12px;min-height:18px;color:var(--c-fg2)}
+.shelf .cap b{color:var(--c-fg)}
+.shelf .cap .nb{white-space:nowrap}
+.tbars{display:flex;flex-direction:column;gap:10px}
+.tbar{display:grid;grid-template-columns:104px 1fr;align-items:center;font-size:14px;font-weight:600}
+.tbar .track{height:8px;border-radius:4px;background:var(--c-line);position:relative}
+.tbar .track i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--c-accent)}
+.tbar .track u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--c-fg);box-shadow:0 0 0 1.5px var(--c-bg)}
+.tbars .key{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--c-fg2)}
+.tbars .key i{width:14px;height:6px;border-radius:3px;background:var(--c-accent)}
+.tbars .key u{width:3px;height:12px;border-radius:2px;background:var(--c-fg);margin-left:10px}
+.tcard .tfull{display:flex;flex-direction:column;gap:10px}
+.tcard .tfull[hidden]{display:none}
+.tmore{align-self:flex-start;font-size:15px;font-weight:600;color:var(--c-accent);min-height:44px;margin:-12px 0 -12px}
+.card.tip{flex-direction:row;gap:14px;padding:14px}
+.card.tip .cover{width:92px;flex:0 0 92px;align-self:flex-start}
+.card.tip .txt{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.card.tip .kick{font-size:12px;font-weight:700;color:var(--c-accent)}
+.card.tip b{font-size:17px;line-height:1.2;overflow-wrap:anywhere}
+.card.tip .yr{font-weight:400;color:var(--c-fg2)}
+.card.tip p{font-size:13px;color:var(--c-fg2)}
+.card.tip .btn{align-self:flex-start;margin-top:7px}
+.tcard.wait{gap:10px}
+.tcard.wait i{height:12px;border-radius:6px;background:var(--c-line);animation:tasteWait 1.4s ease-in-out infinite alternate}
+.tcard.wait i:nth-child(1){width:62%;height:18px}
+.tcard.wait i:nth-child(3){width:80%}
+.tcard.wait span{font-size:13px}
+@keyframes tasteWait{from{opacity:1}to{opacity:.45}}
 .art-photo .fade{position:absolute;inset:auto 0 0 0;height:90px;background:linear-gradient(180deg,rgba(254,244,236,0),#FEF4EC)}
 
 /* Album page */

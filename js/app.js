@@ -9,6 +9,7 @@ import { initCoverFlow } from './coverflow.js';
 import { upgradeCovers } from './api.js';
 import { fetchArtistPhotos } from './artistphoto.js';
 import { saveAlbum, saveWish, delBlob, refresh, onChange, prepareCovers } from './store.js';
+import { prepareTaste } from './taste.js';
 import { initColors } from './color.js';
 
 async function main() {
@@ -36,6 +37,11 @@ async function main() {
   const coversSoon = () => { clearTimeout(coverTimer); coverTimer = setTimeout(() => hqCovers(), 7000); };
   onChange((what) => { if (what === 'all') coversSoon(); });
   coversSoon();
+  // Albumlijsten voor de smaakanalyse, als laatste
+  let tasteTimer;
+  const tasteSoon = () => { clearTimeout(tasteTimer); tasteTimer = setTimeout(prepareTaste, 15000); };
+  onChange((what) => { if (what === 'albums' || what === 'all') tasteSoon(); });
+  tasteSoon();
   // Klaarzetten voor straks: de scanner, en hoezen in de maat van de albumpagina en Cover Flow
   setTimeout(() => { preloadScanner(); prepareCovers().catch(() => {}); }, 9000);
   onChange((what) => { if (what === 'albums' || what === 'all') prepareCovers().catch(() => {}); });

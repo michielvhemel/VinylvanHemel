@@ -7,11 +7,12 @@ import { openAlbum, openWish } from './album.js';
 import { downscale } from './api.js';
 import { fetchArtistPhotos } from './artistphoto.js';
 import { tint } from './color.js';
+import { tasteCard } from './tastecard.js';
 
 export function openArtist(id) {
   const a = artistById(id);
   if (!a) return;
-  let off;
+  let off, seen;
   openSheet((s) => {
     s.artistId = id;
     // Alles wat op deze pagina staat; verandert dat terwijl er een album bovenop ligt, dan tekenen we opnieuw
@@ -19,6 +20,7 @@ export function openArtist(id) {
       const art = artistById(id);
       return art && JSON.stringify([[{ id: art.photoBlobId, coverUrl: art.photoUrl }], albumsOfArtist(id), wishesOfArtist(art)].map((l) => l.map((x) => [x.id, x.title, x.year, x.genre, x.priority, x.coverBlobId, x.coverUrl])));
     };
+    const taste = tasteCard(id);
     let last;
     const draw = () => {
       last = shown();
@@ -46,14 +48,19 @@ export function openArtist(id) {
           art.photoBlobId && art.photoCredit ? credit(art.photoCredit) : null)),
         h('div', { class: 'main' }, albums.length ? h('span', { class: 'seclabel' }, 'In je collectie') : null,
         albums.length ? list(albums, (x) => [x.year, x.genre].filter(Boolean).join(' · ') || ' ', openAlbum) : null,
+        taste.el,
         wishes.length ? h('span', { class: 'seclabel' }, 'Op je wishlist') : null,
         wishes.length ? list(wishes, (x) => [x.year, x.priority].filter(Boolean).join(' · '), openWish) : null));
+      taste.update();
       s.body.scrollTop = top;
       tint(s.el, { coverBlobId: art.photoBlobId, coverUrl: art.photoUrl }, latestAlbumOf(id));
     };
     draw();
     off = onChange(() => { if (shown() !== last) draw(); });
-  }, { cls: 'wide', onClose: () => off?.() });
+    // Sterren worden stil bewaard: na het sluiten van een album rekenen we de smaak opnieuw uit
+    seen = new MutationObserver((list) => { if (list.some((m) => m.removedNodes.length)) taste.update(); });
+    seen.observe(document.getElementById('layers'), { childList: true });
+  }, { cls: 'wide', onClose: () => { off?.(); seen?.disconnect(); } });
 }
 
 // Bronvermelding die bij de licentie van de foto hoort
