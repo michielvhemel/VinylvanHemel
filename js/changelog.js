@@ -2,6 +2,14 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.48', date: '23 december 2026', title: 'Rustiger openvouwen',
+    intro: 'De plusknop beweegt nu zachter en vloeiender.',
+    items: [
+      'De plaat komt rustig in beweging, vouwt iets langzamer open en landt zacht. Sluiten gaat net zo.',
+      'De icoontjes en het kruisje verschijnen geleidelijk mee.',
+    ],
+  },
+  {
     version: '1.0.46', date: '23 december 2026', title: 'Klaar om af te vinken',
     intro: 'Je wishlist laat duidelijker zien wat je nog niet hebt.',
     items: [
