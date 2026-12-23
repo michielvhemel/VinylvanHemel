@@ -65,11 +65,11 @@ img{display:block}
 .topbar.glass{background:rgba(255,255,255,.72)}
 /* Plaatknop (js/fab.js). Elke helft zit aan een arm die een halve cirkel draait; de helft zelf draait
    de andere kant op, zodat hij met de bolle kant onder landt. */
-.fab{--d:48px;--t:.64s cubic-bezier(.35,1.1,.45,1);position:absolute;left:50%;bottom:var(--sb);width:64px;height:64px;margin-left:-32px;z-index:8}
+.fab{--d:46px;--t:.64s cubic-bezier(.35,1.1,.45,1);position:absolute;left:50%;bottom:var(--sb);width:64px;height:64px;margin-left:-32px;z-index:8}
 .fab>*{position:absolute;left:0;top:0}
 .fab .pill{width:64px;height:64px;border-radius:32px;transition:left var(--t),width var(--t)}
-/* Tussen plaat en kruisje evenveel ruimte als tussen plaat en rand */
-.fab.open .pill{left:calc(var(--d) * -1 - 11px);width:calc(86px + var(--d) * 2)}
+/* Overal 15 px: van plaat tot kruisje, en van de buitenhoek tot de ronding van het glas */
+.fab.open .pill{left:calc(var(--d) * -1 - 14px);width:calc(92px + var(--d) * 2)}
 .fab .arm,.fab .disc{left:6px;top:6px;width:52px;height:52px;pointer-events:none}
 .fab .arm{visibility:hidden;transition:transform var(--t),visibility 0s .62s}
 .fab .arm.l{transform-origin:calc(26px - var(--d) / 2) 50%}
@@ -78,10 +78,10 @@ img{display:block}
 .fab .groove{transition:opacity .56s linear}
 .fab .art{opacity:0;transition:opacity .18s} /* bij het sluiten al weg voordat de helften elkaar raken */
 .fab.open .arm{visibility:visible;transition:transform var(--t),visibility 0s}
-.fab.open .arm.l{transform:translateY(-14px) rotate(-180deg)}
-.fab.open .arm.l .half{transform:rotate(90deg) scale(1.1)}
-.fab.open .arm.r{transform:translateY(-14px) rotate(180deg)}
-.fab.open .arm.r .half{transform:rotate(-90deg) scale(1.1)}
+.fab.open .arm.l{transform:translateY(-12px) rotate(-180deg)}
+.fab.open .arm.l .half{transform:rotate(90deg)}
+.fab.open .arm.r{transform:translateY(-12px) rotate(180deg)}
+.fab.open .arm.r .half{transform:rotate(-90deg)}
 .fab.open .groove{opacity:0}
 .fab.open .art{opacity:1;transition:opacity .08s}
 /* Dicht ligt er één hele plaat, zonder naad in het midden */
@@ -92,11 +92,11 @@ img{display:block}
 .fab.open .core{left:13px;width:38px;color:var(--night);transition:color .15s}
 .fab.open .core svg{transform:rotate(45deg) scale(.72)}
 .fab .pick{width:72px;height:64px;border-radius:32px;visibility:hidden}
-.fab .pick.l{left:-59px}
-.fab .pick.r{left:51px}
+.fab .pick.l{left:-60px}
+.fab .pick.r{left:52px}
 .fab.open .pick{visibility:visible}
-.fab.open:has(.pick.l:active) .arm.l .half{transform:rotate(90deg) scale(1.03);transition-duration:.12s}
-.fab.open:has(.pick.r:active) .arm.r .half{transform:rotate(-90deg) scale(1.03);transition-duration:.12s}
+.fab.open:has(.pick.l:active) .arm.l .half{transform:rotate(90deg) scale(.94);transition-duration:.12s}
+.fab.open:has(.pick.r:active) .arm.r .half{transform:rotate(-90deg) scale(.94);transition-duration:.12s}
 /* De plusknop hoort bij Albums en Wishlist; movePlus in js/panorama.js laat hem met het vegen mee zakken */
 .fab{--drop:calc(100% + var(--sb) + 24px)}
 .vplus{opacity:var(--plus,1)}
