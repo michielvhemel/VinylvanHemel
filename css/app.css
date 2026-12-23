@@ -84,9 +84,10 @@ img{display:block}
 .fab.open .arm.r .half{transform:rotate(-90deg)}
 .fab.open .groove{opacity:0}
 .fab.open .art{opacity:1;transition:opacity .08s}
-/* Dicht ligt er één hele plaat, zonder naad in het midden */
-.fab .disc{transition:visibility 0s .62s}
-.fab.open .disc{visibility:hidden;transition:none}
+/* Dicht ligt er één hele plaat, zonder naad in het midden. Met opacity en niet met visibility: die erft hij
+   van de knop, en dan komt de plaat na het vegen later terug dan het glas. */
+.fab .disc{transition:opacity 0s .62s}
+.fab.open .disc{opacity:0;transition:none}
 .fab .core{width:64px;height:64px;border-radius:32px;display:flex;align-items:center;justify-content:center;color:#fff;transition:color .25s .15s}
 .fab .core svg{transition:transform var(--t)}
 .fab.open .core{left:13px;width:38px;color:var(--night);transition:color .15s}

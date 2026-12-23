@@ -8,6 +8,7 @@ export const CHANGELOG = [
       'De plusknop staat nu ook bij Wishlist. Zoek of scan je daar een plaat, dan is Wishlist de eerste keuze.',
       'Veeg je naar Artiesten of Instellingen, dan zakt de knop met je vinger mee uit beeld. Terug komt hij net zo weer omhoog.',
       'Opengeklapt liggen de halve platen ruimer en mooier in het midden van het glas.',
+      'Kom je terug bij Albums, dan verschijnen de plaat en het glas samen.',
     ],
   },
   {
