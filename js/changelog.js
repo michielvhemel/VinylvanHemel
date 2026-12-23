@@ -10,6 +10,15 @@ export const CHANGELOG = [
     ],
   },
   {
+    version: '1.0.43', date: '23 december 2026', title: 'Lichter scrollen',
+    intro: 'Een geopend album of een geopende artiest scrollt met veel minder werk voor je iPhone.',
+    items: [
+      'Wat achter de open pagina schuilgaat, rekent niet meer mee terwijl jij scrolt.',
+      'De ronde knoppen bovenaan zijn lichter gemaakt en zien er vrijwel hetzelfde uit.',
+      'Sluiten met een veeg omlaag werkt zoals je gewend bent.',
+    ],
+  },
+  {
     version: '1.0.42', date: '23 december 2026', title: 'Plusknop bij je wishlist',
     intro: 'Een plaat waar je van droomt, zet je nu direct op je lijst.',
     items: [
