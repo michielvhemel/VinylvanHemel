@@ -7,7 +7,7 @@ export const CHANGELOG = [
     items: [
       'De zoekknop rechtsboven is weg en de naam schuift omhoog. Je ziet meteen meer van je collectie.',
       'De onderkant van de kop is nu een strakke, rechte lijn.',
-      'Houd je je iPhone liggend, dan kun je nog steeds in je eigen collectie zoeken.',
+      'Zoeken in je eigen platen, artiesten en nummers doe je nu bovenaan Instellingen.',
     ],
   },
   {

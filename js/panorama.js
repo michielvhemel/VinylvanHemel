@@ -55,10 +55,13 @@ export function mountPanorama(root) {
   });
   addEventListener('resize', () => requestAnimationFrame(measure));
 
-  // Laatste paneel: een plaat zoeken of scannen, en alle instellingen
+  // Laatste paneel: zoeken in je eigen platen, een nieuwe plaat zoeken of scannen, en alle instellingen
   inner(3).classList.add('setpanel');
   drawSettings = mountSettings(inner(3), [
-    h('button', { class: 'searchfield', onclick: () => openAdd() }, icon('search'), 'Zoek een plaat'),
+    h('span', { class: 'seclabel' }, 'Je collectie'),
+    h('button', { class: 'searchfield', onclick: () => openSearch() }, icon('search'), 'Zoek in je eigen platen'),
+    h('span', { class: 'seclabel' }, 'Nieuwe plaat'),
+    h('button', { class: 'searchfield', onclick: () => openAdd() }, icon('search'), 'Zoek een nieuwe plaat'),
     h('div', { class: 'tiles2' },
       h('button', { class: 'bigtile dark', onclick: () => openCamera('barcode') }, icon('barcode'), 'Scan barcode'),
       h('button', { class: 'bigtile', onclick: () => openCamera('hoes') }, icon('camera'), 'Foto van hoes'))]);
