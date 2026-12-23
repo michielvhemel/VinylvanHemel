@@ -21,9 +21,6 @@ const half = (left) => {
 /** Losse plaatknop, voor de lage balk in liggende stand. */
 export const vinylPlus = (props) => h('button', { ...props, class: 'vplus' }, disc('<path d="M26 17v18M17 26h18" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'));
 
-/** Kleine plaat met een vinkje, in dezelfde stijl als de plusknop. De kleuren staan bij .wish in css/app.css. Met één groef: in een lijst staan er veel onder elkaar. */
-export const vinylCheck = () => svg(`<svg width="28" height="28" viewBox="0 0 52 52" aria-hidden="true"><circle class="plate" cx="26" cy="26" r="26"/><circle class="line" cx="26" cy="26" r="21.8" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="1.3"/><g class="line">${turned(true, SHINE)}${turned(false, SHINE)}</g><path class="sign" d="M17 27l6.3 6.3L35.5 20.5" fill="none" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
-
 export function mountFab() {
   const pick = (cls, label, fn) => h('button', { class: `pick ${cls}`, 'aria-label': label, tabindex: '-1', onclick: () => { set(false); fn(); } });
   const list = pick('l', 'Zoek een plaat', () => openAdd());
