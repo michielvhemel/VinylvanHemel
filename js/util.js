@@ -118,25 +118,66 @@ export function toggle(on, onchange, label) {
   return b;
 }
 
+/** Waarde als tekst: 3,5 */
+const fmtHalf = (n) => String(n).replace('.', ',');
+
+/** Vijf plaatjes met halve punten: tik op de linker- of rechterhelft, of schuif eroverheen. Nog eens dezelfde tik wist de rating. */
 export function ratingEl(value, onchange) {
-  const wrap = h('div', { class: 'rating', role: 'radiogroup', 'aria-label': 'Rating, tik om te wijzigen' });
-  let cur = value || 0;
-  const draw = () => {
-    [...wrap.children].forEach((b, i) => {
-      const on = i < cur;
-      b.setAttribute('aria-checked', String(i + 1 === cur));
-      const s = b.firstChild;
-      s.style.transform = `translateY(${on ? 0 : 4}px)`;
-      s.style.opacity = on ? 1 : 0.32;
+  const discs = Array.from({ length: 5 }, () => h('span', { class: 'disc' }, recHalf(34, 18), h('span', { class: 'lit' }, recHalf(34, 18))));
+  const track = h('div', { class: 'discs', role: 'slider', tabindex: '0', 'aria-label': 'Rating', 'aria-valuemin': '0', 'aria-valuemax': '5' }, discs);
+  const label = h('div', { class: 'val', 'aria-hidden': 'true' });
+  let cur = value || 0, shown;
+  const draw = (v) => {
+    if (v === shown) return;
+    shown = v;
+    discs.forEach((d, i) => {
+      const part = Math.min(1, Math.max(0, v - i));
+      d.classList.toggle('on', part > 0);
+      d.lastChild.style.clipPath = `inset(0 ${100 - part * 100}% 0 0)`;
     });
+    label.textContent = v ? `${fmtHalf(v)} van 5` : 'Tik of schuif voor je rating';
+    track.setAttribute('aria-valuenow', String(v));
+    track.setAttribute('aria-valuetext', v ? `${fmtHalf(v)} van 5` : 'Nog geen rating');
   };
-  for (let n = 1; n <= 5; n++) {
-    const b = h('button', { role: 'radio', 'aria-label': `${n} van 5` }, h('span', null, recHalf(30, 16)));
-    b.addEventListener('click', () => { cur = cur === n ? 0 : n; draw(); onchange(cur); });
-    wrap.append(b);
-  }
-  draw();
-  return wrap;
+  const set = (v) => { draw(v); if (v !== cur) { cur = v; onchange(v); } };
+  const at = (x) => { // helemaal links van de plaatjes is 0
+    const r = track.getBoundingClientRect();
+    return clamp(Math.ceil((x - r.left) / r.width * 10) / 2, 0, 5);
+  };
+
+  let start = null, sliding = false;
+  track.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary || e.button) return;
+    start = { x: e.clientX, y: e.clientY }; sliding = false;
+    track.setPointerCapture(e.pointerId);
+  });
+  track.addEventListener('pointermove', (e) => {
+    if (!start || !e.isPrimary) return;
+    const dx = Math.abs(e.clientX - start.x), dy = Math.abs(e.clientY - start.y);
+    if (!sliding) {
+      if (dy > 8 && dy >= dx) { start = null; return; } // scrollen of het venster sluiten
+      if (dx <= 6) return;
+      sliding = true;
+    }
+    draw(at(e.clientX));
+  });
+  track.addEventListener('pointerup', (e) => {
+    if (!start || !e.isPrimary) return;
+    const v = at(e.clientX);
+    set(sliding ? v : Math.max(0.5, v) === cur ? 0 : Math.max(0.5, v));
+    start = null; sliding = false;
+  });
+  track.addEventListener('pointercancel', () => { start = null; sliding = false; draw(cur); });
+  // Tijdens het schuiven beweegt het venster eronder niet mee
+  track.addEventListener('touchmove', (e) => { if (sliding) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); } }, { passive: false });
+  track.addEventListener('keydown', (e) => {
+    const v = { ArrowRight: cur + 0.5, ArrowUp: cur + 0.5, ArrowLeft: cur - 0.5, ArrowDown: cur - 0.5, Home: 0, End: 5 }[e.key];
+    if (v == null) return;
+    e.preventDefault();
+    set(clamp(v, 0, 5));
+  });
+  draw(cur);
+  return h('div', { class: 'rating' }, track, label);
 }
 
 export function emptyState({ title, text, button, onclick }) {
