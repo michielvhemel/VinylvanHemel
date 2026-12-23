@@ -2,6 +2,13 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.46', date: '23 december 2026', title: 'Klaar om af te vinken',
+    intro: 'Je wishlist laat duidelijker zien wat je nog niet hebt.',
+    items: [
+      'Het vinkje bij een plaat is nu grijs. Pas als je tikt, licht het op in goud.',
+    ],
+  },
+  {
     version: '1.0.45', date: '23 december 2026', title: 'Recht naar je wishlist',
     intro: 'Voeg je een plaat toe vanaf Wishlist, dan zie je meteen waar hij terechtkomt.',
     items: [

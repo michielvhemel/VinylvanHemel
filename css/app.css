@@ -161,11 +161,11 @@ img{display:block}
 .lrow .chev{margin-left:auto;color:var(--grey-3)}
 .wish{padding:0 16px;transition:background .2s;-webkit-touch-callout:none}
 .wish:active,.wish.got{background:var(--tint-gold)}
-/* Het vinkje is de knop: vlak, zoals de plusknop. Zakt in onder je vinger en kleurt goud als de plaat gekocht is */
+/* Het vinkje is de knop: vlak, zoals de plusknop. Het teken is gedempt zolang de plaat nog niet gekocht is; daarna kleurt de knop goud */
 .wish .buybtn{flex:0 0 28px;transition:transform .26s var(--ease-spring)}
 .wish .buybtn svg{display:block}
 .wish .plate{fill:var(--night);transition:fill .15s}
-.wish .sign{stroke:#fff;transition:stroke .15s}
+.wish .sign{stroke:var(--grey-2);transition:stroke .15s}
 .wish .line{transition:opacity .15s}
 .wish:active .buybtn{transform:scale(.88);transition-duration:.085s}
 .wish.got .plate{fill:var(--gold)}
