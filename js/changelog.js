@@ -5,10 +5,9 @@ export const CHANGELOG = [
     version: '1.0.44', date: '23 december 2026', title: 'Gekocht!',
     intro: 'Een plaat van je wishlist afvinken is nu een klein feestje.',
     items: [
-      'Tik op een plaat in je wishlist en hij staat in je collectie. Vegen hoeft niet meer.',
+      'Elke plaat op je wishlist heeft een gouden vinkje. Eén tik en hij staat in je collectie; vegen hoeft niet meer.',
       'Een pop-up toont de hoes, met de plaat die er als een zon achter opkomt.',
       'Toch niet gekocht? Eén tik in de pop-up en hij staat weer op je wishlist.',
-      'Prioriteit aanpassen of een plaat weghalen doe je met het i’tje rechts.',
     ],
   },
   {

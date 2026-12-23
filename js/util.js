@@ -96,7 +96,6 @@ const I = {
   chev: '<svg width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="#c7c7cc" stroke-width="2" aria-hidden="true"><path d="M1.5 1.5l5 5-5 5"/></svg>',
   person: '<svg viewBox="0 0 120 120" fill="#aeaeb2" aria-hidden="true"><circle cx="60" cy="42" r="26"/><path d="M14 120c4-30 22-46 46-46s42 16 46 46z"/></svg>',
   check: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5"/></svg>',
-  info: '<svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="9"/><path d="M11 10v5"/><path d="M11 6.9h.01" stroke-width="2.2"/></svg>',
   trash: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4"/></svg>',
 };
 export const icon = (name) => svg(I[name]);

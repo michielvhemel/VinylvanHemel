@@ -3,7 +3,7 @@ import { h, icon, mark, recHalf, clamp, reduceMotion, sleep, emptyState, plural,
 import { state, onChange, albumsSorted, artistsWithCounts, latestAlbumOf, wishSorted, wishById, wishToAlbum, undoBuy, saveAlbum, albumById, inCollection, delBlob, sizeFor } from './store.js';
 import { coverEl, thumbEl, imgInto } from './common.js';
 import { pressable } from './press.js';
-import { openAlbum, openWish } from './album.js';
+import { openAlbum } from './album.js';
 import { showBought } from './bought.js';
 import { openArtist } from './artist.js';
 import { openAdd, askDouble } from './add.js';
@@ -346,19 +346,17 @@ export function renderWish() {
   box.replaceChildren(card);
 }
 
-// Tik op een plaat en het rondje vinkt af: gekocht. Het i'tje opent de gegevens (prioriteit, verwijderen).
+// Het vinkje is de knop voor gekocht; de rest van de rij doet hetzelfde.
 function wishRow(w) {
-  const row = h('button', { class: 'row', 'aria-label': `${w.title} van ${w.artist}. Tik als je hem gekocht hebt.`, onclick: async () => {
+  const row = h('button', { class: 'row wish', 'aria-label': `${w.title} van ${w.artist}. Tik als je hem gekocht hebt.`, onclick: async () => {
     if (buying) return;
-    wrap.classList.add('got');
+    row.classList.add('got');
     await sleep(reduceMotion() ? 0 : 260); // even zien dat hij is afgevinkt
     await buy(w);
   } },
-    h('span', { class: 'ring', 'aria-hidden': 'true' }, icon('check')), thumbEl(w),
+    h('span', { class: 'buybtn', 'aria-hidden': 'true' }, icon('check')), thumbEl(w),
     h('span', { class: 'txt' }, h('b', { class: 'one' }, w.title), h('span', { class: 'one' }, w.artist, ' · ', w.priority || 'ooit')));
-  const wrap = h('div', { class: 'wish' }, row,
-    h('button', { class: 'more', 'aria-label': `Gegevens van ${w.title}`, onclick: () => openWish(w.id) }, icon('info')));
-  return wrap;
+  return row;
 }
 
 let buying = false;

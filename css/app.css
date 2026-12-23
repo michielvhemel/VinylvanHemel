@@ -159,16 +159,15 @@ img{display:block}
 .lrow{height:44px;display:flex;align-items:center;padding:0 16px;font-size:15px;border-bottom:1px solid var(--separator);text-align:left;width:100%;gap:10px}
 .lrow:last-child{border-bottom:0}
 .lrow .chev{margin-left:auto;color:var(--grey-3)}
-.wish{display:flex;align-items:center;border-bottom:1px solid var(--separator)}
-.wish:last-child{border-bottom:0}
-.wish .row{border-bottom:0;flex:1;min-width:0;width:auto;padding-right:0;background:none}
 .wish{transition:background .2s}
-.wish:has(.row:active),.wish.got{background:var(--tint-gold)}
-.wish .more{flex:0 0 48px;height:72px;display:flex;align-items:center;justify-content:center;color:var(--gold-dark)}
-.wish .ring{width:24px;height:24px;flex:0 0 24px;border-radius:12px;border:1.5px solid var(--grey-3);display:flex;align-items:center;justify-content:center;transition:background .15s,border-color .15s}
-.wish .ring svg{opacity:0;transform:scale(.4);transition:opacity .15s,transform .25s var(--ease-spring)}
-.wish.got .ring{background:var(--gold);border-color:var(--gold)}
-.wish.got .ring svg{opacity:1;transform:none}
+.wish:active,.wish.got{background:var(--tint-gold)}
+/* Het vinkje is de knop: bol en goudkleurig, zakt in onder je vinger en loopt vol als de plaat gekocht is */
+.wish .buybtn{width:38px;height:38px;flex:0 0 38px;border-radius:19px;display:flex;align-items:center;justify-content:center;color:var(--gold-dark);
+  background:linear-gradient(180deg,#FFFFFF,#FBEBCB);border:1.5px solid var(--gold);box-shadow:0 2px 5px rgba(138,98,16,.28),inset 0 1px 0 #fff;
+  transition:transform .26s var(--ease-spring),background .15s,box-shadow .15s}
+.wish .buybtn svg{width:18px;height:18px}
+.wish:active .buybtn{transform:scale(.88);box-shadow:0 0 1px rgba(138,98,16,.4);transition-duration:.085s}
+.wish.got .buybtn{background:var(--gold);color:var(--night);box-shadow:none}
 .prio{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;font-weight:600;background:var(--tint-rose);color:var(--night);margin-left:2px}
 
 .searchfield{display:flex;align-items:center;gap:8px;width:100%;height:44px;padding:0 12px;border-radius:12px;background:rgba(118,118,128,.12);font-size:15px;color:#48484a;text-align:left}
