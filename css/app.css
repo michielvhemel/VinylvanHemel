@@ -1,4 +1,5 @@
 /* Vinyl van Hemel – Ochtendgloren */
+@font-face{font-family:Selawik;src:url(../vendor/selawik/selawik-light.woff2) format("woff2");font-weight:300;font-display:block}
 :root{
   --gold:#C8901A; --gold-dark:#8A6210; --sunlight:#E9B44C; --peach:#F7C9A0;
   --dawn-rose:#F2B8C6; --lavender:#B9A7E0; --night:#1D1D1F; --white:#FFFFFF;
@@ -14,7 +15,7 @@
   --sb:max(env(safe-area-inset-bottom),16px);
   --sl:max(env(safe-area-inset-left),20px);
   --sr:max(env(safe-area-inset-right),20px);
-  --pw:100vw; --slide:1;
+  --pw:100vw;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#fff;color:var(--night);font-family:var(--font);
@@ -43,15 +44,18 @@ img{display:block}
 .pano{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:none}
 .pano-inner{position:relative;height:100%;width:calc(var(--pw) * 4);background:var(--grad-panorama);display:flex}
 /* Kop: js/panorama.js laat merk, titel, kopjes en glas samen krimpen met het scrollen */
-.big-title{position:absolute;left:20px;top:calc(var(--st) + 49px);white-space:nowrap;pointer-events:none;z-index:6}
-.big-title>*{position:absolute;left:0;top:0;margin:0;font-weight:800;line-height:1;transform-origin:0 0;will-change:transform,opacity}
-.big-title .mark{line-height:0}
-.big-title h1{font-size:56px;letter-spacing:-1.6px}
+.big-title{position:absolute;left:20px;top:var(--st);white-space:nowrap;pointer-events:none;z-index:6}
+.big-title>*{position:absolute;left:0;top:0;margin:0;line-height:1;will-change:transform,opacity}
+/* Hoort bij de kopjes in de kleine kop; bovenaan is hij onzichtbaar */
+.big-title .mark{line-height:0;top:13px;opacity:0}
+/* 152 punten is op een iPhone 14 even groot als de grootste letter van Windows Phone. Krimpt vanaf de voet
+   van de letters; links iets uitgelijnd omdat de S wat wit om zich heen heeft. */
+.big-title h1{left:-7px;top:18px;font:300 152px/1 Selawik,var(--font);letter-spacing:-3px;transform-origin:7px 135px}
 .panel{width:var(--pw);flex:0 0 var(--pw);height:100%;overflow-y:auto;overflow-x:hidden;scroll-snap-align:start;-webkit-overflow-scrolling:touch;
-  padding:calc(var(--st) + 169px) 20px calc(var(--sb) + 120px);position:relative}
+  padding:calc(var(--st) + 223px) 20px calc(var(--sb) + 120px);position:relative}
 .panel-inner{width:100%;display:flex;flex-direction:column;gap:16px}
 .subline{font-size:13px;color:var(--grey-2)}
-.tabs{position:absolute;left:0;right:0;padding-left:20px;top:calc(var(--st) + 113px);z-index:6;pointer-events:none;will-change:transform}
+.tabs{position:absolute;left:0;right:0;padding-left:20px;top:calc(var(--st) + 167px);z-index:6;pointer-events:none;will-change:transform}
 .tabs>*{pointer-events:auto}
 .trow{display:flex;width:max-content;gap:24px;white-space:nowrap;will-change:transform}
 .tab{font-size:20px;font-weight:600;line-height:28px;color:var(--grey-2);min-height:44px;position:relative;transition:color .2s}
@@ -59,7 +63,7 @@ img{display:block}
 .tab .ind{position:absolute;left:0;bottom:3px;width:22px;height:3px;border-radius:2px;background:transparent;transition:background .2s}
 .tab[aria-current="page"] .ind{background:var(--gold)}
 .searchbtn{position:absolute;right:20px;top:calc(var(--st) + 1px);z-index:7}
-.topbar{position:absolute;left:0;right:0;top:-120px;height:calc(var(--st) + 289px);border-radius:0 0 22px 22px;border-top:0;z-index:5;opacity:0;visibility:hidden;will-change:transform,opacity}
+.topbar{position:absolute;left:0;right:0;top:-174px;height:calc(var(--st) + 397px);border-radius:0 0 22px 22px;border-top:0;z-index:5;opacity:0;visibility:hidden;will-change:transform,opacity}
 .topbar.on{visibility:visible}
 .topbar.glass{background:rgba(255,255,255,.72)}
 /* Plaatknop (js/fab.js). Elke helft zit aan een arm die een halve cirkel draait; de helft zelf draait
@@ -580,7 +584,7 @@ img{display:block}
 .sda .trow{animation:vvhTabs linear both;animation-timeline:--pano}
 .sda .mark svg{animation:vvhMark linear both;animation-timeline:--pano}
 .sda .fab{animation:vvhPlus linear both;animation-timeline:--pano}
-@keyframes vvhTitle{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(var(--pw) * -1.65 * var(--reach,1) * var(--slide)),0,0)}}
+@keyframes vvhTitle{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(var(--run,0px) * -1 * var(--reach,1)),0,0)}}
 @keyframes vvhTabs{0%{transform:translate3d(calc(var(--o0,0px) + var(--beside,0px)),0,0)}33.333%{transform:translate3d(calc(var(--o1,0px) + var(--stay,0px)),0,0)}66.667%{transform:translate3d(calc(var(--o2,0px) + var(--stay,0px)),0,0)}100%{transform:translate3d(calc(var(--o3,0px) + var(--stay,0px)),0,0)}}
 @keyframes vvhPlus{0%,13.333%,53.333%,80%{transform:translate3d(0,0,0)}33.333%,100%{transform:translate3d(0,var(--drop),0)}}
 @keyframes vvhMark{0%{transform:translate3d(0,0,0)}33.333%,100%{transform:translate3d(var(--away,0px),0,0)}}
@@ -656,7 +660,6 @@ img{display:block}
    Zelfde marges, tussenruimtes en tegelgrootte als op de iPhone; er past alleen meer naast elkaar.
    Titel en kopjes passen hier helemaal en blijven staan (ROOMY in js/panorama.js is dezelfde grens). */
 @media (min-width:600px) and (min-height:601px){
-  :root{--slide:0}
   .grid3{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}
   .cam .frame{left:50%;right:auto;top:50%;width:min(64vw,56vh);transform:translate(-50%,-50%)}
   .cam .frame.bar{width:min(76vw,560px);height:22%}

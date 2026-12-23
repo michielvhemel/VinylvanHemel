@@ -2,6 +2,15 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.49', date: '23 december 2026', title: 'Maak kennis met ShelfCare',
+    intro: 'Een nieuwe naam bovenaan je collectie, groots en licht vormgegeven.',
+    items: [
+      'De naam is bijna drie keer zo groot en loopt sierlijk door over de rand van je scherm.',
+      'Veeg je naar een ander tabblad, dan schuift hij rustig mee. Bij Instellingen zie je het einde.',
+      'Scrol je omlaag, dan krimpt de naam weg en krijgen je platen de ruimte.',
+    ],
+  },
+  {
     version: '1.0.48', date: '23 december 2026', title: 'Rustiger openvouwen',
     intro: 'De plusknop beweegt nu zachter en vloeiender.',
     items: [
