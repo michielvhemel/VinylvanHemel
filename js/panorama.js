@@ -1,6 +1,6 @@
 // Hoofdscherm: panorama Albums › Artiesten › Wishlist › Instellingen
 import { h, svg, icon, mark, recHalf, clamp, reduceMotion, sleep, emptyState, plural, toast } from './util.js';
-import { state, onChange, albumsSorted, artistsWithCounts, latestAlbumOf, wishSorted, wishById, wishToAlbum, undoBuy, saveAlbum, albumById, inCollection, delBlob, sizeFor } from './store.js';
+import { state, onChange, setSettings, albumsSorted, artistsWithCounts, latestAlbumOf, wishSorted, wishById, wishToAlbum, undoBuy, saveAlbum, albumById, inCollection, delBlob, sizeFor } from './store.js';
 import { coverEl, thumbEl, imgInto } from './common.js';
 import { pressable, holdable } from './press.js';
 import { openAlbum, askDropAlbum, dropWish } from './album.js';
@@ -12,6 +12,7 @@ import { openCamera } from './camera.js';
 import { openSearch } from './search.js';
 import { mountSettings } from './settings.js';
 import { mountFab, vinylPlus } from './fab.js';
+import { mountGuide } from './guide.js';
 import { layoutTiles } from './tiles.js';
 import { fetchTracksFor, storeImage, appleCover } from './api.js';
 import { fetchArtistPhotos } from './artistphoto.js';
@@ -35,7 +36,7 @@ export function mountPanorama(root) {
   const tabs = h('nav', { class: 'tabs', 'aria-label': 'Panelen' }, trow);
   const bar = h('div', { class: 'topbar', 'aria-hidden': 'true' }, h('i'));
   const tint = h('div', { class: 'skytint', 'aria-hidden': 'true' });
-  const fab = mountFab();
+  const fab = mountFab({ onToggle: (on) => guide.step(on), onPick: endGuide });
 
   // Liggend: alles in één lage balk, zodat er hoogte overblijft voor de platen
   const ltabs = h('nav', { class: 'ltabs', 'aria-label': 'Panelen' }, ...mkTabs());
@@ -233,12 +234,22 @@ async function pullRefresh() {
 function renderAll() { renderAlbums(); renderArtists(); renderWish(); drawSettings(); }
 const inner = (i) => els.panels[i].querySelector('.panel-inner');
 
+// Eén keer uitleg over de plusknop; na de eerste keuze komt hij niet meer terug
+const guide = mountGuide(() => { endGuide(); els.fab.shut(); });
+function endGuide() {
+  if (state.settings.guideDone) return;
+  setSettings({ guideDone: true }).catch(console.error);
+  if (!albumsSorted().length) renderAlbums();
+}
+
 export function renderAlbums() {
   const list = albumsSorted();
   const box = inner(0);
   if (!list.length) {
     box.replaceChildren(h('span', { class: 'subline' }, '0 platen'),
-      emptyState({ title: 'Je collectie is nog leeg', text: 'Voeg je eerste plaat toe met de camera of zoek hem op. De zon komt vanzelf op.', button: 'Eerste plaat toevoegen', onclick: () => openAdd() }));
+      emptyState({ title: 'Je collectie is nog leeg', text: state.settings.guideDone ? 'Voeg je eerste plaat toe met de camera of zoek hem op. De zon komt vanzelf op.' : 'Zet je eerste plaat erin en de zon komt vanzelf op.', button: 'Eerste plaat toevoegen', onclick: () => openAdd() }));
+    // Liggend staat de plus in de balk en blijft het gewone lege scherm staan (app.css)
+    if (!state.settings.guideDone) box.append(guide.el);
     return;
   }
   const grid = h('div', { class: 'grid3' });

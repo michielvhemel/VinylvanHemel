@@ -454,6 +454,50 @@ img{display:block}
 .empty p{margin:0;font-size:15px;color:var(--grey-2);line-height:1.45;max-width:280px;text-wrap:balance}
 .empty .btn{width:auto;margin-top:8px}
 
+/* Uitleg bij de plusknop (js/guide.js). Stap 1 en 2 liggen op dezelfde plek en vloeien in elkaar over */
+.gstep{position:absolute;left:0;right:0;top:calc(var(--head) + 8px);bottom:var(--sb);pointer-events:none;transition:opacity .25s .15s,visibility 0s .15s}
+.guide:not(.open) .two-pick,.guide.open .one-tap,.panel-inner:has(.guide.open)>.empty{opacity:0;visibility:hidden;transition:opacity .15s,visibility 0s .15s}
+.panel-inner:has(.guide)>.empty{transition:opacity .25s .15s,visibility 0s .15s}
+.panel-inner:has(.guide)>.empty .btn{display:none}
+.glow{position:absolute;left:50%;bottom:0;width:390px;height:240px;margin-left:-195px}
+.glow .arrows{position:absolute;inset:0}
+.gnote{position:absolute;margin:0;font-size:15px;font-weight:600;line-height:20px;text-align:center;white-space:nowrap;transform:translateX(-50%)}
+.gnote.mid{left:195px;top:56px;font-size:17px;line-height:23px}
+.gnote.l{left:104px;top:80px}
+.gnote.r{left:286px;top:80px}
+.gup{position:absolute;left:0;right:0;top:0;bottom:168px;max-width:390px;margin:0 auto;padding:12px 20px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.gup h3{margin:0;font-size:20px;font-weight:800}
+.gduo{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%}
+.gopt{display:flex;flex-direction:column;align-items:center;pointer-events:auto;transition:transform .2s var(--ease-spring)}
+.gopt:active{transform:scale(.96)}
+.gopt svg{height:146px;max-width:100%}
+.gopt b{margin:8px 0 3px;font-size:15px;font-weight:600;line-height:20px;white-space:nowrap}
+.gopt span{font-size:13px;line-height:18px;color:var(--grey-2);text-wrap:balance}
+/* De pijl tekent zichzelf, dan verschijnt de punt */
+.gstep .shaft{stroke-dasharray:1 2;animation:gdraw .6s .35s var(--ease-rise) both}
+.gstep .head{animation:ghead .15s .9s both}
+.guide:not(.open) .two-pick :is(.shaft,.head),.guide.open .one-tap :is(.shaft,.head){animation:none}
+@keyframes gdraw{from{stroke-dashoffset:1.1}to{stroke-dashoffset:0}}
+@keyframes ghead{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.gstep .shaft,.gstep .head{animation:none}}
+/* Lage schermen (iPhone SE in Safari): alleen wat nodig is */
+@media (max-height:660px){
+  .panel-inner:has(.guide)>.empty{padding-top:0}
+  .panel-inner:has(.guide)>.empty>:not(h3){display:none}
+  .gup{bottom:164px;padding-top:0;gap:0}
+  .gup h3{display:none}
+  .panel-inner:has(.guide.open)>.subline{visibility:hidden}
+  .gopt svg{height:78px}
+  .gopt b{margin:3px 0 0}
+  .gopt span{font-size:12px;line-height:15px}
+}
+/* Liggende telefoon: daar staat de plus in de balk en geldt het gewone lege scherm */
+@media (orientation:landscape) and (max-height:600px){
+  .guide{display:none}
+  .panel-inner:has(.guide)>.empty,.panel-inner:has(.guide)>.empty>*{display:flex!important;opacity:1;visibility:visible}
+  .panel-inner:has(.guide)>.empty>p{display:block!important}
+}
+
 /* Search screen: matglas, het vorige venster schemert er heel licht doorheen */
 .full.search{background:linear-gradient(180deg,rgba(246,242,251,.86) 0%,rgba(255,255,255,.79) 30%);
   -webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%)}

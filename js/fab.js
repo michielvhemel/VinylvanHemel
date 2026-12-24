@@ -21,8 +21,9 @@ const half = (left) => {
 /** Losse plaatknop, voor de lage balk in liggende stand. */
 export const vinylPlus = (props) => h('button', { ...props, class: 'vplus' }, disc('<path d="M26 17v18M17 26h18" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'));
 
-export function mountFab() {
-  const pick = (cls, label, fn) => h('button', { class: `pick ${cls}`, 'aria-label': label, tabindex: '-1', onclick: () => { set(false); fn(); } });
+/** onToggle(open) bij open- en dichtgaan, onPick als er een van de twee helften gekozen is. */
+export function mountFab({ onToggle, onPick } = {}) {
+  const pick = (cls, label, fn) => h('button', { class: `pick ${cls}`, 'aria-label': label, tabindex: '-1', onclick: () => { onPick?.(); set(false); fn(); } });
   const list = pick('l', 'Zoek een plaat', () => openAdd());
   const photo = pick('r', 'Scan de hoes of barcode', () => openCamera('hoes'));
   const main = h('button', { class: 'core', 'aria-label': 'Plaat toevoegen', 'aria-expanded': 'false', onclick: () => set(!open) },
@@ -39,6 +40,7 @@ export function mountFab() {
     main.setAttribute('aria-expanded', String(on));
     main.setAttribute('aria-label', on ? 'Sluiten' : 'Plaat toevoegen');
     for (const b of [list, photo]) b.setAttribute('tabindex', on ? '0' : '-1');
+    onToggle?.(on);
   }
   el.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) { set(false); main.focus(); } });
   addEventListener('resize', () => set(false));
