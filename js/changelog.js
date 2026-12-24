@@ -7,7 +7,7 @@ export const CHANGELOG = [
     items: [
       'Boeken en platen belanden eerst kriskras in de kast en op tafel, en schuiven dan netjes op rij.',
       'Je ziet bekende klassiekers, van Max Havelaar tot Het zwanenmeer, allemaal met een eigen omslag.',
-      'Aan het eind schuiven de platen naar de plek van je eigen albums.',
+      'Aan het eind veranderen de platen onderweg in de albums uit je eigen collectie.',
       'Geen zin om te wachten? Tik op het scherm en je bent meteen binnen.',
     ],
   },

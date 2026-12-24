@@ -82,7 +82,8 @@ for (const [list, top, at, dur] of [[SHELF, true, (i) => T.shelf + .1 + i * .08,
 const tall = (o, a) => (o.k === 'd' ? o.h : reach(o.w, o.h, a));
 
 // ---------- Maten en plekken ----------
-const SPEED = 22, GAP = 5, FLY = 12; // FLY: zoveel hoezen schuiven naar het albumrooster
+const SPEED = 22, GAP = 5;
+export const FLY = 12; // zoveel hoezen schuiven naar het albumrooster
 const $ = (c) => el.querySelector(c);
 const cv = el && $('canvas'), c = cv?.getContext('2d');
 let W, H, S, low, edge, col, topX, topY, botX, tagW, logoW, dprMax = 3, items = [];
@@ -142,6 +143,44 @@ function picture(o) {
   if (!pictures.has(key)) pictures.set(key, o.book ? bookCover(o.id) : o.k === 'd' ? record(o.id) : sleeve(o.id));
   if (o.k === 'r') o.spine ??= bookSpine(o.id);
   return pictures.get(key);
+}
+
+// ---------- Van artwork naar eigen hoes ----------
+// Onderweg naar het albumrooster vervaagt het artwork, lopen de kleuren in elkaar over en wordt de echte hoes scherp.
+const own = [], softened = new Map();
+/** Een zachte versie van een plaatje. Zelf gemiddeld, want Safari kan niet vervagen op een canvas. */
+function soft(img) {
+  if (softened.has(img)) return softened.get(img);
+  let from = img;
+  for (const spread of [15, 9, 5]) {
+    const src = from;
+    from = sprite(28, 28, (g) => {
+      const d = 28 * spread / 100;
+      for (let i = 0; i < 24; i++) { // gelijk verdeeld over een schijf; iets groter getekend, zodat de rand gevuld blijft
+        const a = i * 2.4, q = d * Math.sqrt((i + .5) / 24);
+        g.globalAlpha = 1 / (i + 1);
+        g.drawImage(src, -d + q * Math.cos(a), -d + q * Math.sin(a), 28 + 2 * d, 28 + 2 * d);
+      }
+    });
+  }
+  softened.set(img, from);
+  return from;
+}
+/** De hoezen van de eerste platen op Albums, in volgorde. Elk een belofte van een adres. */
+export function openingCovers(urls) {
+  if (!running) return;
+  urls.forEach(async (url, i) => {
+    try {
+      const img = new Image();
+      img.src = await url;
+      await img.decode();
+      const m = Math.min(img.naturalWidth, img.naturalHeight);
+      const sharp = sprite(111, 111, (g) => g.drawImage(img, (img.naturalWidth - m) / 2, (img.naturalHeight - m) / 2, m, m, 0, 0, 111, 111));
+      const art = items.find((o) => o.g === i);
+      if (art) soft(art.img); // alvast klaarzetten, dan hapert het straks niet
+      own[i] = { sharp, soft: soft(sharp) };
+    } catch {} // dan blijft het artwork staan tot de app in beeld komt
+  });
 }
 
 // ---------- Achtergrond ----------
@@ -232,7 +271,8 @@ function pose(o) {
   if (t > T.app) {
     const to = o.g != null && target?.covers[o.g];
     if (to) {
-      const k = io(prog(T.app + .3 + (2 - o.g % 3) * .05, .9));
+      const q = prog(T.app + .3 + (2 - o.g % 3) * .05, .9), k = io(q);
+      p.turn = clamp((q - .12) / .8);
       p.x = lerp(p.x, to.x, k); p.y = lerp(p.y, to.y, k); p.w = lerp(p.w, to.w, k); p.h = lerp(p.h, to.w, k);
     } else p.x += (o.book ? -1 : 1) * (edge + w + 30) * io(prog(T.app, .5));
   }
@@ -250,7 +290,10 @@ function drawItems() {
     if (o.k !== 'd') { box(c, -w / 2, -h / 2, w, h, Math.min(p.rad, w / 3)); c.clip(); }
     const front = o.spine ? clamp((p.open - .15) / .4) : 1;
     if (front < 1) put(o.spine, 1);
-    put(o.img, front);
+    const mine = p.turn && own[o.g], step = (a, b) => clamp((p.turn - a) / (b - a));
+    if (!mine) put(o.img, front);
+    else if (p.turn < .65) { put(p.turn < .35 ? o.img : soft(o.img), 1); put(p.turn < .35 ? soft(o.img) : mine.soft, p.turn < .35 ? step(0, .35) : step(.35, .65)); }
+    else { put(mine.soft, 1); put(mine.sharp, step(.65, 1)); }
     c.restore();
   }
 }
@@ -266,7 +309,7 @@ function drawText() {
   const l = out(prog(T.logo + .15, .8)), z = (tagW + 1) / logoW, to = target?.title;
   const rise = to ? out(prog(T.app + .05, .8)) : 0, grow = to ? io(prog(T.app + .25, .95)) : 0;
   const x = lerp((W - tagW) / 2 - 2, to?.x ?? 0, grow), y = lerp(H / 2 - 22 * z / .37 + (1 - l) * 14, to?.y ?? 0, rise);
-  logo.style.opacity = l;
+  logo.style.opacity = l * (target && !to ? 1 - prog(T.fade - .45, .45) : 1); // liggend: weg voor Cover Flow verschijnt
   logo.style.transform = `translate(${x}px,${y}px) scale(${lerp(z, 1, grow)})`;
 }
 
