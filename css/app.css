@@ -6,7 +6,7 @@
   --grey-1:#3A3A3C; --grey-2:#6E6E73; --grey-3:#8E8E93; --separator:#E5E5EA; --fill:rgba(118,118,128,.14);
   --tint-lavender:#F6F2FB; --tint-rose:#FCF1F3; --tint-peach:#FEF4EC; --tint-gold:#FDF7E9;
   --grad-panorama:linear-gradient(90deg,#F6F2FB 0%,#F6F2FB 12%,#FCF1F3 37%,#FEF4EC 62%,#FDF7E9 87%,#FDF7E9 100%);
-  --grad-opening:linear-gradient(180deg,#F6F2FB 0%,#FCF1F3 100%);
+  --grad-opening:linear-gradient(90deg,#F6F2FB 50%,#F9F2F7 100%);
   --grad-sheet:linear-gradient(180deg,#FEF4EC 0%,#FDF7E9 40%,#FFFFFF 100%);
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,system-ui,sans-serif;
   --r-cover:8px; --r-card:14px; --r-sheet:24px; --r-bar:32px;
@@ -552,26 +552,13 @@ img{display:block}
 .cf .prog{position:absolute;left:25%;right:25%;bottom:calc(max(env(safe-area-inset-bottom),10px) + 10px);height:3px;border-radius:2px;background:var(--separator)}
 .cf .prog i{position:absolute;top:-1px;width:18px;height:5px;border-radius:3px;background:var(--gold);transform:translateX(-50%)}
 
-/* Opening */
-.opening{position:fixed;inset:0;z-index:100;pointer-events:auto;overflow:hidden}
-.opening .base{position:absolute;inset:0;background:var(--grad-opening);animation:vvhBase 4.8s ease-in-out both}
-.opening .sky{position:absolute;inset:0;background:linear-gradient(180deg,#FEF4EC 0%,#FDF7E9 55%,#FFFFFF 100%);animation:vvhSky 4.8s ease-in-out both}
-.opening .glow{position:absolute;left:-60px;right:-60px;top:calc(50% - 192px);height:260px;background:radial-gradient(closest-side,rgba(233,180,76,.22),rgba(233,180,76,0));animation:vvhSky 4.8s ease-in-out both}
-.opening .recwrap{position:absolute;top:0;left:50%;margin-left:-100px;width:200px;height:calc(50% - 18px);overflow:hidden}
-.opening .rec{position:absolute;left:0;bottom:-100px;width:200px;height:200px;animation:vvhRise 4.8s cubic-bezier(.45,0,.35,1) both}
-.opening .rec svg{animation:vvhSpin 2.4s linear infinite}
-.opening .hz{position:absolute;top:calc(50% - 18px);left:50%;width:240px;margin-left:-120px;height:5px;border-radius:3px;background:var(--night);animation:vvhLine 4.8s ease-in both}
-.opening .hz2{top:calc(50% - 4px);width:120px;margin-left:-60px;height:3px;background:#c7c7cc}
-.opening .word{position:absolute;top:calc(50% + 30px);left:0;right:0;text-align:center;display:flex;flex-direction:column;line-height:1.05;animation:vvhWord 4.8s ease-out both}
-.opening .word span{font-size:34px;letter-spacing:-.8px}
-/* --from: na een update gaat de opening verder waar hij was */
-.opening *{animation-delay:var(--from,0s)!important}
-@keyframes vvhBase{0%,79%{opacity:1}100%{opacity:0}}
-@keyframes vvhSky{0%{opacity:0}54%,79%{opacity:1}100%{opacity:0}}
-@keyframes vvhRise{0%{transform:translateY(112px)}50%,62%{transform:translateY(0)}79%{transform:translateY(-104px)}100%{transform:translateY(-620px) scale(.7)}}
-@keyframes vvhWord{0%,42%{opacity:0;transform:translateY(8px)}58%,79%{opacity:1;transform:translateY(0)}100%{opacity:0}}
-@keyframes vvhLine{0%,79%{opacity:1}100%{opacity:0}}
-@keyframes vvhSpin{to{transform:rotate(360deg)}}
+/* Opening: de tekst; kast, boeken en platen tekent js/opening.js op het canvas. De padding geeft daar de marges door. */
+.opening{position:fixed;inset:0;z-index:100;overflow:hidden;padding:var(--st) 0 0 var(--sl);background:var(--grad-opening)}
+.opening canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+.opening p{position:absolute;margin:0;opacity:0;will-change:transform,opacity}
+.opening .ask{left:50%;width:min(100% - 48px,640px);text-align:center;font:300 35px/1.16 Selawik,var(--font);letter-spacing:-.4px;text-wrap:balance}
+.opening .tagline{left:50%;font-size:15px;line-height:22px;font-weight:600;letter-spacing:-.2px;white-space:nowrap}
+.opening .logo{left:0;top:0;font:300 152px/1 Selawik,var(--font);letter-spacing:-3px;white-space:nowrap;transform-origin:0 0}
 
 @media (prefers-reduced-motion:reduce){
   .opening{display:none}

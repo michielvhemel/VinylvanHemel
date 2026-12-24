@@ -1,7 +1,7 @@
 // Vinyl van Hemel – start
-import { load, state } from './store.js';
+import { load, state, albumsSorted, thumbURL } from './store.js';
 import { mountPanorama } from './panorama.js';
-import { playOpening, openingAt, reloadAt } from './opening.js';
+import { openingAt, openingDone, openingCovers, FLY, reloadAt } from './opening.js';
 import { watchHitches, markReady } from './startup.js';
 import { topLayer } from './sheet.js';
 import { preloadScanner } from './camera.js';
@@ -14,7 +14,6 @@ import { initColors } from './color.js';
 import { fetchAbouts } from './about.js';
 
 async function main() {
-  playOpening();
   watchHitches();
   followUpdates();
   try { await load(); } catch (e) {
@@ -26,7 +25,10 @@ async function main() {
   mountPanorama(document.getElementById('app'));
   initCoverFlow();
   markReady();
+  openingCovers(albumsSorted().slice(0, FLY).map((a) => (a.coverBlobId ? thumbURL(a.coverBlobId) : a.coverUrl)));
 
+  // Al het andere wacht tot de opening voorbij is, zodat die soepel blijft
+  await openingDone;
   if (state.albums.length) navigator.storage?.persist?.().catch(() => {});
   // Artiestfoto's: kort na het openen, en opnieuw als er platen bij komen
   let photoTimer;
@@ -49,13 +51,13 @@ async function main() {
   onChange((what) => { if (what === 'albums' || what === 'all') aboutsSoon(); });
   aboutsSoon();
   // Klaarzetten voor straks: de scanner, en hoezen in de maat van de albumpagina en Cover Flow
-  setTimeout(() => { preloadScanner(); prepareCovers().catch(() => {}); }, 9000);
+  setTimeout(() => { preloadScanner(); prepareCovers().catch(() => {}); }, 4000);
   onChange((what) => { if (what === 'albums' || what === 'all') prepareCovers().catch(() => {}); });
 }
 
 // Nieuwe versie: tijdens de opening wisselen we meteen, zonder dat de opening opnieuw begint. Daarna wachten
 // we tot de app op de achtergrond staat en er geen venster open is. Anders komt hij bij de volgende start.
-const SWAP_UNTIL = 3000; // ms; daarna wordt de app onder de opening zichtbaar
+const SWAP_UNTIL = 3000; // ms; daarna staan de platen al in de kast en zou je het herladen zien
 function followUpdates() {
   const sw = navigator.serviceWorker;
   if (!sw || location.protocol === 'file:') return;

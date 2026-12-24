@@ -2,6 +2,7 @@
 import { db } from './db.js';
 import { uuid, norm, nowISO, todayISO, collator, sleep, toast } from './util.js';
 import { albumKey } from './names.js';
+import { openingDone } from './opening.js';
 
 export const state = {
   albums: [], artists: [], wishlist: [],
@@ -106,6 +107,7 @@ async function makeLater(id, size) {
   todo.set(keyFor(id, size), [id, size]);
   if (making) return;
   making = true;
+  await openingDone;
   await sleep(Math.max(0, 6000 - performance.now()));
   for (const [key, [parent, px]] of todo) {
     await calm();
