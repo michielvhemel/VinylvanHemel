@@ -197,8 +197,7 @@ export function ratingEl(value, onchange) {
 
 export function emptyState({ title, text, button, onclick }) {
   return h('div', { class: 'empty' },
-    h('div', { style: 'width:72px;height:40px;overflow:hidden;border-bottom:3px solid #1d1d1f;position:relative' },
-      h('div', { style: 'position:absolute;left:0;bottom:0' }, recHalf(72, 39))),
+    h('div', { 'aria-hidden': 'true' }, mark(72, 44)),
     h('h3', null, title), h('p', null, text),
     button ? h('button', { class: 'btn gold', onclick }, button) : null);
 }

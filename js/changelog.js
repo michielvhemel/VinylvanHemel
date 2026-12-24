@@ -2,6 +2,16 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.57', date: '24 december 2026', title: 'Zo begin je',
+    intro: 'Een lege collectie wijst je nu zelf de weg.',
+    items: [
+      'Een pijltje laat zien waar je je eerste plaat toevoegt.',
+      'Open je de plusknop, dan zie je in twee tekeningen hoe je de hoes fotografeert of de barcode scant. Tik op een tekening en de camera staat meteen goed.',
+      'Heb je een keuze gemaakt, dan verdwijnt de uitleg en komt hij niet meer terug.',
+      'Het plaatje op lege schermen is weer mooi rond.',
+    ],
+  },
+  {
     version: '1.0.56', date: '24 december 2026', title: 'Even rustig kijken',
     intro: 'De opening speelt nu altijd helemaal af.',
     items: [
