@@ -93,7 +93,8 @@ function size() {
   const pad = getComputedStyle(el), st = parseFloat(pad.paddingTop), dpr = Math.min(dprMax, devicePixelRatio || 1);
   edge = parseFloat(pad.paddingLeft);
   low = W > H && H <= 600; // gekantelde telefoon: kast en tafel naast elkaar, met de vraag erboven
-  S = low ? Math.min(.9, (H - 100) / 300, W / 760) : Math.min(W / 390, H / 844, 1.5);
+  // Kast en tafel zijn even breed als de twee rijen straks, van marge tot marge; op een heel laag scherm iets smaller
+  S = low ? Math.min(.9, (H - 100) / 300, W / 760) : Math.min((W - 2 * edge) / 350, H / 760, 1.5);
   topX = low ? W * .27 : W / 2; botX = low ? W * .73 : W / 2;
   topY = low ? 100 : Math.max(66 * S, st + 12);
   const k = Math.max(.92, Math.min(1.4, Math.min(W, H) / 390));
@@ -235,7 +236,7 @@ function furniture() {
     c.fillStyle = g; box(c, shelfX(x), shelfY(y), (X - x) * S, (Y - y) * S, 12 * S); c.fill();
   }
   c.lineCap = 'round';
-  for (const [x, y, X, Y, w, color] of [[24, 697, 366, 697, 6, '#D6D0DA'], [46, 703, 46, 839, 4, '#E6E1E9'], [344, 703, 344, 839, 4, '#E6E1E9']]) {
+  for (const [x, y, X, Y, w, color] of [[23, 697, 367, 697, 6, '#D6D0DA'], [46, 703, 46, 839, 4, '#E6E1E9'], [344, 703, 344, 839, 4, '#E6E1E9']]) {
     c.strokeStyle = color; c.lineWidth = w * S;
     c.beginPath(); c.moveTo(floorX(x), floorY(y)); c.lineTo(floorX(X), floorY(Y)); c.stroke();
   }
