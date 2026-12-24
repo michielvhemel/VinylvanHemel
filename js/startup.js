@@ -2,7 +2,7 @@
 export const startup = { ready: 0, hitch: 0 };
 
 /** Houdt de langste hapering tijdens de opening bij, in ms. */
-export function watchHitches(until = 5000) {
+export function watchHitches(until = 11500) {
   let last = 0;
   const tick = (now) => {
     if (document.hidden) return; // op de achtergrond staat alles stil, dat is geen hapering

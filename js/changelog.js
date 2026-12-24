@@ -2,6 +2,16 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.54', date: '24 december 2026', title: 'Alles in één kast',
+    intro: 'ShelfCare opent met een nieuw verhaal, over je hele kast.',
+    items: [
+      'Boeken en platen belanden eerst kriskras in de kast en op tafel, en schuiven dan netjes op rij.',
+      'De platen dragen de hoezen uit je eigen collectie. Aan het eind schuiven ze zo naar hun plek bij Albums.',
+      'De achtergrond kleurt rustig mee in de tinten van je tabbladen.',
+      'Geen zin om te wachten? Tik op het scherm en je bent meteen binnen.',
+    ],
+  },
+  {
     version: '1.0.53', date: '24 december 2026', title: 'Even ingedrukt houden',
     intro: 'Een plaat uit je collectie halen gaat nu net zo makkelijk als van je wishlist.',
     items: [
