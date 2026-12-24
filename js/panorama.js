@@ -236,9 +236,10 @@ const inner = (i) => els.panels[i].querySelector('.panel-inner');
 
 // Eén keer uitleg over de plusknop; na de eerste keuze komt hij niet meer terug
 const guide = mountGuide(() => { endGuide(); els.fab.shut(); });
+const guideSeen = () => state.settings.guideSeen >= 2; // 2: de uitleg van 1.0.58, die iedereen nog één keer ziet
 function endGuide() {
-  if (state.settings.guideDone) return;
-  setSettings({ guideDone: true }).catch(console.error);
+  if (guideSeen()) return;
+  setSettings({ guideSeen: 2 }).catch(console.error);
   if (!albumsSorted().length) renderAlbums();
 }
 
@@ -247,9 +248,9 @@ export function renderAlbums() {
   const box = inner(0);
   if (!list.length) {
     box.replaceChildren(h('span', { class: 'subline' }, '0 platen'),
-      emptyState({ title: 'Je collectie is nog leeg', text: state.settings.guideDone ? 'Voeg je eerste plaat toe met de camera of zoek hem op. De zon komt vanzelf op.' : 'Zet je eerste plaat erin en de zon komt vanzelf op.', button: 'Eerste plaat toevoegen', onclick: () => openAdd() }));
+      emptyState({ title: 'Je collectie is nog leeg', text: 'Voeg je eerste plaat toe met de camera of zoek hem op.', button: 'Eerste plaat toevoegen', onclick: () => openAdd() }));
     // Liggend staat de plus in de balk en blijft het gewone lege scherm staan (app.css)
-    if (!state.settings.guideDone) box.append(guide.el);
+    if (!guideSeen()) box.append(guide.el);
     return;
   }
   const grid = h('div', { class: 'grid3' });

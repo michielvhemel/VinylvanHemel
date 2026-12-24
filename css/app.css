@@ -461,17 +461,16 @@ img{display:block}
 .panel-inner:has(.guide)>.empty .btn{display:none}
 .glow{position:absolute;left:50%;bottom:0;width:390px;height:240px;margin-left:-195px}
 .glow .arrows{position:absolute;inset:0}
-.gnote{position:absolute;margin:0;font-size:15px;font-weight:600;line-height:20px;text-align:center;white-space:nowrap;transform:translateX(-50%)}
-.gnote.mid{left:195px;top:56px;font-size:17px;line-height:23px}
-.gnote.l{left:104px;top:80px}
-.gnote.r{left:286px;top:80px}
-.gup{position:absolute;left:0;right:0;top:0;bottom:168px;max-width:390px;margin:0 auto;padding:12px 20px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.gnote{position:absolute;left:195px;top:56px;margin:0;font-size:17px;font-weight:600;line-height:23px;text-align:center;white-space:nowrap;transform:translateX(-50%)}
+.gup{position:absolute;left:0;right:0;top:0;bottom:118px;max-width:390px;margin:0 auto;padding:12px 20px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
 .gup h3{margin:0;font-size:20px;font-weight:800}
-.gduo{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%}
+.gduo{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;align-items:center}
+.gcam{display:flex;flex-direction:column;gap:12px}
 .gopt{display:flex;flex-direction:column;align-items:center;pointer-events:auto;transition:transform .2s var(--ease-spring)}
 .gopt:active{transform:scale(.96)}
-.gopt svg{height:146px;max-width:100%}
-.gopt b{margin:8px 0 3px;font-size:15px;font-weight:600;line-height:20px;white-space:nowrap}
+.gopt svg{height:84px;max-width:100%}
+.gopt.big svg{height:150px}
+.gopt b{margin:5px 0 1px;font-size:15px;font-weight:600;line-height:20px;white-space:nowrap}
 .gopt span{font-size:13px;line-height:18px;color:var(--grey-2);text-wrap:balance}
 /* De pijl tekent zichzelf, dan verschijnt de punt */
 .gstep .shaft{stroke-dasharray:1 2;animation:gdraw .6s .35s var(--ease-rise) both}
@@ -484,10 +483,12 @@ img{display:block}
 @media (max-height:660px){
   .panel-inner:has(.guide)>.empty{padding-top:0}
   .panel-inner:has(.guide)>.empty>:not(h3){display:none}
-  .gup{bottom:164px;padding-top:0;gap:0}
+  .gup{bottom:116px;padding-top:0;gap:0}
+  .gcam{gap:8px}
   .gup h3{display:none}
   .panel-inner:has(.guide.open)>.subline{visibility:hidden}
-  .gopt svg{height:78px}
+  .gopt svg{height:58px}
+  .gopt.big svg{height:116px}
   .gopt b{margin:3px 0 0}
   .gopt span{font-size:12px;line-height:15px}
 }
