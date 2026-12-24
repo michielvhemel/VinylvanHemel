@@ -6,7 +6,7 @@ import { drawBook, drawSpine, drawSleeve } from './openingart.js';
 const el = document.querySelector('.opening');
 
 // ---------- Tijdlijn, in seconden ----------
-const T = { ask: .1, shelf: 1, table: 2.7, legs: 3.95, askOut: 4.75, tidy: 5.05, tag: 6.05, logo: 6.95, app: 9.45, fade: 10.75, end: 11.1 };
+const T = { ask: .1, shelf: .5, table: 1.8, legs: 2.75, askOut: 3.5, tidy: 3.75, tag: 4.75, logo: 5.65, app: 8.15, fade: 9.45, end: 9.8 };
 
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -76,7 +76,7 @@ const LEGS = [['p', 93, 838, -14], ['b', 309, 838, 10], ['b', 130, 838, -20], ['
 const isBook = (k) => k === 'b' || k === 'r';
 const reach = (w, h, a) => Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a)); // hoogte van een gedraaid vlak
 const messy = [];
-for (const [list, top, at, dur] of [[SHELF, true, (i) => T.shelf + .1 + i * .11, .75], [TABLE, false, (i) => T.table + .1 + i * .11, .8], [LEGS, false, () => T.legs, .6]]) {
+for (const [list, top, at, dur] of [[SHELF, true, (i) => T.shelf + .1 + i * .08, .75], [TABLE, false, (i) => T.table + .1 + i * .08, .7], [LEGS, false, () => T.legs, .6]]) {
   list.forEach(([k, x, floor, deg], i) => messy.push({ k, book: isBook(k), w: SIZE[k][0], h: SIZE[k][1], x, floor, a: deg * Math.PI / 180, top, side: x < 195 ? -1 : 1, at: at(i), dur }));
 }
 const tall = (o, a) => (o.k === 'd' ? o.h : reach(o.w, o.h, a));
@@ -155,9 +155,9 @@ function tint(u, k) {
   const [a, x] = STOPS[i], [b, y] = STOPS[i + 1];
   return lerp(TINTS[x][k], TINTS[y][k], clamp((u - a) / (b - a)));
 }
-const DRIFT = [[0, 0, 0], [3.05, 1, .33], [6.15, 2, .35], [8.8, 3, 0]]; // tijd, tabblad, snelheid
+const DRIFT = [[0, 0, 0], [2.3, 1, .41], [4.9, 2, .39], [7.5, 3, 0]]; // tijd, tabblad, snelheid
 function drift() {
-  if (t >= 8.8) return 3;
+  if (t >= 7.5) return 3;
   let i = 0;
   while (t > DRIFT[i + 1][0]) i++;
   const [a, p, m] = DRIFT[i], [b, q, n] = DRIFT[i + 1], d = b - a, x = (t - a) / d, y = x * x, z = y * x;
@@ -172,7 +172,7 @@ function background() {
     px = sg.createImageData(w, h); px.data.fill(255);
     noise = Float32Array.from({ length: w * h }, () => Math.random() - .5);
   }
-  const p = drift(), e = prog(8.6, 2.15), f = e * e * e * (e * (e * 6 - 15) + 10), d = px.data;
+  const p = drift(), e = prog(7.3, 2.15), f = e * e * e * (e * (e * 6 - 15) + 10), d = px.data;
   for (let x = 0; x < w; x++) {
     const u = x / w, [r, g, b] = [0, 1, 2].map((k) => lerp(tint((u + p) / 4, k), tint(u / 4, k), f));
     for (let i = x; i < w * h; i += w) { const n = noise[i]; d[i * 4] = r + n; d[i * 4 + 1] = g + n; d[i * 4 + 2] = b + n; }
