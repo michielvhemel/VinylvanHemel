@@ -6,8 +6,8 @@ export const CHANGELOG = [
     intro: 'ShelfCare opent met een nieuw verhaal, over je hele kast.',
     items: [
       'Boeken en platen belanden eerst kriskras in de kast en op tafel, en schuiven dan netjes op rij.',
-      'De boeken zijn bekende klassiekers, van Max Havelaar tot Moby Dick, met een eigen omslag.',
-      'De platen dragen de hoezen uit je eigen collectie. Aan het eind schuiven ze zo naar hun plek bij Albums.',
+      'Je ziet bekende klassiekers, van Max Havelaar tot Het zwanenmeer, allemaal met een eigen omslag.',
+      'Aan het eind schuiven de platen naar de plek van je eigen albums.',
       'Geen zin om te wachten? Tik op het scherm en je bent meteen binnen.',
     ],
   },

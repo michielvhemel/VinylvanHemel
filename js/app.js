@@ -1,7 +1,7 @@
 // Vinyl van Hemel – start
-import { load, state, albumsSorted, thumbURL } from './store.js';
+import { load, state } from './store.js';
 import { mountPanorama } from './panorama.js';
-import { openingAt, openingDone, openingCovers, FLY, reloadAt } from './opening.js';
+import { openingAt, openingDone, reloadAt } from './opening.js';
 import { watchHitches, markReady } from './startup.js';
 import { topLayer } from './sheet.js';
 import { preloadScanner } from './camera.js';
@@ -25,8 +25,6 @@ async function main() {
   mountPanorama(document.getElementById('app'));
   initCoverFlow();
   markReady();
-  const covers = albumsSorted().map((a) => (a.coverBlobId ? thumbURL(a.coverBlobId) : a.coverUrl));
-  openingCovers(covers.slice(0, FLY), covers.slice(FLY).sort(() => Math.random() - .5).slice(0, 24));
 
   // Al het andere wacht tot de opening voorbij is, zodat die soepel blijft
   await openingDone;

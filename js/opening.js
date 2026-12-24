@@ -1,7 +1,7 @@
 // Openingsscherm: boeken en platen belanden rommelig in de kast en op tafel, schuiven dan in twee strakke rijen
 // naast de naam, en gaan over in het echte albumscherm eronder. De opzet (tekst en canvas) staat in index.html.
-// Dit bestand gebruikt alleen openingbooks.js, zodat het beeld al loopt terwijl de rest van de app nog laadt.
-import { drawCover, drawSpine } from './openingbooks.js';
+// Dit bestand gebruikt alleen openingart.js, zodat het beeld al loopt terwijl de rest van de app nog laadt.
+import { drawBook, drawSpine, drawSleeve } from './openingart.js';
 
 const el = document.querySelector('.opening');
 
@@ -36,8 +36,6 @@ function stop(fade = 0) {
 
 // ---------- Tekeningen ----------
 const INK = '#1D1D1F';
-const PAL = [['#5B4A87', '#F7C9A0', '#E9B44C'], ['#C8892A', '#2B2118', '#FBEACB'], ['#1F5C56', '#F2B8C6', '#E9B44C'], ['#2D3958', '#E9B44C', '#F7C9A0'],
-  ['#0E2A42', '#7FB6BE', '#FBEACB'], ['#F2B8C6', '#5B4A87', '#FBEACB'], ['#E9B44C', '#1F5C56', '#FBEACB'], ['#B9A7E0', '#2D3958', '#F7C9A0']];
 const LABELS = ['#C8901A', '#F2B8C6', '#7FB6BE', '#E9B44C', '#B9A7E0'];
 const dot = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
 function box(g, x, y, w, h, r) {
@@ -45,14 +43,6 @@ function box(g, x, y, w, h, r) {
   if (g.roundRect) { g.roundRect(x, y, w, h, r); return; }
   g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
 }
-const peak = (g, w, h, c, a, b, e, top) => { g.fillStyle = c; g.beginPath(); g.moveTo(w * a, h); g.lineTo(w * b, h * top); g.lineTo(w * e, h); g.fill(); };
-const ART = [
-  (g, w, h, p) => { peak(g, w, h, p[1], .02, .42, .85, .3); peak(g, w, h, p[2], .4, .73, 1.02, .5); dot(g, w * .78, h * .2, w * .09); },
-  (g, w, h, p) => { g.fillStyle = p[1]; dot(g, w * .5, h * .6, w * .3); g.fillStyle = p[2]; g.fillRect(0, h * .67, w, h); },
-  (g, w, h, p) => { for (let i = 0; i < 8; i++) { const b = h * (.74 - i * .075); g.fillStyle = p[1 + i % 2]; g.fillRect(w * (.12 + i * .1), h * .52 - b / 2, w * .055, b); } },
-  (g, w, h, p) => { const n = Math.round(4 * h / w); for (let y = 0; y < n; y++) for (let x = 0; x < 4; x++) { g.fillStyle = p[1 + (x + y) % 2]; dot(g, w * (.17 + x * .22), h * (y + .5) / n * .9 + h * .05, w * .075); } },
-  (g, w, h, p) => { g.lineWidth = w * .12; [.7, .42].forEach((r, i) => { g.strokeStyle = p[1 + i]; g.beginPath(); g.arc(w, h, w * r, 0, 7); g.stroke(); }); g.fillStyle = p[1]; dot(g, w, h, w * .17); },
-];
 function sprite(w, h, draw) {
   const s = document.createElement('canvas');
   s.width = Math.ceil(w * 3); s.height = Math.ceil(h * 3);
@@ -60,8 +50,8 @@ function sprite(w, h, draw) {
   g.scale(3, 3); draw(g);
   return s;
 }
-const sleeve = (i) => sprite(111, 111, (g) => { const p = PAL[i % 8]; g.fillStyle = p[0]; g.fillRect(0, 0, 111, 111); ART[(i * 3 + (i >> 3) * 3) % 5](g, 111, 111, p); });
-const bookCover = (i) => sprite(52, 76, (g) => drawCover(g, i));
+const sleeve = (i) => sprite(111, 111, (g) => drawSleeve(g, i));
+const bookCover = (i) => sprite(52, 76, (g) => drawBook(g, i));
 const bookSpine = (i) => sprite(16, 76, (g) => drawSpine(g, i));
 const record = (i) => sprite(72, 72, (g) => {
   g.scale(.36, .36);
@@ -92,7 +82,7 @@ for (const [list, top, at, dur] of [[SHELF, true, (i) => T.shelf + .1 + i * .11,
 const tall = (o, a) => (o.k === 'd' ? o.h : reach(o.w, o.h, a));
 
 // ---------- Maten en plekken ----------
-const SPEED = 22, GAP = 5;
+const SPEED = 22, GAP = 5, FLY = 12; // FLY: zoveel hoezen schuiven naar het albumrooster
 const $ = (c) => el.querySelector(c);
 const cv = el && $('canvas'), c = cv?.getContext('2d');
 let W, H, S, low, edge, col, topX, topY, botX, tagW, logoW, dprMax = 3, items = [];
@@ -138,12 +128,13 @@ function plan() {
     for (const o of own) { o.n = n; o.id = id++; }
     for (let r = 0; r < n; r++) if (!taken.has(r)) items.push({ k: book ? 'b' : 's', book, r, n, id: id++ });
   }
+  // Hoezen op volgorde van de rij, zodat er nooit twee dezelfde of twee in één kleur onder elkaar staan
+  items.filter((o) => !o.book && o.k !== 'd').sort((a, b) => a.r - b.r).forEach((o, i) => { o.id = i; });
   for (const o of items) o.img = picture(o);
   // Deze hoezen schuiven straks naar het albumrooster; de rest gaat opzij
   items.forEach((o) => { o.g = null; });
   items.filter((o) => !o.book && o.k !== 'd' && rowEnd(o) > 330 && rowEnd(o) < o.n * step(o) - 60)
     .sort((a, b) => rowEnd(a) - rowEnd(b)).slice(0, FLY).forEach((o, i) => { o.g = i; });
-  dress();
 }
 const pictures = new Map();
 function picture(o) {
@@ -151,33 +142,6 @@ function picture(o) {
   if (!pictures.has(key)) pictures.set(key, o.book ? bookCover(o.id) : o.k === 'd' ? record(o.id) : sleeve(o.id));
   if (o.k === 'r') o.spine ??= bookSpine(o.id);
   return pictures.get(key);
-}
-
-// ---------- Echte hoezen ----------
-export const FLY = 12;
-let grid = [], others = [];
-/** Hoezen uit de eigen collectie. `first`: de eerste platen van Albums, in volgorde; `rest`: willekeurige andere. Elk een belofte van een adres. */
-export function openingCovers(first, rest) {
-  if (!running) return;
-  const load = (list, into) => list.forEach(async (url, i) => {
-    try {
-      const img = new Image();
-      img.src = await url;
-      await img.decode();
-      const m = Math.min(img.naturalWidth, img.naturalHeight);
-      into[i] = sprite(111, 111, (g) => g.drawImage(img, (img.naturalWidth - m) / 2, (img.naturalHeight - m) / 2, m, m, 0, 0, 111, 111));
-      if (running) dress();
-    } catch {} // dan blijft de getekende hoes staan
-  });
-  load(first, grid); load(rest, others);
-}
-function dress() {
-  let i = 0;
-  for (const o of items) {
-    if (o.book || o.k === 'd') continue;
-    const real = o.g != null ? grid[o.g] : others[i++];
-    if (real && o.real !== real) { o.real = real; o.realAt = t; }
-  }
 }
 
 // ---------- Achtergrond ----------
@@ -266,7 +230,7 @@ function pose(o) {
     p = { x: lerp(o.book ? -60 : W + 60, x, out(k)), y, w, h, a: 0, alpha: 1, rad, peek: 0, open: 1 };
   }
   if (t > T.app) {
-    const to = o.g != null && o.real && target?.covers[o.g];
+    const to = o.g != null && target?.covers[o.g];
     if (to) {
       const k = io(prog(T.app + .3 + (2 - o.g % 3) * .05, .9));
       p.x = lerp(p.x, to.x, k); p.y = lerp(p.y, to.y, k); p.w = lerp(p.w, to.w, k); p.h = lerp(p.h, to.w, k);
@@ -284,10 +248,9 @@ function drawItems() {
     c.globalAlpha = p.alpha;
     if (p.peek) c.drawImage(picture({ k: 'd', id: o.id }), -w / 2 + w * .36 * p.peek, -h * .47, w * .94, h * .94);
     if (o.k !== 'd') { box(c, -w / 2, -h / 2, w, h, Math.min(p.rad, w / 3)); c.clip(); }
-    const front = o.spine ? clamp((p.open - .15) / .4) : 1, real = o.real ? clamp((t - o.realAt) / .35) : 0;
+    const front = o.spine ? clamp((p.open - .15) / .4) : 1;
     if (front < 1) put(o.spine, 1);
-    if (real < 1) put(o.img, front);
-    put(o.real, real);
+    put(o.img, front);
     c.restore();
   }
 }

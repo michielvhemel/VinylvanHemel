@@ -1,6 +1,6 @@
-// De boeken in het openingsscherm: bekende klassiekers met een eigen omslag, getekend in de stijl van de app.
-// Rechten: alle schrijvers zijn langer dan 70 jaar dood, dus het werk is rechtenvrij. De omslagen zijn zelf
-// ontworpen; gebruik hier nooit het ontwerp van een bestaande uitgave, want dat kan wel beschermd zijn.
+// De boeken en platen in het openingsscherm: bekende klassiekers met een eigen omslag, in de stijl van de app.
+// Rechten: alle schrijvers en componisten zijn langer dan 70 jaar dood, dus het werk is rechtenvrij. De omslagen zijn
+// zelf ontworpen; gebruik hier nooit het ontwerp van een bestaande uitgave, want dat kan wel beschermd zijn.
 const dot = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
 const ring = (g, x, y, r, w) => { g.lineWidth = w; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); };
 const poly = (g, ...p) => { g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); };
@@ -91,6 +91,79 @@ const BOOKS = [
     ink(g, a); g.fillRect(6, 21, 24, 13); g.fillRect(27, 12, 14, 22); g.fillRect(9, 12, 6, 10); dot(g, 13, 37, 5); dot(g, 25, 37, 5); dot(g, 36, 37, 5);
     ink(g, b); g.fillRect(31, 16, 6, 7); }],
 ];
+
+const star = (g, x, y, r) => path(g, `M${x} ${y - r}q${r * .15} ${r * .85} ${r} ${r}q${-r * .85} ${r * .15} ${-r} ${r}q${-r * .15} ${-r * .85} ${-r} ${-r}q${r * .85} ${-r * .15} ${r} ${-r}`);
+// Platen: zelfde opzet, maar de tekening is 100 breed en 70 hoog
+const RECORDS = [
+  [['De vier', 'jaargetijden'], 'Vivaldi', ['#FBEACB', '#1F5C56', '#1F5C56', '#E9B44C'], (g) => { // vier bomen
+    ['#F2B8C6', '#1F5C56', '#D9573F', '#7FB6BE'].forEach((c, i) => { const x = 13 + i * 24.7; ink(g, '#5B4A87'); line(g, 3, [x, 70], [x, 34]); ink(g, c); dot(g, x, 28, 11.5); }); }],
+  [['Vijfde', 'symfonie'], 'Beethoven', ['#1D1D1F', '#FBEACB', '#D9573F', '#E9B44C'], (g, a, b) => { // kort, kort, kort, lang
+    ink(g, a); for (const x of [6, 23, 40]) { g.beginPath(); g.rect(x, 12, 11, 24); g.fill(); }
+    ink(g, b); g.fillRect(57, 12, 38, 48); }],
+  [['Het', 'zwanenmeer'], 'Tsjaikovski', ['#7FB6BE', '#0E2A42', '#FFFFFF', '#0E2A42'], (g, a, b) => { // zwaan
+    ink(g, a); path(g, 'M24 50q2 14 24 14h14q24 0 28-26q-12 8-24 4q-14-4-26 6q-6-8 0-18q6-12-4-19q-10-5-16 5q8-2 10 3q2 5-3 12q-6 9-3 19z');
+    ink(g, '#D9573F'); poly(g, [20, 15], [11, 21], [22, 21]);
+    ink(g, b); line(g, 2.5, [8, 68], [92, 68]); }],
+  [['Carmen'], 'Bizet', ['#D9573F', '#FBEACB', '#1D1D1F', '#E9B44C'], (g, a, b) => { // stier voor de zon
+    ink(g, b); dot(g, 50, 36, 34);
+    ink(g, a); path(g, 'M34 30q-16 0-20-20q10 10 24 8q12-4 24 0q14 2 24-8q-4 20-20 20q0 12-6 20q-1 14-10 14t-10-14q-6-8-6-20');
+    ink(g, b); g.lineWidth = 2.5; ring(g, 50, 60, 5, 2.5); }],
+  [['The Planets'], 'Gustav Holst', ['#2D3958', '#FBEACB', '#E9B44C', '#F2B8C6'], (g, a, b) => { // ringplaneet
+    ink(g, a); dot(g, 48, 38, 20);
+    g.save(); g.translate(48, 38); g.rotate(-.35); g.strokeStyle = b; g.lineWidth = 4; g.beginPath(); g.ellipse(0, 0, 33, 9, 0, -.45, Math.PI + .45); g.stroke(); g.restore();
+    ink(g, '#7FB6BE'); dot(g, 88, 14, 7); ink(g, '#D9573F'); dot(g, 10, 60, 6); ink(g, '#FBEACB'); dot(g, 14, 16, 2); dot(g, 88, 62, 2); dot(g, 70, 6, 1.6); }],
+  [['Maple Leaf', 'Rag'], 'Scott Joplin', ['#E9B44C', '#1D1D1F', '#D9573F', '#1D1D1F'], (g, a, b) => { // blad op de toetsen
+    ink(g, '#FBEACB'); g.fillRect(-20, 42, 150, 28);
+    ink(g, b); for (let i = -2; i < 10; i++) { g.fillRect(i * 14, 42, 1.5, 28); if (![0, 3, 7].includes(i)) g.fillRect(i * 14 - 4, 42, 8, 16); }
+    ink(g, a); path(g, 'M70 2l5 9 6-3-1 10 9-5 1 6 6 1-8 10 3 4-16 3 1 6-5-1v14h-3v-14l-5 1 1-6-16-3 3-4-8-10 6-1 1-6 9 5-1-10 6 3z'); }],
+  [['Gymno-', 'pédies'], 'Erik Satie', ['#B9A7E0', '#1D1D1F', '#1D1D1F', '#D9573F'], (g, a, b) => { // bolhoed
+    ink(g, a); path(g, 'M24 46q-2-38 26-38t26 38z'); path(g, 'M8 44q42 14 84 0q-2 14-42 14t-42-14');
+    ink(g, b); path(g, 'M24 38h52v8q-26 6-52 0z'); }],
+  [['Clair', 'de lune'], 'Debussy', ['#0E2A42', '#FBEACB', '#FBEACB', '#7FB6BE'], (g, a, b) => { // maan boven het water
+    ink(g, a); dot(g, 62, 20, 18);
+    ink(g, b); for (const [y, x, w] of [[46, 40, 44], [54, 50, 26], [62, 36, 50]]) line(g, 3.5, [x, y], [x + w, y]); }],
+  [['Peer Gynt'], 'Edvard Grieg', ['#F7C9A0', '#5B4A87', '#5B4A87', '#D9573F'], (g, a, b) => { // zonsopkomst in de bergen
+    ink(g, b); dot(g, 54, 32, 21);
+    ink(g, '#B9A7E0'); poly(g, [30, 70], [72, 26], [120, 70]);
+    ink(g, a); poly(g, [-20, 70], [28, 22], [76, 70]);
+    ink(g, '#FBEACB'); poly(g, [28, 22], [18, 32], [25, 36], [30, 32], [36, 36], [38, 32]); }],
+  [['Carnaval', 'der dieren'], 'Saint-Saëns', ['#1F5C56', '#FBEACB', '#B9A7E0', '#F2B8C6'], (g, a, b) => { // olifant
+    ink(g, a); dot(g, 24, 28, 20); dot(g, 76, 28, 20); path(g, 'M31 26q0-22 19-22t19 22q0 14-10 20v14q0 9-9 9h-6v-7h4q2 0 2-3v-13q-19-5-19-20');
+    ink(g, b); dot(g, 23, 29, 12); dot(g, 77, 29, 12);
+    ink(g, '#1D1D1F'); dot(g, 41, 26, 2.5); dot(g, 59, 26, 2.5); }],
+  [['Eine kleine', 'Nachtmusik'], 'Mozart', ['#5B4A87', '#F7C9A0', '#E9B44C', '#FBEACB'], (g, a, b) => { // maansikkel
+    ink(g, a); path(g, 'M58 4a32 32 0 1 0 22 48a28 28 0 0 1-22-48');
+    ink(g, b); star(g, 74, 22, 9); star(g, 14, 14, 6); star(g, 92, 44, 5); star(g, 12, 56, 4); }],
+  [['Nocturnes'], 'Chopin', ['#F2B8C6', '#2D3958', '#2D3958', '#FBEACB'], (g, a, b) => { // vleugel
+    ink(g, a); path(g, 'M12 40q2-34 30-36q18 0 22 14q4 12 24 14v10z'); g.fillRect(12, 40, 76, 10); g.fillRect(18, 50, 4, 20); g.fillRect(78, 50, 4, 20); g.fillRect(48, 50, 4, 20);
+    ink(g, b); g.fillRect(16, 43, 68, 4); }],
+  [['De blauwe', 'Donau'], 'Johann Strauss', ['#FBEACB', '#2D3958', '#2D3958', '#7FB6BE'], (g, a, b) => { // golven
+    [[14, b], [26, a], [38, b], [50, a], [62, b]].forEach(([y, c]) => { ink(g, c); g.lineWidth = 7; g.stroke(new Path2D(`M-48 ${y}q14 -13 28 0t28 0t28 0t28 0t28 0t28 0t28 0`)); }); }],
+  [['Winterreise'], 'Schubert', ['#2D3958', '#FFFFFF', '#FFFFFF', '#7FB6BE'], (g, a, b) => { // dennen in de sneeuw
+    ink(g, b); for (const [x, y, k] of [[24, 20, 1], [50, 6, 1.3], [78, 24, .9]]) for (const d of [0, 11, 22]) poly(g, [x, y + d * k], [x - (9 + d * .35) * k, y + (d + 17) * k], [x + (9 + d * .35) * k, y + (d + 17) * k]);
+    ink(g, a); path(g, 'M-20 60q40-12 70-4t70-2v16h-140z'); for (const [x, y] of [[8, 10], [36, 12], [68, 8], [92, 14], [6, 38], [94, 40]]) dot(g, x, y, 2); }],
+  [['La traviata'], 'Verdi', ['#C8892A', '#2B2118', '#FBEACB', '#2B2118'], (g, a, b) => { // twee glazen
+    for (const [x, t] of [[36, -.22], [64, .22]]) { g.save(); g.translate(x, 36); g.rotate(-t); ink(g, a); path(g, 'M-13-32h26q0 32-13 34q-13-2-13-34'); line(g, 3, [0, 0], [0, 30]); line(g, 3, [-9, 31], [9, 31]); ink(g, '#D9573F'); path(g, 'M-12-20h24q-2 18-12 19q-10-1-12-19'); g.restore(); }
+    ink(g, b); star(g, 50, 2, 6); }],
+  [['Schehera-', 'zade'], 'Rimski-Korsakov', ['#0E2A42', '#E9B44C', '#E9B44C', '#F2B8C6'], (g, a, b) => { // paleis
+    ink(g, b); g.fillRect(30, 38, 40, 32); g.fillRect(8, 30, 8, 40); g.fillRect(84, 30, 8, 40);
+    ink(g, a); path(g, 'M50 0q2 9 14 16q14 10 5 23h-38q-9-13 5-23q12-7 14-16'); path(g, 'M12 14q1 5 6 8q4 4 1 9h-14q-3-5 1-9q5-3 6-8M88 14q1 5 6 8q4 4 1 9h-14q-3-5 1-9q5-3 6-8');
+    ink(g, '#0E2A42'); path(g, 'M42 70v-14q0-6 8-11q8 5 8 11v14z'); }],
+  [['De noten-', 'kraker'], 'Tsjaikovski', ['#F2B8C6', '#D9573F', '#D9573F', '#1D1D1F'], (g, a, b) => { // soldaat
+    ink(g, a); path(g, 'M22 70q0-14 28-14t28 14z');
+    ink(g, '#FBEACB'); g.fillRect(34, 30, 32, 30);
+    ink(g, b); path(g, 'M32 30v-20q0-10 18-10t18 10v20z'); dot(g, 43, 39, 2.5); dot(g, 57, 39, 2.5); path(g, 'M36 50q7-8 14-3q7-5 14 3q-8 4-14-1q-6 5-14 1');
+    ink(g, '#E9B44C'); g.fillRect(32, 25, 36, 5); star(g, 50, 13, 8); }],
+  [['Goldberg-', 'variaties'], 'Bach', ['#1F5C56', '#E9B44C', '#E9B44C', '#FBEACB'], (g, a, b) => { // variaties op een vorm
+    for (let y = 0; y < 3; y++) for (let x = 0; x < 5; x++) { const X = x * 20 + 1, Y = y * 23 + 1, k = (x + y * 2) % 4; ink(g, (x + y) % 2 ? a : b);
+      if (k === 0) dot(g, X + 9, Y + 9, 9); else if (k === 1) poly(g, [X, Y + 18], [X + 18, Y + 18], [X, Y]); else if (k === 2) { g.beginPath(); g.moveTo(X, Y); g.arc(X, Y, 18, 0, Math.PI / 2); g.fill(); } else poly(g, [X + 9, Y], [X + 18, Y + 9], [X + 9, Y + 18], [X, Y + 9]); } }],
+  [['Vuurwerk-', 'muziek'], 'Händel', ['#1D1D1F', '#F7C9A0', '#D9573F', '#E9B44C'], (g, a, b) => { // vuurpijlen
+    for (const [x, y, r, c] of [[34, 34, 28, b], [78, 24, 19, a], [76, 58, 11, '#B9A7E0']]) { ink(g, c); for (let i = 0; i < 12; i++) { const u = Math.cos(i * Math.PI / 6), v = Math.sin(i * Math.PI / 6); line(g, 2.5, [x + u * r * .35, y + v * r * .35], [x + u * r * .75, y + v * r * .75]); dot(g, x + u * r, y + v * r, 2); } } }],
+  [['De', 'toverfluit'], 'Mozart', ['#B9A7E0', '#2D3958', '#2D3958', '#E9B44C'], (g, a, b) => { // fluit
+    ink(g, a); line(g, 9, [12, 60], [84, 18]);
+    ink(g, b); for (let i = 0; i < 5; i++) dot(g, 32 + i * 10, 48.3 - i * 5.83, 2.6);
+    star(g, 90, 46, 9); star(g, 22, 20, 11); star(g, 52, 8, 6); star(g, 70, 62, 6); }],
+];
 const FONT = '-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif';
 /** Grootste letter waarbij de tekst in `room` past. */
 function fit(g, lines, weight, max, room) {
@@ -99,8 +172,8 @@ function fit(g, lines, weight, max, room) {
   g.font = `${weight} ${size}px ${FONT}`;
   return size;
 }
-/** Voorkant, 52 x 76. */
-export function drawCover(g, i) {
+/** Voorkant van een boek, 52 x 76. */
+export function drawBook(g, i) {
   const [title, author, [paper, text, a, b], art] = BOOKS[i % BOOKS.length];
   g.fillStyle = paper; g.fillRect(0, 0, 52, 76);
   g.textBaseline = 'alphabetic'; g.fillStyle = text;
@@ -115,7 +188,7 @@ export function drawCover(g, i) {
   g.translate(5 + 23.5 * (1 - s), 76 - 46 * s); g.scale(s, s); art(g, a, b); g.restore();
   g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(0, 0, 5, 76);
 }
-/** Rug, 16 x 76, met de titel van boven naar beneden. */
+/** Rug van een boek, 16 x 76, met de titel van boven naar beneden. */
 export function drawSpine(g, i) {
   const [title, , [paper, text, a]] = BOOKS[i % BOOKS.length];
   g.fillStyle = paper; g.fillRect(0, 0, 16, 76);
@@ -124,4 +197,17 @@ export function drawSpine(g, i) {
   g.save(); g.translate(8, 38); g.rotate(Math.PI / 2);
   g.fillStyle = text; g.textAlign = 'center'; g.textBaseline = 'middle';
   fit(g, [name], 700, 9, 56); g.fillText(name, 0, .5); g.restore();
+}
+/** Platenhoes, 111 x 111. */
+export function drawSleeve(g, i) {
+  const [title, artist, [paper, text, a, b], art] = RECORDS[i % RECORDS.length];
+  g.fillStyle = paper; g.fillRect(0, 0, 111, 111);
+  g.textBaseline = 'alphabetic'; g.fillStyle = text;
+  const size = fit(g, title, 700, 18, 93);
+  let y = 7;
+  for (const l of title) { y += size; g.fillText(l, 9, y); }
+  const small = fit(g, [artist], 500, 9.5, 93);
+  g.fillText(artist, 9, y += small + 3);
+  const s = Math.min(1, (111 - y - 8) / 70);
+  g.translate(55.5 - 50 * s, 111 - 70 * s); g.scale(s, s); art(g, a, b);
 }
