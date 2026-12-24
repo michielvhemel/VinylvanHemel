@@ -1,10 +1,12 @@
 // Openingsscherm: boeken en platen belanden rommelig in de kast en op tafel, schuiven dan in twee strakke rijen
 // naast de naam, en gaan over in het echte albumscherm eronder. De opzet (tekst en canvas) staat in index.html.
-// Dit bestand gebruikt niets anders uit de app, zodat het beeld al loopt terwijl de rest nog laadt.
+// Dit bestand gebruikt alleen openingbooks.js, zodat het beeld al loopt terwijl de rest van de app nog laadt.
+import { drawCover, drawSpine } from './openingbooks.js';
+
 const el = document.querySelector('.opening');
 
 // ---------- Tijdlijn, in seconden ----------
-const T = { ask: .1, shelf: 1.25, table: 2.95, legs: 4.2, askOut: 5, tidy: 5.3, tag: 6.3, logo: 7.2, app: 9.7, fade: 11, end: 11.35 };
+const T = { ask: .1, shelf: 1, table: 2.7, legs: 3.95, askOut: 4.75, tidy: 5.05, tag: 6.05, logo: 6.95, app: 9.45, fade: 10.75, end: 11.1 };
 
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -59,19 +61,8 @@ function sprite(w, h, draw) {
   return s;
 }
 const sleeve = (i) => sprite(111, 111, (g) => { const p = PAL[i % 8]; g.fillStyle = p[0]; g.fillRect(0, 0, 111, 111); ART[(i * 3 + (i >> 3) * 3) % 5](g, 111, 111, p); });
-const bookPal = (i) => PAL[(i * 3 + 1) % 8];
-const bookCover = (i) => sprite(52, 76, (g) => {
-  const p = bookPal(i);
-  g.fillStyle = p[0]; g.fillRect(0, 0, 52, 76);
-  g.save(); g.translate(5, 0); ART[(i * 2 + (i >> 2)) % 5](g, 47, 76, p); g.restore();
-  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(0, 0, 5, 76);
-});
-const bookSpine = (i) => sprite(16, 76, (g) => {
-  const p = bookPal(i);
-  g.fillStyle = p[0]; g.fillRect(0, 0, 16, 76);
-  g.fillStyle = p[2]; g.fillRect(0, 9, 16, 3); g.fillRect(0, 64, 16, 3);
-  g.fillStyle = p[1]; box(g, 5.5, 20, 5, 30, 2.5); g.fill();
-});
+const bookCover = (i) => sprite(52, 76, (g) => drawCover(g, i));
+const bookSpine = (i) => sprite(16, 76, (g) => drawSpine(g, i));
 const record = (i) => sprite(72, 72, (g) => {
   g.scale(.36, .36);
   g.fillStyle = INK; dot(g, 100, 100, 99);
@@ -84,13 +75,13 @@ const record = (i) => sprite(72, 72, (g) => {
 });
 
 // ---------- De rommel ----------
-// [soort, x, vloer, hoek] op een scherm van 390 x 844. b = boek van voren, r = rug, s = hoes, p = hoes met de plaat
+// [soort, x, vloer, hoek] op een scherm van 390 x 844; rond -90 ligt een boek plat, met de titel leesbaar. b = boek van voren, r = rug, s = hoes, p = hoes met de plaat
 // er half uit, d = losse plaat. De volgorde is ook de volgorde waarin ze binnenkomen.
 const SIZE = { b: [52, 76], r: [16, 76], s: [72, 72], p: [72, 72], d: [66, 66] };
-const SHELF = [['r', 44, 186, 0], ['p', 196, 186, -9], ['r', 60, 186, 0], ['s', 68, 304, 7], ['r', 80, 186, 13], ['r', 318, 186, 90], ['b', 122, 304, -13], ['r', 102, 186, 19],
-  ['d', 255, 186, 0], ['r', 314, 170, 86], ['r', 160, 304, -8], ['s', 206, 304, 11], ['d', 290, 304, 0], ['r', 332, 304, 0], ['r', 350, 304, 7], ['d', 310, 152, 0]];
-const TABLE = [['r', 84, 694, 90], ['s', 172, 694, -14], ['r', 78, 678, 89], ['d', 222, 694, 0], ['r', 87, 662, 90], ['b', 268, 694, 10], ['r', 81, 646, 91], ['r', 326, 694, 90],
-  ['r', 52, 630, 0], ['s', 101, 630, -11], ['r', 322, 678, 85]];
+const SHELF = [['r', 44, 186, 0], ['p', 196, 186, -9], ['r', 60, 186, 0], ['s', 68, 304, 7], ['r', 80, 186, 13], ['r', 318, 186, -90], ['b', 122, 304, -13], ['r', 102, 186, 19],
+  ['d', 255, 186, 0], ['r', 314, 170, -94], ['r', 160, 304, -8], ['s', 206, 304, 11], ['d', 290, 304, 0], ['r', 332, 304, 0], ['r', 350, 304, 7], ['d', 310, 152, 0]];
+const TABLE = [['r', 84, 694, -90], ['s', 172, 694, -14], ['r', 78, 678, -91], ['d', 222, 694, 0], ['r', 87, 662, -90], ['b', 268, 694, 10], ['r', 81, 646, -89], ['r', 326, 694, -90],
+  ['r', 52, 630, 0], ['s', 101, 630, -11], ['r', 322, 678, -95]];
 const LEGS = [['p', 93, 838, -14], ['b', 309, 838, 10], ['b', 130, 838, -20], ['s', 273, 838, 17], ['r', 164, 838, -25], ['d', 229, 838, 0]];
 const isBook = (k) => k === 'b' || k === 'r';
 const reach = (w, h, a) => Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a)); // hoogte van een gedraaid vlak
@@ -200,9 +191,9 @@ function tint(u, k) {
   const [a, x] = STOPS[i], [b, y] = STOPS[i + 1];
   return lerp(TINTS[x][k], TINTS[y][k], clamp((u - a) / (b - a)));
 }
-const DRIFT = [[0, 0, 0], [3.3, 1, .31], [6.4, 2, .35], [9.05, 3, 0]]; // tijd, tabblad, snelheid
+const DRIFT = [[0, 0, 0], [3.05, 1, .33], [6.15, 2, .35], [8.8, 3, 0]]; // tijd, tabblad, snelheid
 function drift() {
-  if (t >= 9.05) return 3;
+  if (t >= 8.8) return 3;
   let i = 0;
   while (t > DRIFT[i + 1][0]) i++;
   const [a, p, m] = DRIFT[i], [b, q, n] = DRIFT[i + 1], d = b - a, x = (t - a) / d, y = x * x, z = y * x;
@@ -217,7 +208,7 @@ function background() {
     px = sg.createImageData(w, h); px.data.fill(255);
     noise = Float32Array.from({ length: w * h }, () => Math.random() - .5);
   }
-  const p = drift(), e = prog(8.85, 2.15), f = e * e * e * (e * (e * 6 - 15) + 10), d = px.data;
+  const p = drift(), e = prog(8.6, 2.15), f = e * e * e * (e * (e * 6 - 15) + 10), d = px.data;
   for (let x = 0; x < w; x++) {
     const u = x / w, [r, g, b] = [0, 1, 2].map((k) => lerp(tint((u + p) / 4, k), tint(u / 4, k), f));
     for (let i = x; i < w * h; i += w) { const n = noise[i]; d[i * 4] = r + n; d[i * 4 + 1] = g + n; d[i * 4 + 2] = b + n; }
@@ -262,7 +253,7 @@ function pose(o) {
       sx = shelfX(o.x) + o.side * 90 * (1 - f); sy = lerp(-130, y0, out(e)); a = o.a - (1 - f) * o.side * .9;
     } else { // neerzetten: recht boven de plek, laten zakken en dan pas laten leunen
       const down = io(clamp(e / .65)), lean = io(clamp((e - .45) / .55));
-      a = lerp(Math.abs(o.a) > 1 ? Math.PI / 2 : 0, o.a, lean);
+      a = lerp(o.a < -1 ? -Math.PI / 2 : 0, o.a, lean);
       alpha = clamp(e / .3); zoom = lerp(1.06, 1, down);
       sx = floorX(o.x); sy = floorY(o.floor - tall(o, a) / 2 - (1 - down) * 34);
     }
