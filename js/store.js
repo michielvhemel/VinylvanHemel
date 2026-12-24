@@ -268,6 +268,21 @@ export async function deleteAlbum(id, { keepCover } = {}) {
   await cleanupArtists();
   emit('albums');
 }
+/** Haalt een plaat uit de collectie en geeft een functie terug die dat ongedaan maakt, met hoes, artiest en artiestfoto. */
+export async function removeAlbum(id) {
+  const a = albumById(id);
+  if (!a) return null;
+  const artist = artistById(a.artistId);
+  // Bij de laatste plaat van een artiest verdwijnen ook de artiest en zijn foto
+  const blobs = (await Promise.all([a.coverBlobId, artist?.photoBlobId].map((b) => (b ? db.get('blobs', b) : null)))).filter(Boolean);
+  await deleteAlbum(id);
+  return async () => {
+    const gone = artist && !state.artists.some((x) => x.id === artist.id || norm(x.name) === norm(artist.name));
+    for (const b of blobs) if (gone || b.id === a.coverBlobId) await db.put('blobs', b);
+    if (gone) await saveArtist(artist, { silent: true });
+    await addAlbum(a);
+  };
+}
 
 // ---------- Wishlist ----------
 export const addWish = (w) => storeWish(w, true, {});

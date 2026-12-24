@@ -37,7 +37,7 @@ export function pressable(el, open) {
 
 const LONG = 500; // ms, zoals iOS
 
-/** Ingedrukt houden roept fn() aan. De klik bij het loslaten telt niet mee, ook niet op wat er intussen onder je vinger is verschenen. */
+/** Ingedrukt houden roept fn(e) aan, met e van het neerzetten van de vinger. De klik bij het loslaten telt niet mee, ook niet op wat er intussen onder je vinger is verschenen. */
 export function holdable(el, fn) {
   let timer, x0 = 0, y0 = 0;
   const stop = () => clearTimeout(timer);
@@ -53,7 +53,7 @@ export function holdable(el, fn) {
     timer = setTimeout(() => {
       addEventListener('click', eat, true);
       for (const t of ['pointerup', 'pointercancel']) addEventListener(t, released, true);
-      fn();
+      fn(e);
     }, LONG);
   });
   el.addEventListener('pointermove', (e) => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > SLOP) stop(); });

@@ -119,6 +119,7 @@ img{display:block}
 /* Albums grid */
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 8px}
 .tile{display:flex;flex-direction:column;gap:4px;min-width:0;text-align:left}
+.tile,.cf,.card .row{-webkit-touch-callout:none}
 .tile .t{font-size:13px;font-weight:600;line-height:16px}
 .tile .a{font-size:12px;color:var(--grey-2);line-height:15px}
 .cover{position:relative;aspect-ratio:1/1;border-radius:var(--r-cover);overflow:hidden;background:linear-gradient(160deg,#F6F2FB,#FEF4EC);display:block;width:100%}
@@ -168,7 +169,7 @@ img{display:block}
 .lrow{height:44px;display:flex;align-items:center;padding:0 16px;font-size:15px;border-bottom:1px solid var(--separator);text-align:left;width:100%;gap:10px}
 .lrow:last-child{border-bottom:0}
 .lrow .chev{margin-left:auto;color:var(--grey-3)}
-.wish{padding:0 16px;transition:background .2s;-webkit-touch-callout:none}
+.wish{padding:0 16px;transition:background .2s}
 .wish:active,.wish.got{background:var(--tint-gold)}
 /* Het open rondje is de knop. Zakt in onder je vinger en loopt vol met goud als de plaat gekocht is */
 .wish .buybtn{flex:0 0 24px;transition:transform .26s var(--ease-spring)}

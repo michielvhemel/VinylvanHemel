@@ -3,7 +3,8 @@ import { h, icon, plural, pickFile, toast } from './util.js';
 import { artistById, albumsOfArtist, wishesOfArtist, latestAlbumOf, saveArtist, putBlob, delBlob, onChange } from './store.js';
 import { openSheet, actionSheet } from './sheet.js';
 import { coverEl, thumbEl, imgInto } from './common.js';
-import { openAlbum, openWish } from './album.js';
+import { openAlbum, askDropAlbum, openWish } from './album.js';
+import { holdable } from './press.js';
 import { downscale } from './api.js';
 import { fetchArtistPhotos } from './artistphoto.js';
 import { tint } from './color.js';
@@ -40,14 +41,17 @@ export function openArtist(id) {
         h('div', { style: 'position:absolute;top:12px;left:20px;right:20px;display:flex;justify-content:space-between' },
           h('button', { class: 'rbtn glass', 'aria-label': 'Sluiten', onclick: () => s.close() }, icon('down')),
           h('button', { class: 'rbtn glass', 'aria-label': 'Wijzig artiestfoto', onclick: () => changePhoto(art, draw) }, icon('camera'))));
-      const list = (items, sub, open) => h('div', { class: 'card' }, ...items.map((x) =>
-        h('button', { class: 'row', onclick: () => open(x.id) }, thumbEl(x), h('span', { class: 'txt' }, h('b', { class: 'one' }, x.title), h('span', { class: 'one' }, sub(x))))));
+      const list = (items, sub, open, hold) => h('div', { class: 'card' }, ...items.map((x) => {
+        const row = h('button', { class: 'row', onclick: () => open(x.id) }, thumbEl(x), h('span', { class: 'txt' }, h('b', { class: 'one' }, x.title), h('span', { class: 'one' }, sub(x))));
+        if (hold) holdable(row, () => hold(x));
+        return row;
+      }));
       s.body.replaceChildren(h('div', { class: 'side' }, photo,
         h('div', { style: 'display:flex;flex-direction:column;gap:2px' }, h('h2', { class: 'one', style: 'font-size:32px' }, art.name),
           h('span', { class: 'muted', style: 'font-size:13px' }, `${plural(albums.length, 'plaat', 'platen')} in je collectie · ${wishes.length} op wishlist`),
           art.photoBlobId && art.photoCredit ? credit(art.photoCredit) : null)),
         h('div', { class: 'main' }, albums.length ? h('span', { class: 'seclabel' }, 'In je collectie') : null,
-        albums.length ? list(albums, (x) => [x.year, x.genre].filter(Boolean).join(' · ') || ' ', openAlbum) : null,
+        albums.length ? list(albums, (x) => [x.year, x.genre].filter(Boolean).join(' · ') || ' ', openAlbum, askDropAlbum) : null,
         taste.el,
         wishes.length ? h('span', { class: 'seclabel' }, 'Op je wishlist') : null,
         wishes.length ? list(wishes, (x) => x.year, openWish) : null));
