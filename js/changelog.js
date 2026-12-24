@@ -2,6 +2,14 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.53', date: '24 december 2026', title: 'Even ingedrukt houden',
+    intro: 'Een plaat uit je collectie halen gaat nu net zo makkelijk als van je wishlist.',
+    items: [
+      'Houd een album ingedrukt en kies “Verwijder uit collectie”. Dat kan bij Albums, in Cover Flow en op de pagina van een artiest.',
+      'Toch niet? Tik op “Ongedaan maken” en je plaat staat terug, met hoes, notities en rating.',
+    ],
+  },
+  {
     version: '1.0.52', date: '23 december 2026', title: 'Een vleugje glas',
     intro: 'De kop is nu van zacht gekleurd glas.',
     items: [

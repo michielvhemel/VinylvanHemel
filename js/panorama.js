@@ -3,7 +3,7 @@ import { h, svg, icon, mark, recHalf, clamp, reduceMotion, sleep, emptyState, pl
 import { state, onChange, albumsSorted, artistsWithCounts, latestAlbumOf, wishSorted, wishById, wishToAlbum, undoBuy, saveAlbum, albumById, inCollection, delBlob, sizeFor } from './store.js';
 import { coverEl, thumbEl, imgInto } from './common.js';
 import { pressable, holdable } from './press.js';
-import { openAlbum, dropWish } from './album.js';
+import { openAlbum, askDropAlbum, dropWish } from './album.js';
 import { showBought } from './bought.js';
 import { actionSheet } from './sheet.js';
 import { openArtist } from './artist.js';
@@ -246,6 +246,7 @@ export function renderAlbums() {
     const t = h('button', { class: 'tile', 'aria-label': `${a.title} van ${a.artist}` },
       thumbEl(a), h('span', { class: 't one' }, a.title), h('span', { class: 'a one' }, a.artist));
     pressable(t, () => openAlbum(a.id));
+    holdable(t, () => askDropAlbum(a));
     grid.append(t);
   }
   box.replaceChildren(h('span', { class: 'subline' }, plural(list.length, 'plaat', 'platen')), grid);

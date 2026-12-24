@@ -1,6 +1,6 @@
 // Albumpagina (sheet), bewerken en wishlist-detail
 import { h, icon, ratingEl, fmtDate, fmtPrice, plural, toast, pickFile, clamp, parsePrice } from './util.js';
-import { state, albumById, saveAlbum, deleteAlbum, wishById, saveWish, removeWish, putBlob, delBlob, sizeFor, onChange, draftNote } from './store.js';
+import { state, albumById, saveAlbum, removeAlbum, wishById, saveWish, removeWish, putBlob, delBlob, sizeFor, onChange, draftNote } from './store.js';
 import { coverEl } from './common.js';
 import { openSheet, actionSheet, layerBelow } from './sheet.js';
 import { openArtist } from './artist.js';
@@ -279,7 +279,7 @@ export function openEdit(id, onDone) {
       h('div', { class: 'form' }, fld('Uitgave', 'edition', a.pressing.edition), fld('Label', 'label', a.pressing.label), fld('Catalogusnr.', 'catno', a.pressing.catno), fld('Land', 'country', a.pressing.country), fld('Persjaar', 'pyear', a.pressing.year, { inputmode: 'numeric' })),
       h('button', { class: 'btn red', style: 'margin-top:12px', onclick: async () => {
         const i = await actionSheet({ message: 'Deze plaat met nummers, notities en cover wordt verwijderd.', actions: [{ label: 'Verwijder plaat', danger: true }] });
-        if (i === 0) { s.close(); await deleteAlbum(a.id); toast('Plaat verwijderd'); }
+        if (i === 0) { s.close(); await dropAlbum(a); }
       } }, 'Verwijder plaat uit collectie'));
     before = form();
   }, {
@@ -294,6 +294,18 @@ export function openEdit(id, onDone) {
       return false;
     },
   });
+}
+
+// ---------- Verwijderen ----------
+/** Haalt een plaat uit de collectie; in de melding maak je dat ongedaan. */
+async function dropAlbum({ id }) {
+  const title = albumById(id)?.title;
+  const undo = await removeAlbum(id);
+  if (undo) toast(`${title} is uit je collectie verwijderd`, { label: 'Ongedaan maken', fn: () => undo().catch(console.error) });
+}
+/** Vraagt of de plaat weg mag; komt op bij ingedrukt houden. */
+export function askDropAlbum(a) {
+  actionSheet({ title: a.title, message: a.artist, actions: [{ label: 'Verwijder uit collectie', danger: true, fn: () => dropAlbum(a).catch(console.error) }] });
 }
 
 // ---------- Wishlist-item ----------

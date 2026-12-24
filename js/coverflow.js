@@ -2,7 +2,8 @@
 import { h, clamp, reduceMotion } from './util.js';
 import { state, albumsSorted, onChange, sizeFor } from './store.js';
 import { coverEl, thumbEl } from './common.js';
-import { openAlbum } from './album.js';
+import { openAlbum, askDropAlbum } from './album.js';
+import { holdable } from './press.js';
 import { topLayer } from './sheet.js';
 
 let el = null, items = [], pos = 0;
@@ -68,6 +69,13 @@ function show() {
   el.addEventListener('touchcancel', () => { if (x0 == null) return; x0 = null; pos = Math.round(pos); layout(); });
   // Alleen voor muis en toetsenbordhulp; na een vinger is de tik hierboven al afgehandeld
   el.addEventListener('click', (e) => { if (performance.now() - touched > 500) tap(e.clientX, e.target); });
+  holdable(el, (e) => {
+    const a = items[hit(e.clientX, e.target)];
+    if (!a) return;
+    x0 = null; // het loslaten opent de plaat niet meer
+    stopGlide(); pos = Math.round(pos); layout();
+    askDropAlbum(a);
+  });
   addEventListener('keydown', onKey);
 }
 function onKey(e) {
@@ -77,17 +85,17 @@ function onKey(e) {
   if (e.key === 'ArrowLeft') { pos = Math.max(0, Math.round(pos) - 1); layout(); }
   if (e.key === 'Enter') tap(innerWidth / 2);
 }
-function tap(x, target) {
+/** Welke plaat ligt hier? Geeft -1 als er geen ligt. */
+function hit(x, target) {
   const w = el.querySelector('.it')?.offsetWidth || 200;
-  if (Math.abs(x - innerWidth / 2) < w / 2) {
-    const a = items[Math.round(pos)];
-    if (a) openAlbum(a.id);
-    return;
-  }
-  // Een plaat opzij: die naar het midden halen
+  if (Math.abs(x - innerWidth / 2) < w / 2) return Math.round(pos);
   const node = target?.closest('.it');
-  const i = node ? items.findIndex((a) => nodes.get(a.id) === node) : -1;
-  if (i >= 0) glideTo(i);
+  return node ? items.findIndex((a) => nodes.get(a.id) === node) : -1;
+}
+function tap(x, target) {
+  const i = hit(x, target);
+  if (i === Math.round(pos)) { if (items[i]) openAlbum(items[i].id); }
+  else if (i >= 0) glideTo(i); // een plaat opzij: die naar het midden halen
 }
 // Soepel langs de tussenliggende platen schuiven; verder weg duurt iets langer
 let glide = 0;
