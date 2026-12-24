@@ -16,7 +16,7 @@ const settle = (k) => 1 + 2.15 * (k - 1) ** 3 + 1.15 * (k - 1) ** 2;
 
 let t = 0, running = false, finish;
 const prog = (at, dur) => clamp((t - at) / dur);
-/** Klaar zodra de opening voorbij is, overgeslagen is of niet getoond wordt. Zwaar werk wacht hierop. */
+/** Klaar zodra de opening voorbij is of niet getoond wordt. Zwaar werk wacht hierop. */
 export const openingDone = new Promise((r) => { finish = r; });
 /** Hoe ver de opening is in ms, of null als hij voorbij is. */
 export const openingAt = () => (running ? t * 1000 : null);
@@ -361,7 +361,6 @@ if (el?.isConnected) {
   size();
   document.fonts?.load('300 152px Selawik').then(() => running && size()).catch(() => {});
   addEventListener('resize', () => { if (running) { size(); if (target) measure(); } });
-  el.addEventListener('click', () => stop(200));
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); }); // terug in de app? Dan ben je al binnen
   requestAnimationFrame(tick);
 } else finish();
