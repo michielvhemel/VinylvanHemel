@@ -110,9 +110,6 @@ const RECORDS = [
   [['Coldplate'], 'Viva la Pizza', ['#0E2A42', '#FBEACB', '#E9B44C', '#D9573F'], (g, a, b) => { // punt pizza
     ink(g, a); poly(g, [18, 14], [82, 14], [50, 70]); ink(g, '#C8892A'); line(g, 10, [18, 12], [82, 12]);
     ink(g, b); for (const [x, y] of [[36, 26], [58, 27], [48, 44]]) dot(g, x, y, 6); ink(g, '#1F5C56'); for (const [x, y] of [[47, 24], [57, 39], [47, 56]]) dot(g, x, y, 2.2); }],
-  [['Fred', 'Sheeran'], 'Shape of Stew', ['#E9B44C', '#1F5C56', '#1F5C56', '#FBEACB'], (g, a, b) => { // stoofpan
-    ink(g, b); for (const x of [36, 50, 64]) { g.lineWidth = 3; g.lineCap = 'round'; g.stroke(new Path2D(`M${x} 18q-5-5 0-9t0-9`)); }
-    ink(g, a); g.fillRect(20, 32, 60, 5); dot(g, 50, 28, 4); path(g, 'M23 40h54v18q0 12-12 12h-30q-12 0-12-12z'); g.fillRect(12, 44, 76, 6); }],
   [['Bruno Maïs'], 'Popcorn Funk', ['#5B4A87', '#FBEACB', '#E9B44C', '#1F5C56'], (g, a, b) => { // maiskolf met zonnebril
     ink(g, a); path(g, 'M32 70v-44q0-26 18-26t18 26v44z'); ink(g, '#C8892A'); for (let y = 0; y < 6; y++) for (let x = 0; x < 3; x++) dot(g, 41 + x * 9, 9 + y * 10, 2.2);
     ink(g, b); path(g, 'M50 70q-4-30-32-34q0 30 14 34zM50 70q4-30 32-34q0 30-14 34z');
