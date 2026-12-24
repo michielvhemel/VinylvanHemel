@@ -113,8 +113,8 @@ const RECORDS = [
     g.save(); g.translate(48, 38); g.rotate(-.35); g.strokeStyle = b; g.lineWidth = 4; g.beginPath(); g.ellipse(0, 0, 33, 9, 0, -.45, Math.PI + .45); g.stroke(); g.restore();
     ink(g, '#7FB6BE'); dot(g, 88, 14, 7); ink(g, '#D9573F'); dot(g, 10, 60, 6); ink(g, '#FBEACB'); dot(g, 14, 16, 2); dot(g, 88, 62, 2); dot(g, 70, 6, 1.6); }],
   [['Maple Leaf', 'Rag'], 'Scott Joplin', ['#E9B44C', '#1D1D1F', '#D9573F', '#1D1D1F'], (g, a, b) => { // blad op de toetsen
-    ink(g, '#FBEACB'); g.fillRect(-20, 42, 150, 28);
-    ink(g, b); for (let i = -2; i < 10; i++) { g.fillRect(i * 14, 42, 1.5, 28); if (![0, 3, 7].includes(i)) g.fillRect(i * 14 - 4, 42, 8, 16); }
+    ink(g, '#FBEACB'); g.fillRect(-45, 42, 175, 28);
+    ink(g, b); for (let i = -3; i < 10; i++) { g.fillRect(i * 14, 42, 1.5, 28); if (![0, 3, 7].includes(i)) g.fillRect(i * 14 - 4, 42, 8, 16); }
     ink(g, a); path(g, 'M70 2l5 9 6-3-1 10 9-5 1 6 6 1-8 10 3 4-16 3 1 6-5-1v14h-3v-14l-5 1 1-6-16-3 3-4-8-10 6-1 1-6 9 5-1-10 6 3z'); }],
   [['Gymno-', 'pédies'], 'Erik Satie', ['#B9A7E0', '#1D1D1F', '#1D1D1F', '#D9573F'], (g, a, b) => { // bolhoed
     ink(g, a); path(g, 'M24 46q-2-38 26-38t26 38z'); path(g, 'M8 44q42 14 84 0q-2 14-42 14t-42-14');
