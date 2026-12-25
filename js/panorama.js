@@ -42,7 +42,7 @@ export function mountPanorama(root) {
   const bar = h('div', { class: 'topbar', 'aria-hidden': 'true' }, h('i'));
   const tint = h('div', { class: 'skytint', 'aria-hidden': 'true' });
   const fab = mountFab({ onToggle: (on) => guide.step(on), onPick: endGuide });
-  const bfab = mountBookFab();
+  const bfab = mountBookFab({ onToggle: bookGuideStep, onPick: endBookGuide });
   const plus = vinylPlus({ 'aria-label': 'Plaat toevoegen', onclick: () => openAdd() });
   const bplus = bookPlus({ 'aria-label': 'Boek toevoegen', onclick: () => openBookAdd() });
 
@@ -55,7 +55,7 @@ export function mountPanorama(root) {
       h('div', { class: 'pluses' }, plus, bplus)));
 
   root.append(pano, bar, tint, title, tabs, fab.el, bfab.el, lbar);
-  els = { root, pano, title, panels, tabs, trow, bar, ltabs, lbar, pluses: [[fab, plus], [bfab, bplus]], fab };
+  els = { root, pano, title, panels, tabs, trow, bar, ltabs, lbar, pluses: [[fab, plus], [bfab, bplus]], fab, bfab };
 
   if (SDA) root.classList.add('sda');
   pano.addEventListener('scroll', schedule, { passive: true });
@@ -249,6 +249,25 @@ function endGuide() {
   if (!albumsSorted().length) renderAlbums();
 }
 
+// Boeken heeft zijn eigen uitleg, los van die bij Albums. Staan er al boeken, dan ligt hij eroverheen en is hij
+// ook klaar zodra je de knop weer sluit; anders zou hij je boeken blijven bedekken.
+const bookGuide = mountGuide(() => { endBookGuide(); els.bfab.shut(); }, 'boek');
+const bookGuideSeen = () => state.settings.bookGuideSeen >= 1;
+function endBookGuide() {
+  if (bookGuideSeen()) return;
+  setSettings({ bookGuideSeen: 1 }).catch(console.error);
+  if (!booksSorted().length) renderBooks(); else bookGuide.el.classList.add('done');
+}
+function bookGuideStep(open) {
+  if (!open && bookGuide.el.classList.contains('over')) endBookGuide();
+  if (!bookGuideSeen()) bookGuide.step(open);
+}
+function showBookGuide(filled) {
+  if (bookGuideSeen()) { if (!bookGuide.el.classList.contains('done')) bookGuide.el.remove(); return; }
+  bookGuide.over(filled);
+  (filled ? els.pano.firstChild : inner(BOOKS)).append(bookGuide.el);
+}
+
 export function renderAlbums() {
   const list = albumsSorted();
   const box = inner(0);
@@ -283,6 +302,7 @@ export function renderBooks() {
   if (!list.length) {
     box.replaceChildren(h('span', { class: 'subline' }, '0 boeken'),
       emptyState({ title: 'Nog geen boeken', text: 'Zoek je eerste boek op, of scan de barcode achterop.', button: 'Eerste boek toevoegen', onclick: () => openBookAdd() }));
+    showBookGuide(false);
     return;
   }
   const grid = h('div', { class: 'grid3 books3' });
@@ -294,6 +314,7 @@ export function renderBooks() {
     grid.append(t);
   }
   box.replaceChildren(h('span', { class: 'subline' }, plural(list.length, 'boek', 'boeken')), grid);
+  showBookGuide(true);
 }
 
 export function renderArtists() {

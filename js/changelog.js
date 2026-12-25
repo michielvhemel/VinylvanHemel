@@ -2,6 +2,23 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.64', date: '25 december 2026', title: 'Uitleg bij Boeken',
+    intro: 'Het tabblad Boeken laat je één keer zien hoe je een boek toevoegt.',
+    items: [
+      'Een pijltje wijst naar de boekknop. Open je hem, dan zie je hoe je zoekt, de omslag fotografeert of de barcode scant.',
+      'Je ziet de uitleg ook als er al boeken in je kast staan.',
+      'Kies een optie en de uitleg is klaar. Met boeken in je kast kun je hem ook wegtikken met het kruisje.',
+    ],
+  },
+  {
+    version: '1.0.63', date: '25 december 2026', title: 'Twee gelijke knoppen',
+    intro: 'De plaatknop en de boekknop zijn uitgeklapt nu precies even breed.',
+    items: [
+      'De plaatknop is uitgeklapt compacter: de twee helften staan dichter bij het kruisje.',
+      'Het glas eromheen is nu net zo breed als bij de boekknop.',
+    ],
+  },
+  {
     version: '1.0.62', date: '25 december 2026', title: 'Mooi in het midden',
     intro: 'De omslag op de boekpagina staat weer waar hij hoort.',
     items: [

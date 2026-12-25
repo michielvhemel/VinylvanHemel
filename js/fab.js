@@ -14,7 +14,7 @@ const disc = (inner = '') => svg(`<svg class="disc" width="52" height="52" viewB
 const half = (left) => {
   const c = left ? 'l' : 'r', x = left ? 0 : 25.7;
   // De lijst is links iets lichter getekend en staat daarom een haar naar links
-  const art = `<g class="art" transform="translate(${left ? -7.97 : -7.7} 3.7) scale(.55)" fill="none" stroke="#E9B44C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${icon(left ? 'list' : 'camera').innerHTML}</g>`;
+  const art = `<g class="art" transform="translate(${left ? -8.87 : -8.6} 3.1) scale(.615)" fill="none" stroke="#E9B44C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${icon(left ? 'list' : 'camera').innerHTML}</g>`;
   return svg(`<svg class="half" width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><clipPath id="fab-${c}"><path d="M${x} 0h26.3v52H${x}z"/></clipPath><g clip-path="url(#fab-${c})"><circle cx="26" cy="26" r="26" fill="#1D1D1F"/>${GROOVES}</g>${turned(left, SHINE + art)}</svg>`);
 };
 
