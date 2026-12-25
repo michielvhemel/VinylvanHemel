@@ -2,6 +2,14 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.59', date: '25 december 2026', title: 'Van rand tot rand',
+    intro: 'De balk met de klok gaat nu ongemerkt over in de app.',
+    items: [
+      'Bovenaan elk scherm loopt de achtergrond zacht over in het wit van de balk. De harde rand is weg.',
+      'Dat zie je overal: in de opening, op elk tabblad, bij het zoeken, in de camera en achter een geopend album.',
+    ],
+  },
+  {
     version: '1.0.58', date: '24 december 2026', title: 'Links zoeken, rechts scannen',
     intro: 'De uitleg bij de plusknop staat nu precies boven de knop waar hij over gaat.',
     items: [

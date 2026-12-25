@@ -47,7 +47,7 @@ export function mountPanorama(root) {
       vinylPlus({ 'aria-label': 'Plaat toevoegen', onclick: () => openAdd() })));
 
   root.append(pano, bar, tint, title, tabs, fab.el, lbar);
-  els = { root, pano, title, panels, tabs, trow, bar, tint, fab, ltabs, lbar };
+  els = { root, pano, title, panels, tabs, trow, bar, fab, ltabs, lbar };
 
   if (SDA) root.classList.add('sda');
   pano.addEventListener('scroll', schedule, { passive: true });
@@ -158,7 +158,6 @@ function onPano(force) {
   }
   movePlus(f);
   rewind(x);
-  drawTint(f);
   // Glas alleen als er iets onder de kop schuift; aan- of uitgaan zie je niet, want de kleur is gelijk
   els.bar.classList.toggle('on', tops.some((t, i) => t && Math.abs(f - i) < 1 && !els.panels[i].classList.contains('cf-on')));
   els.lbar.classList.toggle('on', tops[cur] > 40 && !els.panels[cur].classList.contains('cf-on'));
@@ -186,20 +185,7 @@ function rewind(x) {
   });
 }
 
-// ---------- Achtergrond tot in de statusbalk ----------
-// iOS leest de kleur voor de statusbalk alleen opnieuw als er bovenaan een vast vlak bij komt. Tijdens het
-// vegen kleurt het vlak mee; ligt het paneel stil, dan komt er een vers vlak in de kleur van dat tabblad.
-const TINTS = [[246, 242, 251], [252, 241, 243], [254, 244, 236], [253, 247, 233]];
 const tops = [0, 0, 0, 0];
-let tinted = -1, tintTimer;
-function drawTint(f) {
-  if (f === tinted) return;
-  tinted = f;
-  const i = Math.min(Math.floor(f), 2), t = f - i;
-  els.tint.style.backgroundColor = `rgb(${TINTS[i].map((c, k) => Math.round(c + (TINTS[i + 1][k] - c) * t)).join()})`;
-  clearTimeout(tintTimer);
-  tintTimer = setTimeout(() => { const fresh = els.tint.cloneNode(); els.tint.replaceWith(fresh); els.tint = fresh; }, 150);
-}
 function pullIndicator(p) {
   const ptr = p.firstChild;
   const pull = -p.scrollTop;
