@@ -17,8 +17,8 @@
   --sr:max(env(safe-area-inset-right),20px);
   --pw:100vw; --head:calc(var(--st) + 175px);
   /* iOS houdt de statusbalk wit. Daarom begint elk scherm bovenaan wit en loopt het over deze hoogte zacht over in zijn eigen kleur. */
-  --sky:72px;
-  --sky-fade:linear-gradient(#fff,rgba(255,255,255,.84) calc(var(--sky) * .25),rgba(255,255,255,.5) calc(var(--sky) * .5),rgba(255,255,255,.16) calc(var(--sky) * .75),rgba(255,255,255,0) var(--sky));
+  --sky:60px;
+  --sky-fade:linear-gradient(#fff,rgba(255,255,255,.62) calc(var(--sky) * .25),rgba(255,255,255,.28) calc(var(--sky) * .5),rgba(255,255,255,.07) calc(var(--sky) * .75),rgba(255,255,255,0) var(--sky));
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#fff;color:var(--night);font-family:var(--font);
@@ -211,7 +211,7 @@ img{display:block}
 /* ---------- Layers / sheets ---------- */
 #layers{position:absolute;inset:0;pointer-events:none;z-index:20}
 #layers>*{pointer-events:auto}
-.scrim{position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.04) calc(var(--sky) * .25),rgba(0,0,0,.125) calc(var(--sky) * .5),rgba(0,0,0,.21) calc(var(--sky) * .75),rgba(0,0,0,.25) var(--sky));opacity:0;transition:opacity .3s ease}
+.scrim{position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.095) calc(var(--sky) * .25),rgba(0,0,0,.18) calc(var(--sky) * .5),rgba(0,0,0,.233) calc(var(--sky) * .75),rgba(0,0,0,.25) var(--sky));opacity:0;transition:opacity .3s ease}
 .scrim.on{opacity:1}
 .sheet{position:absolute;left:0;right:0;bottom:0;top:calc(var(--st) + 1px);background:var(--grad-sheet);border-radius:var(--r-sheet) var(--r-sheet) 0 0;
   transform:translateY(100%);transition:transform .38s cubic-bezier(.2,.9,.25,1);display:flex;flex-direction:column;overflow:hidden;
