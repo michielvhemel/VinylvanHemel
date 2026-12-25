@@ -2,6 +2,14 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.62', date: '25 december 2026', title: 'Mooi in het midden',
+    intro: 'De omslag op de boekpagina staat weer waar hij hoort.',
+    items: [
+      'De omslag staat in het midden, zonder het lichte vlak ernaast.',
+      'Boven een geopende plaat of een geopend boek is de overgang naar de witte balk rustiger.',
+    ],
+  },
+  {
     version: '1.0.61', date: '25 december 2026', title: 'Bredere bladzijden',
     intro: 'De boekknop is makkelijker te bedienen.',
     items: [

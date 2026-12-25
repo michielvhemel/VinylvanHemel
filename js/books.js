@@ -158,7 +158,7 @@ export function openBookEdit(id, onDone) {
       inp[key] = h('input', { value: val ?? '', 'aria-label': label, ...attrs });
       return h('div', { class: 'fld' }, h('label', null, label), inp[key]);
     };
-    const box = h('div', { class: 'alb-cover bk-cover', style: 'height:150px;flex-basis:150px' }, bookCover(b));
+    const box = h('div', { class: 'alb-cover bk-cover', style: '--bh:150px' }, bookCover(b));
     const set = (c) => { drop(); cover = c; box.replaceChildren(bookCover({ coverBlobId: c.blobId, coverUrl: c.url, ratio: c.ratio })); };
     const text = (k) => inp[k].value.trim() || undefined, number = (k) => parseInt(inp[k].value, 10) || undefined;
     const form = () => ({
