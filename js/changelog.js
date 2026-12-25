@@ -2,6 +2,13 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.65', date: '25 december 2026', title: 'Grotere plaathelften',
+    intro: 'De twee helften van de plaatknop zijn uitgeklapt weer wat groter.',
+    items: [
+      'Het glas eromheen is even breed gebleven als bij de boekknop.',
+    ],
+  },
+  {
     version: '1.0.64', date: '25 december 2026', title: 'Uitleg bij Boeken',
     intro: 'Het tabblad Boeken laat je één keer zien hoe je een boek toevoegt.',
     items: [
