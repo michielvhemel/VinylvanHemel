@@ -1,5 +1,5 @@
 // Service worker: app werkt offline. Zware onderdelen (tekstherkenning, barcode) worden bij eerste gebruik bewaard.
-const VERSION = 'vvh-1.0.63';
+const VERSION = 'vvh-1.0.64';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/util.js', 'js/db.js', 'js/store.js', 'js/api.js', 'js/sheet.js', 'js/common.js', 'js/color.js',

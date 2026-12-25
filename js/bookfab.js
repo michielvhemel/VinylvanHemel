@@ -46,8 +46,9 @@ const film = (el, at) => {
   return a;
 };
 
-export function mountBookFab() {
-  const pick = (cls, label, fn) => h('button', { class: `pick ${cls}`, 'aria-label': label, tabindex: '-1', onclick: () => { set(false); fn(); } });
+/** onToggle(open) bij open- en dichtgaan, onPick als er een van de twee bladzijden gekozen is. */
+export function mountBookFab({ onToggle, onPick } = {}) {
+  const pick = (cls, label, fn) => h('button', { class: `pick ${cls}`, 'aria-label': label, tabindex: '-1', onclick: () => { onPick?.(); set(false); fn(); } });
   const list = pick('l', 'Zoek een boek', () => openBookAdd()), photo = pick('r', 'Scan de omslag of barcode', () => openCamera('barcode', 'boek'));
   const main = h('button', { class: 'core', 'aria-label': 'Boek toevoegen', 'aria-expanded': 'false', onclick: () => set(!open) },
     svg('<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>'));
@@ -85,6 +86,7 @@ export function mountBookFab() {
       main.setAttribute('aria-label', on ? 'Sluiten' : 'Boek toevoegen');
       for (const b of [list, photo]) b.setAttribute('tabindex', on ? '0' : '-1');
       for (const a of films) { a.playbackRate = on ? 1 : -1; a.play(); }
+      onToggle?.(on);
     }
     if (now || reduceMotion()) for (const a of films) if (a.playState === 'running') a.finish();
   }

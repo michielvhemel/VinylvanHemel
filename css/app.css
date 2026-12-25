@@ -475,6 +475,16 @@ img{display:block}
 .gopt.big svg{height:150px}
 .gopt b{margin:5px 0 1px;font-size:15px;font-weight:600;line-height:20px;white-space:nowrap}
 .gopt span{font-size:13px;line-height:18px;color:var(--grey-2);text-wrap:balance}
+/* Over een gevulde boekenkast: eerst alleen een zachte waas achter de pijl, met open knop over alle boeken */
+.guide.over{position:absolute;left:calc(var(--pw) * 3);top:0;bottom:0;width:var(--pw);pointer-events:none;transition:opacity .3s}
+.guide.over::before,.guide.over::after{content:'';position:absolute;left:0;right:0;bottom:0;transition:opacity .3s}
+.guide.over::before{height:340px;background:linear-gradient(rgba(254,245,235,0),#FEF5EB 38%)}
+.guide.over::after{top:0;background:#FEF5EB;opacity:0}
+.guide.over.open::after{opacity:1}
+.guide.over.open{pointer-events:auto}
+.guide.over .gstep{z-index:1}
+.guide.over.done{opacity:0;pointer-events:none}
+.guide.over.done *{pointer-events:none}
 /* De pijl tekent zichzelf, dan verschijnt de punt */
 .gstep .shaft{stroke-dasharray:1 2;animation:gdraw .6s .35s var(--ease-rise) both}
 .gstep .head{animation:ghead .15s .9s both}
