@@ -2,6 +2,14 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.61', date: '25 december 2026', title: 'Bredere bladzijden',
+    intro: 'De boekknop is makkelijker te bedienen.',
+    items: [
+      'De bladzijden van het open boek zijn breder. Zoeken en de camera raak je zo beter.',
+      'De twee icoontjes zijn iets groter.',
+    ],
+  },
+  {
     version: '1.0.60', date: '25 december 2026', title: 'Nu ook je boeken',
     intro: 'Er is een nieuw tabblad Boeken, met dezelfde kast voor je boeken als voor je platen.',
     items: [
