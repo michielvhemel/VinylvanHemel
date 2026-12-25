@@ -75,10 +75,10 @@ img{display:block}
 /* Plaatknop (js/fab.js). Elke helft zit aan een arm die een halve cirkel draait; de helft zelf draait
    de andere kant op, zodat hij met de bolle kant onder landt. */
 /* --t begint en eindigt zacht: start hij op volle snelheid, dan lijkt de plaat te verspringen. --end: vlak voor het einde van --t */
-.fab{--d:38px;--t:.85s cubic-bezier(.42,0,.25,1);--end:.83s;position:absolute;left:50%;bottom:var(--sb);width:64px;height:64px;margin-left:-32px;z-index:8}
+.fab{--d:39px;--t:.85s cubic-bezier(.42,0,.25,1);--end:.83s;position:absolute;left:50%;bottom:var(--sb);width:64px;height:64px;margin-left:-32px;z-index:8}
 .fab>*{position:absolute;left:0;top:0}
 .fab .pill{width:64px;height:64px;border-radius:32px;transition:left var(--t),width var(--t)}
-/* Open even breed als het boek. De helften landen op 80%, zodat er rondom 12 tot 14 px lucht blijft */
+/* Open even breed als het boek. De helften landen op 90%, zodat er rondom ruim 10 px lucht blijft */
 .fab.open .pill{left:-44px;width:152px}
 .fab .arm,.fab .disc{left:6px;top:6px;width:52px;height:52px;pointer-events:none}
 .fab .arm{visibility:hidden;transition:transform var(--t),visibility 0s var(--end)}
@@ -88,10 +88,10 @@ img{display:block}
 .fab .groove{transition:opacity .75s linear}
 .fab .art{opacity:0;transition:opacity .18s} /* bij het sluiten al weg voordat de helften elkaar raken */
 .fab.open .arm{visibility:visible;transition:transform var(--t),visibility 0s}
-.fab.open .arm.l{transform:translateY(-10px) rotate(-180deg)}
-.fab.open .arm.l .half{transform:rotate(90deg) scale(.8)}
-.fab.open .arm.r{transform:translateY(-10px) rotate(180deg)}
-.fab.open .arm.r .half{transform:rotate(-90deg) scale(.8)}
+.fab.open .arm.l{transform:translateY(-11px) rotate(-180deg)}
+.fab.open .arm.l .half{transform:rotate(90deg) scale(.9)}
+.fab.open .arm.r{transform:translateY(-11px) rotate(180deg)}
+.fab.open .arm.r .half{transform:rotate(-90deg) scale(.9)}
 .fab.open .groove{opacity:0}
 .fab.open .art{opacity:1;transition:opacity .16s .1s}
 /* Dicht ligt er één hele plaat, zonder naad in het midden. Met opacity en niet met visibility: die erft hij
@@ -106,8 +106,8 @@ img{display:block}
 .fab .pick.l{left:-44px}
 .fab .pick.r{left:51px}
 .fab.open .pick{visibility:visible}
-.fab.open:has(.pick.l:active) .arm.l .half{transform:rotate(90deg) scale(.75);transition-duration:.12s}
-.fab.open:has(.pick.r:active) .arm.r .half{transform:rotate(-90deg) scale(.75);transition-duration:.12s}
+.fab.open:has(.pick.l:active) .arm.l .half{transform:rotate(90deg) scale(.85);transition-duration:.12s}
+.fab.open:has(.pick.r:active) .arm.r .half{transform:rotate(-90deg) scale(.85);transition-duration:.12s}
 /* De plaat hoort bij Albums en Wishlist, het boek bij Boeken; movePlus in js/panorama.js laat ze met het vegen mee zakken */
 .fab{--drop:calc(100% + var(--sb) + 24px)}
 .weg{visibility:hidden}
