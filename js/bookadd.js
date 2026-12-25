@@ -119,7 +119,7 @@ export function openBookManual({ title = '', isbn } = {}) {
       inp[key] = h('input', { value: val, 'aria-label': label, autocomplete: 'off', autocorrect: 'off', ...attrs });
       return h('div', { class: 'fld' }, h('label', null, label), inp[key]);
     };
-    const box = h('div', { class: 'alb-cover bk-cover', style: 'height:170px;flex-basis:170px' }, bookCover());
+    const box = h('div', { class: 'alb-cover bk-cover', style: '--bh:170px' }, bookCover());
     const set = (c) => { cover = c; box.replaceChildren(bookCover({ coverBlobId: c.blobId, coverUrl: c.url, ratio: c.ratio })); };
     const add = async () => {
       if (busy) return;
