@@ -108,7 +108,7 @@ async function warm() {
   warming = true;
   do {
     again = false;
-    const items = [...state.albums, ...state.artists.map(photoOf)].filter(keyOf);
+    const items = [...state.albums, ...state.books, ...state.artists.map(photoOf)].filter(keyOf);
     for (const item of items) {
       if (cache.has(keyOf(item)) || failed.has(keyOf(item))) continue;
       await colorOf(item);
@@ -121,7 +121,7 @@ async function warm() {
 }
 async function save() {
   unsaved = 0;
-  const used = new Set([...state.albums, ...state.artists.map(photoOf)].map(keyOf));
+  const used = new Set([...state.albums, ...state.books, ...state.artists.map(photoOf)].map(keyOf));
   const list = [...cache].filter(([k]) => used.has(k));
   await db.kvSet('colors', { formula: FORMULA, list }).catch(() => {});
 }

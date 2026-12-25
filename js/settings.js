@@ -9,6 +9,7 @@ import { APP_VERSION, CHANGELOG } from './changelog.js';
 import { startup } from './startup.js';
 
 const IPHONE = /iPhone/.test(navigator.userAgent);
+const withBooks = (c, sep = ' · ') => (c.books ? sep + plural(c.books, 'boek', 'boeken') : '');
 const DIT = IPHONE ? 'deze iPhone' : 'dit toestel';
 
 /** Vult het paneel Instellingen: bovenaan zoeken en scannen, daaronder alle instellingen. Geeft een functie terug die alles bijwerkt. */
@@ -36,20 +37,21 @@ export function mountSettings(box, top) {
       todo ? h('div', { class: 'card' }, h('button', { class: 'srow', onclick: () => openReview() }, 'Nog te controleren', h('span', { class: 'val' }, h('span', { style: 'color:var(--gold-dark);font-weight:600' }, String(todo)), icon('chev')))) : null,
       h('div', { class: 'card' },
         h('button', { class: 'srow', onclick: () => startRestore() }, 'Herstel uit backup', h('span', { class: 'val' }, icon('chev'))),
-        pre ? h('button', { class: 'srow', onclick: () => undoRestore(pre) }, h('span', { style: 'display:flex;flex-direction:column' }, 'Stand van vóór herstel', h('span', { class: 'muted', style: 'font-size:12px' }, `${fmtDateTime(pre.at)} · ${plural(pre.counts.albums, 'plaat', 'platen')}`)), h('span', { class: 'val' }, icon('chev'))) : null),
+        pre ? h('button', { class: 'srow', onclick: () => undoRestore(pre) }, h('span', { style: 'display:flex;flex-direction:column' }, 'Stand van vóór herstel', h('span', { class: 'muted', style: 'font-size:12px' }, `${fmtDateTime(pre.at)} · ${plural(pre.counts.albums, 'plaat', 'platen')}${withBooks(pre.counts)}`)), h('span', { class: 'val' }, icon('chev'))) : null),
       h('span', { class: 'seclabel' }, 'Weergave'),
-      h('div', { class: 'card' }, h('div', { class: 'srow' }, 'Albums liggend', view)),
+      h('div', { class: 'card' }, h('div', { class: 'srow' }, 'Albums en Boeken liggend', view)),
       h('span', { class: 'seclabel' }, 'Bronnen'),
       h('div', { class: 'card' },
         h('button', { class: 'srow', onclick: () => openToken() }, 'Discogs', h('span', { class: 'val' }, st.discogsToken ? h('span', { class: 'ok' }, 'Verbonden') : 'Koppelen', icon('chev'))),
         h('div', { class: 'srow' }, 'Covers', h('span', { class: 'val' }, 'Apple, Discogs, MusicBrainz')),
+        h('div', { class: 'srow' }, 'Boeken', h('span', { class: 'val' }, 'Apple Books, Open Library')),
         h('div', { class: 'srow' }, 'Artiestfoto’s', h('span', { class: 'val' }, 'Wikimedia Commons')),
         h('div', { class: 'srow' }, 'Smaakanalyse', h('span', { class: 'val' }, 'MusicBrainz')),
         h('div', { class: 'srow' }, 'Beschrijvingen', h('span', { class: 'val' }, 'CritiqueBrainz, Wikipedia')),
         h('button', { class: 'srow', onclick: () => openDiag() }, 'Test verbinding', h('span', { class: 'val' }, icon('chev')))),
       h('span', { class: 'seclabel' }, 'Opslag'),
       h('div', { class: 'card' },
-        h('div', { class: 'srow' }, `Op ${DIT}`, h('span', { class: 'val' }, `${plural(state.albums.length, 'plaat', 'platen')} · ${state.wishlist.length} wishlist`)),
+        h('div', { class: 'srow' }, `Op ${DIT}`, h('span', { class: 'val' }, `${plural(state.albums.length, 'plaat', 'platen')} · ${plural(state.books.length, 'boek', 'boeken')} · ${state.wishlist.length} wishlist`)),
         h('div', { class: 'srow' }, 'Blijvende opslag', h('span', { class: 'val' }, persisted ? h('span', { class: 'ok' }, 'Aan') : 'Door iOS beheerd'))),
       h('span', { class: 'seclabel' }, 'Over'),
       h('div', { class: 'card' },
@@ -60,7 +62,7 @@ export function mountSettings(box, top) {
 
 // Liggend: Cover Flow of het raster
 function viewChoice() {
-  const seg = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Albums in liggende stand', style: 'width:176px' });
+  const seg = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Albums en Boeken in liggende stand', style: 'width:176px' });
   const draw = () => [...seg.children].forEach((b, i) => {
     const on = (i === 0) === !!state.settings.coverFlow;
     b.setAttribute('aria-checked', String(on)); b.setAttribute('aria-selected', String(on));
@@ -119,7 +121,7 @@ async function startRestore() {
       try {
         await restore(parsed);
         s.close();
-        toast(`Hersteld: ${plural(manifest.counts.albums, 'plaat', 'platen')}, ${manifest.counts.wishlist} op wishlist`);
+        toast(`Hersteld: ${plural(manifest.counts.albums, 'plaat', 'platen')}${withBooks(manifest.counts, ', ')}, ${manifest.counts.wishlist} op wishlist`);
         if (reviewCount()) setTimeout(openReview, 500);
       } catch (e) { console.error(e); s.close(); toast('Herstellen lukte niet'); }
     };
@@ -127,7 +129,7 @@ async function startRestore() {
       h('h2', { style: 'text-align:center;margin-top:8px' }, 'Alles vervangen?'),
       h('div', { class: 'bcard' }, h('div', { class: 'hd' }, mark(40, 25), h('span', { style: 'display:flex;flex-direction:column;min-width:0' },
         h('b', { class: 'one' }, file.name.replace(/\.(vvh|xlsx)$/i, '')),
-        h('span', null, `${plural(manifest.counts.albums, 'plaat', 'platen')} · ${manifest.counts.wishlist} op wishlist${manifest.createdAt ? ` · ${fmtDateTime(manifest.createdAt)}` : ''}`)))),
+        h('span', null, `${plural(manifest.counts.albums, 'plaat', 'platen')}${withBooks(manifest.counts)} · ${manifest.counts.wishlist} op wishlist${manifest.createdAt ? ` · ${fmtDateTime(manifest.createdAt)}` : ''}`)))),
       unclear ? h('div', { class: 'bcard', style: 'background:var(--tint-gold);gap:4px' }, h('b', null, unclear === 1 ? 'Eén ding is nog onduidelijk' : `${unclear} dingen zijn nog onduidelijk`),
         h('p', { class: 'hint', style: 'margin:0;color:#3a3a3c' }, 'In dit bestand staan platen of nummers die de app nog niet kent. Na het terugzetten loop je ze samen langs, met een aanbevolen keuze.')) : null,
       ...warnings.map((w) => h('p', { class: 'hint', style: 'margin:0;color:#8A6210' }, w)),

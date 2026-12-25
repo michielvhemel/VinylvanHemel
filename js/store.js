@@ -1,13 +1,13 @@
 // Gegevens in het geheugen + opslag in IndexedDB.
 import { db } from './db.js';
 import { uuid, norm, nowISO, todayISO, collator, sleep, toast } from './util.js';
-import { albumKey } from './names.js';
+import { albumKey, flat } from './names.js';
 import { openingDone } from './opening.js';
 
 export const state = {
-  albums: [], artists: [], wishlist: [],
+  albums: [], artists: [], wishlist: [], books: [],
   settings: { coverFlow: true, discogsToken: '', lastBackupAt: null },
-  recent: [],
+  recent: [], recentBooks: [],
   loose: [], // nummers uit een Excel-backup waar nog een plaat bij gezocht moet worden
 };
 const listeners = new Set();
@@ -22,10 +22,10 @@ function tell(e) {
 }
 
 export async function load() {
-  const [albums, artists, wishlist, settings, recent, loose] = await Promise.all([
-    db.all('albums'), db.all('artists'), db.all('wishlist'), db.kvGet('settings', null), db.kvGet('recent', []), db.kvGet('loose', []),
+  const [albums, artists, wishlist, settings, recent, loose, books, recentBooks] = await Promise.all([
+    db.all('albums'), db.all('artists'), db.all('wishlist'), db.kvGet('settings', null), db.kvGet('recent', []), db.kvGet('loose', []), db.kvGet('books', []), db.kvGet('recentBooks', []),
   ]);
-  Object.assign(state, { albums, artists, wishlist, recent, loose });
+  Object.assign(state, { albums, artists, wishlist, recent, loose, books, recentBooks });
   if (settings) Object.assign(state.settings, settings);
   await rescueNote().catch(console.warn);
 }
@@ -38,8 +38,9 @@ export function draftNote(id, notes) {
 }
 async function rescueNote() {
   const d = JSON.parse(localStorage.getItem(DRAFT) || 'null');
-  const a = d && albumById(d.id);
+  const a = d && albumById(d.id), b = d && bookById(d.id);
   if (a && a.notes !== d.notes) { a.notes = d.notes; await saveAlbum(a, { silent: true, quiet: true }); }
+  if (b && b.notes !== d.notes) { b.notes = d.notes; await saveBook(b, { silent: true, quiet: true }); }
   draftNote();
 }
 
@@ -131,7 +132,7 @@ export async function prepareCovers() {
   const size = sizeFor(144);
   if (!size) return;
   const have = new Set(await db.keys('blobs'));
-  for (const { coverBlobId: id } of state.albums) if (have.has(id) && !have.has(keyFor(id, size))) makeLater(id, size);
+  for (const { coverBlobId: id } of [...state.albums, ...state.books]) if (have.has(id) && !have.has(keyFor(id, size))) makeLater(id, size);
 }
 
 // Miniaturen in groepjes laden, de bovenste platen eerst. Zo blijft de opening ook met honderden platen soepel.
@@ -347,17 +348,59 @@ export async function undoBuy(w, albumId) {
   await deleteAlbum(albumId, { keepCover: true });
 }
 
+// ---------- Boeken ----------
+// De boeken staan samen als één lijst in de opslag; hun omslagen staan bij de hoezen. `artist` is de schrijver,
+// zodat omslagen, kleuren en lijsten van platen ook voor boeken werken.
+export const booksSorted = () => [...state.books].sort((a, b) => collator.compare(a.title, b.title) || collator.compare(a.artist, b.artist));
+export const bookById = (id) => state.books.find((b) => b.id === id);
+const titleKey = (t) => flat((t || '').replace(/\s*[([].*?[)\]]/g, '').split(/\s*:\s/)[0]) || flat(t);
+/** Heb je dit boek al? De ondertitel telt niet mee, en van de schrijver alleen de achternaam. */
+export const haveBook = (title, artist) => state.books.find((b) => titleKey(b.title) === titleKey(title) && flat(b.artist).split(' ').pop() === flat(artist).split(' ').pop());
+export const newBook = (fields = {}) => ({ id: uuid(), title: '', artist: '', rating: 0, notes: '', addedAt: nowISO(), updatedAt: nowISO(), ...fields });
+export const addBook = (b) => storeBook(b, true, {});
+/** Bewaart een bestaand boek. Is het intussen verwijderd, dan gebeurt er niets. */
+export const saveBook = (b, opts = {}) => storeBook(b, false, opts);
+async function storeBook(b, fresh, { silent, quiet }) {
+  const i = state.books.findIndex((x) => x.id === b.id);
+  if (i < 0 && !fresh) return null;
+  b.updatedAt = nowISO();
+  if (i >= 0) state.books[i] = b; else state.books.push(b);
+  try { await db.kvSet('books', state.books); } catch (e) {
+    if (i < 0) state.books = state.books.filter((x) => x !== b);
+    if (!quiet) tell(e);
+    throw e;
+  }
+  if (!silent) emit('books');
+  return b;
+}
+/** Haalt een boek uit de collectie en geeft een functie terug die dat ongedaan maakt, met omslag en al. */
+export async function removeBook(id) {
+  const b = bookById(id);
+  if (!b) return null;
+  const cover = b.coverBlobId ? await db.get('blobs', b.coverBlobId) : null;
+  state.books = state.books.filter((x) => x.id !== id);
+  await db.kvSet('books', state.books);
+  if (b.coverBlobId) await delBlob(b.coverBlobId);
+  emit('books');
+  return async () => {
+    if (cover) await db.put('blobs', cover);
+    await addBook(b);
+  };
+}
+
 // ---------- Instellingen / recent ----------
 export async function setSettings(patch) {
   Object.assign(state.settings, patch);
   await db.kvSet('settings', state.settings);
   emit('settings');
 }
-export async function addRecent(q) {
+/** `kind` 'books' houdt de zoekopdrachten naar boeken apart van die naar platen. */
+export async function addRecent(q, kind) {
   q = q.trim();
   if (!q) return;
-  state.recent = [q, ...state.recent.filter((r) => norm(r) !== norm(q))].slice(0, 5);
-  await db.kvSet('recent', state.recent);
+  const list = kind === 'books' ? 'recentBooks' : 'recent';
+  state[list] = [q, ...state[list].filter((r) => norm(r) !== norm(q))].slice(0, 5);
+  await db.kvSet(list, state[list]);
   emit('recent');
 }
 
@@ -367,10 +410,17 @@ export async function setLoose(list) {
   emit('settings');
 }
 
-export async function replaceAll({ albums, artists, wishlist, settings, recent, blobs, loose = [] }) {
+/** Zonder `books` (een backup van vóór de boeken) blijven je boeken en hun omslagen staan. */
+export async function replaceAll({ albums, artists, wishlist, books, settings, recent, blobs, loose = [] }) {
+  if (!books) {
+    const keep = (await db.getMany('blobs', state.books.map((b) => b.coverBlobId).filter(Boolean))).filter(Boolean);
+    const ids = new Set(blobs.map((b) => b.id));
+    blobs = [...blobs, ...keep.filter((b) => !ids.has(b.id))];
+  }
   await db.replace({ albums, artists, wishlist, blobs });
+  if (books) await db.kvSet('books', books);
   resetBlobCache();
-  Object.assign(state, { albums, artists, wishlist });
+  Object.assign(state, { albums, artists, wishlist, ...(books ? { books } : {}) });
   await setLoose(loose);
   if (settings) await setSettings(settings);
   if (recent) { state.recent = recent; await db.kvSet('recent', recent); }

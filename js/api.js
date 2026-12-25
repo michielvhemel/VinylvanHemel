@@ -34,7 +34,7 @@ let applePause = 0;
 const appleCache = new Map(); // antwoorden van deze sessie: Apple staat maar zo'n 20 vragen per minuut toe
 export const appleAvailable = () => Date.now() >= applePause;
 export const applePauseLeft = () => Math.max(0, applePause - Date.now());
-async function appleGet(url) {
+export async function appleGet(url) {
   if (appleCache.has(url)) return appleCache.get(url);
   if (!appleAvailable()) throw new Error('apple-pauze');
   let d, status = 0, slow = false;
