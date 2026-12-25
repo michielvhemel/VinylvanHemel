@@ -5,19 +5,21 @@ import { h, icon, svg, reduceMotion } from './util.js';
 import { openBookAdd } from './bookadd.js';
 import { openCamera } from './camera.js';
 
-const W = 34, H = 44;     // het dichte boek
+const SHUT = 34, W = 46, H = 44; // breedte van het dichte boek en van een open bladzijde, en de hoogte
 const STRIPS = 4;         // een blad bestaat uit smalle stroken, zodat het kan buigen
 const MS = 950, STEPS = 30;
 const GREY = 'fill="none" stroke="#8E8E93" stroke-width="1.5" stroke-linecap="round"';
 const FRONT = 'M0 3A3 3 0 0 1 3 0H29.500A4.500 4.500 0 0 1 34 4.500V39.500A4.500 4.500 0 0 1 29.500 44H3A3 3 0 0 1 0 41z';
 const COVER = `<path d="${FRONT}" fill="#1D1D1F"/><path d="M5.500 0V44" stroke="#fff" stroke-opacity=".28" stroke-width="1"/>`;
 // Rechterbladzijde: links de welving naar de vouw, rechts ronde hoeken. De linker is het spiegelbeeld.
-const PAGE = 'M0 5.500C4.500 3.500 10 2.500 16 2.500H29.500A4.500 4.500 0 0 1 34 7V36A4.500 4.500 0 0 1 29.500 40.500H16C10 40.500 4.500 41.500 0 43.500z';
+const PAGE = 'M0 5.500C5.500 3.500 12 2.500 20 2.500H41.500A4.500 4.500 0 0 1 46 7V36A4.500 4.500 0 0 1 41.500 40.500H20C12 40.500 5.500 41.500 0 43.500z';
+// De kaft is breder getekend: dicht staat het boek in de breedte ingedrukt, en bij het openen komt het op maat
+const wide = (inner) => `<g transform="scale(${W / SHUT} 1)">${inner}</g>`;
 const mirror = (inner) => `<g transform="matrix(-1 0 0 1 ${W} 0)">${inner}</g>`;
 const page = (fill, extra = '') => `<path d="${PAGE}" fill="${fill}"/>${extra}<path class="light" d="${PAGE}" fill="#fff" opacity="0"/>`;
-const marks = `<path d="M30.500 10V15.500M30.500 27.500V33" ${GREY}/>`;
-const art = (name, x) => `<g transform="translate(${x - 6} 15.500) scale(.5)" fill="none" stroke="#E9B44C" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round">${icon(name).innerHTML}</g>`;
-const LEFT = mirror(page('#1D1D1F', marks)) + art('list', W - 20), RIGHT = page('#1D1D1F', marks) + art('camera', 20);
+const marks = `<path d="M42 10V15.500M42 27.500V33" ${GREY}/>`;
+const art = (name, x) => `<g transform="translate(${x - 6.6} 14.900) scale(.55)" fill="none" stroke="#E9B44C" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round">${icon(name).innerHTML}</g>`;
+const LEFT = mirror(page('#1D1D1F', marks)) + art('list', W - 25), RIGHT = page('#1D1D1F', marks) + art('camera', 25);
 /** Een stukje van een tekening: `w` breed vanaf `x` */
 const cut = (cls, inner, x = 0, w = W) => svg(`<svg class="${cls}" width="${w}" height="${H}" viewBox="${x} 0 ${w} ${H}" aria-hidden="true">${inner}</svg>`);
 
@@ -51,7 +53,7 @@ export function mountBookFab() {
     svg('<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>'));
   const pill = h('div', { class: 'pill glass' });
   const right = h('div', { class: 'side3' }, cut('f', RIGHT));
-  const cover = h('div', { class: 'side3' }, cut('f', COVER + `<path class="light" d="${FRONT}" fill="#fff" opacity="0"/>`), cut('b', mirror(page('#1D1D1F'))));
+  const cover = h('div', { class: 'side3' }, cut('f', wide(COVER + `<path class="light" d="${FRONT}" fill="#fff" opacity="0"/>`)), cut('b', mirror(page('#1D1D1F'))));
   const leaves = [leaf(page('#29292C'), mirror(page('#1D1D1F'))), leaf(page('#29292C'), LEFT)];
   const book = h('div', { class: 'book3' }, right, ...leaves.map((l) => l[0]).reverse(), cover);
   const el = h('div', { class: 'fab bfab' }, pill, h('div', { class: 'scene' }, book), list, main, photo);
@@ -60,7 +62,7 @@ export function mountBookFab() {
   const COVERS = (t) => ease(t / 0.74);
   const turn = (n, k) => (t) => ease((t - 0.09 - n * 0.08 - k * 0.022) / 0.74);
   const films = [
-    film(book, (t) => ({ transform: `translateX(${ease(t / 0.8) * 17}px) scale(${1 + 0.2 * ease(t / 0.8)})` })),
+    film(book, (t) => ({ transform: `translateX(${ease(t / 0.8) * 17}px) scale(${SHUT / W + (1.2 - SHUT / W) * ease(t / 0.8)},${1 + 0.2 * ease(t / 0.8)})` })),
     film(cover, (t) => ({ transform: `rotateY(${-180 * COVERS(t)}deg) translateZ(.9px)` })),
     film(right, (t) => ({ visibility: t > 0 ? 'visible' : 'hidden' })),
     film(main.firstChild, (t) => { const p = ease(t / 0.8); return { transform: `translateX(${2.5 * (1 - p)}px) rotate(${45 * p}deg) scale(${1 - 0.15 * p})` }; }),
