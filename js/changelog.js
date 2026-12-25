@@ -14,8 +14,8 @@ export const CHANGELOG = [
     version: '1.0.63', date: '25 december 2026', title: 'Twee gelijke knoppen',
     intro: 'De plaatknop en de boekknop zijn uitgeklapt nu precies even breed.',
     items: [
-      'Zoeken en de camera zitten bij platen en boeken op dezelfde plek onder je duim.',
-      'De bladzijden van het boek zijn daarvoor nog iets breder geworden.',
+      'De plaatknop is uitgeklapt compacter: de twee helften staan dichter bij het kruisje.',
+      'Het glas eromheen is nu net zo breed als bij de boekknop.',
     ],
   },
   {
