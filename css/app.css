@@ -5,7 +5,7 @@
   --dawn-rose:#F2B8C6; --lavender:#B9A7E0; --night:#1D1D1F; --white:#FFFFFF;
   --grey-1:#3A3A3C; --grey-2:#6E6E73; --grey-3:#8E8E93; --separator:#E5E5EA; --fill:rgba(118,118,128,.14);
   --tint-lavender:#F6F2FB; --tint-rose:#FCF1F3; --tint-peach:#FEF4EC; --tint-gold:#FDF7E9;
-  --grad-panorama:linear-gradient(90deg,#F6F2FB 0%,#F6F2FB 12%,#FCF1F3 37%,#FEF4EC 62%,#FDF7E9 87%,#FDF7E9 100%);
+  --grad-panorama:linear-gradient(90deg,#F6F2FB 0%,#F6F2FB 10%,#FCF1F3 30%,#FEF4EC 50%,#FEF6EA 70%,#FDF7E9 90%,#FDF7E9 100%);
   --grad-opening:linear-gradient(90deg,#F6F2FB 50%,#F9F2F7 100%);
   --grad-sheet:linear-gradient(180deg,#FEF4EC 0%,#FDF7E9 40%,#FFFFFF 100%);
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,system-ui,sans-serif;
@@ -45,7 +45,7 @@ img{display:block}
 /* Tot de app geladen is: hetzelfde verloop als het eerste beeld van het openingsscherm, niet de twee helften */
 #app:empty{background:var(--grad-opening)}
 .pano{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:none}
-.pano-inner{position:relative;height:100%;width:calc(var(--pw) * 4);background:var(--grad-panorama);display:flex}
+.pano-inner{position:relative;height:100%;width:calc(var(--pw) * 5);background:var(--grad-panorama);display:flex}
 /* Kop: blijft altijd staan (--head hoog); platen schuiven er onder gekleurd glas door.
    152 punten is op een iPhone 14 even groot als de grootste letter van Windows Phone; links iets
    uitgelijnd omdat de S wat wit om zich heen heeft. */
@@ -66,7 +66,7 @@ img{display:block}
 .topbar{position:absolute;left:0;right:0;top:0;height:var(--head);overflow:hidden;z-index:5;visibility:hidden;
   -webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%)}
 .topbar.on{visibility:visible}
-.topbar i{position:absolute;left:0;top:0;height:100%;width:calc(var(--pw) * 4);background:var(--grad-panorama);will-change:transform;
+.topbar i{position:absolute;left:0;top:0;height:100%;width:calc(var(--pw) * 5);background:var(--grad-panorama);will-change:transform;
   /* Boven- en onderaan dekkend, zodat de kop zonder rand overgaat in de achtergrond; daartussen iets doorschijnend */
   -webkit-mask-image:linear-gradient(#000 8%,rgba(0,0,0,.86) 40%,rgba(0,0,0,.86) 60%,#000 96%);mask-image:linear-gradient(#000 8%,rgba(0,0,0,.86) 40%,rgba(0,0,0,.86) 60%,#000 96%)}
 /* Wit verloop onder de statusbalk. Een vast wit vlak met een masker: leest iOS de kleur van de balk hier af, dan blijft die ook wit. */
@@ -108,12 +108,13 @@ img{display:block}
 .fab.open .pick{visibility:visible}
 .fab.open:has(.pick.l:active) .arm.l .half{transform:rotate(90deg) scale(.94);transition-duration:.12s}
 .fab.open:has(.pick.r:active) .arm.r .half{transform:rotate(-90deg) scale(.94);transition-duration:.12s}
-/* De plusknop hoort bij Albums en Wishlist; movePlus in js/panorama.js laat hem met het vegen mee zakken */
+/* De plaat hoort bij Albums en Wishlist, het boek bij Boeken; movePlus in js/panorama.js laat ze met het vegen mee zakken */
 .fab{--drop:calc(100% + var(--sb) + 24px)}
-.vplus{opacity:var(--plus,1)}
-.elsewhere .fab,.elsewhere .vplus{visibility:hidden}
-.elsewhere .fab *{transition:none}
-.panel:nth-child(even){padding-bottom:calc(var(--sb) + 32px)}
+.weg{visibility:hidden}
+.fab.weg *{transition:none}
+.pluses{display:grid}
+.pluses>*{grid-area:1/1}
+.panel:nth-child(2),.panel:nth-child(5){padding-bottom:calc(var(--sb) + 32px)}
 .vplus{width:40px;height:40px;flex:0 0 40px;position:relative}
 .vplus::after{content:"";position:absolute;inset:-2px}
 .vplus svg{display:block;width:40px;height:40px}
@@ -594,6 +595,9 @@ img{display:block}
 .cf .it{position:absolute;left:50%;top:50%;width:min(46vh,240px);aspect-ratio:1/1;margin-left:calc(min(46vh,240px) / -2);margin-top:calc(min(46vh,240px) / -2);transition:transform .35s var(--ease-spring);will-change:transform}
 .cf .it .cover{border-radius:6px;box-shadow:0 20px 40px rgba(0,0,0,.25)}
 .cf .refl{position:absolute;left:0;right:0;top:100%;height:30%;transform:scaleY(-1);opacity:.18;overflow:hidden;-webkit-mask-image:linear-gradient(0deg,#000,transparent);mask-image:linear-gradient(0deg,#000,transparent)}
+/* Boeken: smaller en hoger, met de onderkant van elke omslag op één lijn */
+.cf.books .it{--w:min(34vh,190px);width:var(--w);aspect-ratio:2/3;margin-left:calc(var(--w) / -2);margin-top:calc(var(--w) * -.75);display:flex;flex-direction:column;justify-content:flex-end}
+.cf.books .refl{height:20%}
 .cf .meta{position:absolute;left:0;right:0;bottom:calc(max(env(safe-area-inset-bottom),10px) + 26px);text-align:center;display:flex;flex-direction:column;gap:2px}
 .cf .meta b{font-size:17px}
 .cf .meta span{font-size:13px;color:var(--grey-2)}
@@ -624,17 +628,20 @@ img{display:block}
 .sda .big-title{animation:vvhTitle linear both;animation-timeline:--pano}
 .sda .trow{animation:vvhTabs linear both;animation-timeline:--pano}
 .sda .fab{animation:vvhPlus linear both;animation-timeline:--pano}
+.sda .bfab{animation-name:vvhBook}
 .sda .topbar i{animation:vvhStrip linear both;animation-timeline:--pano}
-@keyframes vvhStrip{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(var(--pw) * -3),0,0)}}
+@keyframes vvhStrip{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(var(--pw) * -4),0,0)}}
 @keyframes vvhTitle{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(var(--run,0px) * -1),0,0)}}
-@keyframes vvhTabs{0%{transform:translate3d(var(--o0,0px),0,0)}33.333%{transform:translate3d(var(--o1,0px),0,0)}66.667%{transform:translate3d(var(--o2,0px),0,0)}100%{transform:translate3d(var(--o3,0px),0,0)}}
-@keyframes vvhPlus{0%,13.333%,53.333%,80%{transform:translate3d(0,0,0)}33.333%,100%{transform:translate3d(0,var(--drop),0)}}
+@keyframes vvhTabs{0%{transform:translate3d(var(--o0,0px),0,0)}25%{transform:translate3d(var(--o1,0px),0,0)}50%{transform:translate3d(var(--o2,0px),0,0)}75%{transform:translate3d(var(--o3,0px),0,0)}100%{transform:translate3d(var(--o4,0px),0,0)}}
+@keyframes vvhPlus{0%,10%,40%,52.5%{transform:translate3d(0,0,0)}25%,62.5%,100%{transform:translate3d(0,var(--drop),0)}}
+@keyframes vvhBook{0%,62.5%,100%{transform:translate3d(0,var(--drop),0)}72.5%,85%{transform:translate3d(0,0,0)}}
 .pano-inner,.trow,.big-title{backface-visibility:hidden}
 .panel{contain:layout paint}
 @media (prefers-reduced-motion:reduce){
   .sda .big-title{animation:vvhTitle linear both!important;animation-timeline:--pano!important}
   .sda .trow{animation:vvhTabs linear both!important;animation-timeline:--pano!important}
   .sda .fab{animation:vvhPlus linear both!important;animation-timeline:--pano!important}
+  .sda .bfab{animation-name:vvhBook!important}
   .sda .topbar i{animation:vvhStrip linear both!important;animation-timeline:--pano!important}
 }
 
@@ -716,4 +723,41 @@ img{display:block}
   .sheet.wide .side{position:sticky;top:8px}
   .sheet.wide .art-photo{margin:0;border-radius:var(--r-card)}
   .sheet.wide .art-photo .fade{display:none}
+}
+
+/* ---------- Boeken ---------- */
+/* Omslagen houden hun eigen verhouding en staan met de onderkant op één lijn, als op een plank */
+.cover.bk{aspect-ratio:var(--ar,.66)}
+.books3 .tile{justify-content:flex-end}
+.books3 .cover{max-height:calc((var(--pw) - 56px) / 3 * 1.62);border-radius:6px}
+.alb-cover.bk-cover{width:auto;height:190px;flex-basis:190px;border-radius:8px}
+.bk-cover .cover{width:auto;height:100%;border-radius:8px}
+.rrow .cover.bk,.row .cover.bk{width:44px;flex:0 0 44px;border-radius:4px}
+.rating.books .lit{top:12px}
+.tint .rating.books path:first-child{fill:var(--c-fg)}
+.tint .rating.books path:last-child{fill:var(--c-label)}
+.pickcover{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 8px;align-items:end}
+.pickcover .cover{width:100%;border-radius:6px}
+.cam.boek .frame:not(.bar){left:19%;right:19%;top:22%;aspect-ratio:2/3}
+/* Boekknop: zelfde maat en glas als de plaat; js/bookfab.js laat het boek openslaan */
+.bfab .pill{--t:.76s cubic-bezier(.42,0,.25,1)}
+.bfab.open .pill{left:-32px;width:128px}
+.bfab .scene{left:15px;top:10px;width:34px;height:44px;perspective:320px;pointer-events:none}
+.bfab .book3,.bfab .side3,.bfab .strip{position:absolute;left:0;top:0;height:44px;transform-style:preserve-3d;transform-origin:0 50%}
+.bfab .book3,.bfab .side3{width:34px}
+.bfab .scene svg{position:absolute;left:0;top:0;display:block;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.bfab .strip .f,.bfab .strip .b{transform-origin:calc(34px / 8) 50%}
+.bfab .side3 .b,.bfab .strip .b{transform:rotateY(180deg)}
+.bfab .core,.bfab.open .core{left:0;width:64px;color:#fff;transition:none}
+.bfab .core svg,.bfab.open .core svg{transition:none;transform:none}
+.bfab.open .core{left:20px;width:24px}
+.bfab .pick.l{left:-32px;width:52px}
+.bfab .pick.r{left:44px;width:52px}
+@media (orientation:landscape) and (max-height:600px){
+  .alb-cover.bk-cover{width:auto;height:min(44vh,190px)}
+  .cam.boek .frame:not(.bar){left:50%;right:auto;top:50%}
+}
+@media (min-width:600px) and (min-height:601px){
+  .cam.boek .frame:not(.bar){left:50%;right:auto;top:50%;width:min(50vw,42vh)}
+  .books3 .cover{max-height:none}
 }

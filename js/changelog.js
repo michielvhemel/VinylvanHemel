@@ -2,6 +2,16 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.60', date: '25 december 2026', title: 'Nu ook je boeken',
+    intro: 'Er is een nieuw tabblad Boeken, met dezelfde kast voor je boeken als voor je platen.',
+    items: [
+      'Je boeken staan met hun echte omslag in drie kolommen. Tik er een aan voor je rating, notities en de uitgave.',
+      'Zoek op titel, schrijver of ISBN, of scan de barcode. Een kleine tikfout is meestal geen probleem.',
+      'De plusknop is hier een boek dat openslaat, met bladen die meebuigen.',
+      'Kantel je iPhone op het tabblad Boeken en je bladert door je omslagen in Cover Flow. Je boeken gaan ook mee in de backup.',
+    ],
+  },
+  {
     version: '1.0.59', date: '25 december 2026', title: 'Van rand tot rand',
     intro: 'De balk met de klok gaat nu ongemerkt over in de app.',
     items: [

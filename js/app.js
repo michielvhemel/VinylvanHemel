@@ -29,7 +29,7 @@ async function main() {
 
   // Al het andere wacht tot de opening voorbij is, zodat die soepel blijft
   await openingDone;
-  if (state.albums.length) navigator.storage?.persist?.().catch(() => {});
+  if (state.albums.length || state.books.length) navigator.storage?.persist?.().catch(() => {});
   // Artiestfoto's: kort na het openen, en opnieuw als er platen bij komen
   let photoTimer;
   const photosSoon = () => { clearTimeout(photoTimer); photoTimer = setTimeout(() => fetchArtistPhotos(), 3000); };
@@ -52,7 +52,7 @@ async function main() {
   aboutsSoon();
   // Klaarzetten voor straks: de scanner, en hoezen in de maat van de albumpagina en Cover Flow
   setTimeout(() => { preloadScanner(); prepareCovers().catch(() => {}); }, 4000);
-  onChange((what) => { if (what === 'albums' || what === 'all') prepareCovers().catch(() => {}); });
+  onChange((what) => { if (what === 'albums' || what === 'books' || what === 'all') prepareCovers().catch(() => {}); });
 }
 
 // Nieuwe versie: tijdens de opening wisselen we meteen, zonder dat de opening opnieuw begint. Daarna wachten
