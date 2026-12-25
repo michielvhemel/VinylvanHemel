@@ -742,18 +742,18 @@ img{display:block}
 .cam.boek .frame:not(.bar){left:19%;right:19%;top:22%;aspect-ratio:2/3}
 /* Boekknop: zelfde maat en glas als de plaat; js/bookfab.js laat het boek openslaan */
 .bfab .pill{--t:.76s cubic-bezier(.42,0,.25,1)}
-.bfab.open .pill{left:-44px;width:152px}
+.bfab.open .pill{left:-60px;width:184px}
 .bfab .scene{left:15px;top:10px;width:34px;height:44px;perspective:320px;pointer-events:none}
 .bfab .book3,.bfab .side3,.bfab .strip{position:absolute;left:0;top:0;height:44px;transform-style:preserve-3d;transform-origin:0 50%}
-.bfab .book3,.bfab .side3{width:46px}
+.bfab .book3,.bfab .side3{width:58px}
 .bfab .scene svg{position:absolute;left:0;top:0;display:block;-webkit-backface-visibility:hidden;backface-visibility:hidden}
-.bfab .strip .f,.bfab .strip .b{transform-origin:calc(46px / 8) 50%}
+.bfab .strip .f,.bfab .strip .b{transform-origin:calc(58px / 8) 50%}
 .bfab .side3 .b,.bfab .strip .b{transform:rotateY(180deg)}
 .bfab .core,.bfab.open .core{left:0;width:64px;color:#fff;transition:none}
 .bfab .core svg,.bfab.open .core svg{transition:none;transform:none}
 .bfab.open .core{left:20px;width:24px}
-.bfab .pick.l{left:-44px;width:64px}
-.bfab .pick.r{left:44px;width:64px}
+.bfab .pick.l{left:-60px;width:80px}
+.bfab .pick.r{left:44px;width:80px}
 @media (orientation:landscape) and (max-height:600px){
   .alb-cover.bk-cover{--bh:min(44vh,190px);width:fit-content;height:var(--bh)}
   .cam.boek .frame:not(.bar){left:50%;right:auto;top:50%}
