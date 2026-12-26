@@ -2,6 +2,14 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.68', date: '26 december 2026', title: 'Een plus bij elke wishlist',
+    intro: 'Toevoegen doe je nu precies bij de lijst waar het om gaat.',
+    items: [
+      'Naast Boeken wishlist en Albums wishlist staat een plusje. Daarmee zoek of scan je meteen een boek of een plaat.',
+      'De grote plusknop onderaan is hier weg, zodat je je lijsten helemaal ziet.',
+    ],
+  },
+  {
     version: '1.0.67', date: '26 december 2026', title: 'Boeken op je wishlist',
     intro: 'Je wishlist heeft nu twee lijsten: één voor boeken en één voor albums.',
     items: [

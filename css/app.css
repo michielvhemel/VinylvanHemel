@@ -108,13 +108,13 @@ img{display:block}
 .fab.open .pick{visibility:visible}
 .fab.open:has(.pick.l:active) .arm.l .half{transform:rotate(90deg) scale(.85);transition-duration:.12s}
 .fab.open:has(.pick.r:active) .arm.r .half{transform:rotate(-90deg) scale(.85);transition-duration:.12s}
-/* De plaat hoort bij Albums en Wishlist, het boek bij Boeken; movePlus in js/panorama.js laat ze met het vegen mee zakken */
+/* De plaat hoort bij Albums, het boek bij Boeken; movePlus in js/panorama.js laat ze met het vegen mee zakken */
 .fab{--drop:calc(100% + var(--sb) + 24px)}
 .weg{visibility:hidden}
 .fab.weg *{transition:none}
 .pluses{display:grid}
 .pluses>*{grid-area:1/1}
-.panel:nth-child(3),.panel:nth-child(5){padding-bottom:calc(var(--sb) + 32px)}
+.panel:nth-child(n+3){padding-bottom:calc(var(--sb) + 32px)}
 .vplus{width:40px;height:40px;flex:0 0 40px;position:relative}
 .vplus::after{content:"";position:absolute;inset:-2px}
 .vplus svg{display:block;width:40px;height:40px}
@@ -172,10 +172,13 @@ img{display:block}
 .lrow{height:44px;display:flex;align-items:center;padding:0 16px;font-size:15px;border-bottom:1px solid var(--separator);text-align:left;width:100%;gap:10px}
 .lrow:last-child{border-bottom:0}
 .lrow .chev{margin-left:auto;color:var(--grey-3)}
-/* Kopjes boven de twee wishlists; de plus zet er een boek bij */
+/* Kopjes boven de twee wishlists; de plus zet er iets bij */
 .wishhead{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-bottom:-8px}
 .wishhead h2{margin:0;font-size:20px;font-weight:700;letter-spacing:-.3px;line-height:25px}
-.wishadd{width:44px;height:44px;margin-right:-4px;display:flex;align-items:center;justify-content:center;color:var(--gold-dark)}
+.wishadd{width:44px;height:44px;margin-right:-6px;display:flex;align-items:center;justify-content:center}
+.wishadd span{width:32px;height:32px;border-radius:16px;background:var(--night);color:#fff;display:flex;align-items:center;justify-content:center;transition:transform .26s var(--ease-spring)}
+.wishadd svg{width:18px;height:18px}
+.wishadd:active span{transform:scale(.88);transition-duration:.085s}
 .card+.wishhead{margin-top:12px}
 .wish{padding:0 16px;transition:background .2s}
 .wish:active,.wish.got{background:var(--tint-gold)}
@@ -648,7 +651,7 @@ img{display:block}
 @keyframes vvhStrip{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(var(--pw) * -4),0,0)}}
 @keyframes vvhTitle{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(var(--run,0px) * -1),0,0)}}
 @keyframes vvhTabs{0%{transform:translate3d(var(--o0,0px),0,0)}25%{transform:translate3d(var(--o1,0px),0,0)}50%{transform:translate3d(var(--o2,0px),0,0)}75%{transform:translate3d(var(--o3,0px),0,0)}100%{transform:translate3d(var(--o4,0px),0,0)}}
-@keyframes vvhPlus{0%,12.5%,50%,100%{transform:translate3d(0,var(--drop),0)}22.5%,35%,65%,85%{transform:translate3d(0,0,0)}}
+@keyframes vvhPlus{0%,12.5%,50%,100%{transform:translate3d(0,var(--drop),0)}22.5%,35%{transform:translate3d(0,0,0)}}
 @keyframes vvhBook{0%,2.5%{transform:translate3d(0,0,0)}12.5%,100%{transform:translate3d(0,var(--drop),0)}}
 .pano-inner,.trow,.big-title{backface-visibility:hidden}
 .panel{contain:layout paint}
