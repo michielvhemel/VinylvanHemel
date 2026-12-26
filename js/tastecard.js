@@ -1,4 +1,4 @@
-// Het vak 'Jouw smaak' op de artiestpagina: analyse, alle studioalbums in één oogopslag en een kooptip.
+// Het vak 'Jouw smaak' op het tabblad Artiest: analyse, alle studioalbums in één oogopslag en een kooptip.
 import { h, svg, toast } from './util.js';
 import { artistById, onWishlist } from './store.js';
 import { coverEl, thumbEl } from './common.js';

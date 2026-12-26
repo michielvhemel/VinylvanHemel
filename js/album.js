@@ -1,9 +1,9 @@
 // Albumpagina (sheet), bewerken en wishlist-detail
-import { h, icon, ratingEl, fmtDate, fmtPrice, plural, toast, pickFile, clamp, parsePrice } from './util.js';
-import { state, albumById, saveAlbum, removeAlbum, wishById, saveWish, removeWish, putBlob, delBlob, sizeFor, onChange, draftNote } from './store.js';
+import { h, icon, ratingEl, fmtDate, fmtPrice, plural, toast, pickFile, clamp, parsePrice, reduceMotion } from './util.js';
+import { state, albumById, saveAlbum, removeAlbum, wishById, saveWish, removeWish, putBlob, delBlob, sizeFor, onChange, draftNote, latestAlbumOf, albumsOfArtist } from './store.js';
 import { coverEl } from './common.js';
-import { openSheet, actionSheet, layerBelow } from './sheet.js';
-import { openArtist } from './artist.js';
+import { openSheet, actionSheet } from './sheet.js';
+import { artistSummary, artistTab } from './artist.js';
 import { openTrackScan } from './camera.js';
 import { downscale, appleCover, storeImage, assignSides, appleLink } from './api.js';
 import { buy } from './panorama.js';
@@ -11,14 +11,16 @@ import { tint } from './color.js';
 import { aboutEl } from './about.js';
 
 const SRC = { discogs: 'via Discogs', apple: 'via Apple Music', musicbrainz: 'via MusicBrainz', scan: 'via scan', handmatig: 'handmatig' };
-let lastTab = 0;
+const ARTIST = 4; // tabblad Artiest
+let lastTab = 0;  // het tabblad van de vorige plaat; Artiest onthouden we niet
 
-export function openAlbum(id) {
-  const a = albumById(id);
-  if (!a) return;
+/** `tab: 'artist'` opent de plaat meteen bij de artiest. */
+export function openAlbum(id, { tab } = {}) {
+  if (!albumById(id)) return;
   let off;
-  openSheet((s) => {
+  const sheet = openSheet((s) => {
     let count;
+    s.tab = tab === 'artist' ? ARTIST : lastTab;
     const render = () => {
       const album = albumById(id);
       if (!album) { s.close(); return; }
@@ -27,14 +29,35 @@ export function openAlbum(id) {
       tint(s.el, album);
     };
     s.render = render;
+    /** Een andere plaat van dezelfde artiest, in hetzelfde venster */
+    s.show = (next) => {
+      if (!albumById(next)) return;
+      id = next;
+      s.tab = lastTab = 0;
+      render();
+      s.body.scrollTop = 0;
+    };
     render();
     // Is de plaat verwijderd, dan sluit de pagina. Komen de nummers binnen terwijl je kijkt, dan verschijnen ze.
     off = onChange(() => {
       const album = albumById(id);
       if (!album) s.close();
-      else if (album.tracks?.length !== count && lastTab === 0) render();
+      else if (album.tracks?.length !== count && s.tab === 0) render();
+      else s.artist?.update();
     });
   }, { cls: 'wide', onClose: () => off?.() });
+  if (tab === 'artist') toTabs(sheet);
+}
+/** Opent de laatst toegevoegde plaat van een artiest, bij het tabblad Artiest. */
+export function openArtist(artistId) {
+  const a = latestAlbumOf(artistId) || albumsOfArtist(artistId)[0];
+  if (a) openAlbum(a.id, { tab: 'artist' });
+}
+/** Schuift de tabbladen bovenaan in beeld. Van onder de lijst springt hij: de inhoud is dan toch al gewisseld. */
+function toTabs(s, smooth) {
+  const { body } = s;
+  const top = body.scrollTop + body.querySelector('.seg').getBoundingClientRect().top - body.getBoundingClientRect().top - 8;
+  body.scrollTo({ top, behavior: smooth && body.scrollTop < top && !reduceMotion() ? 'smooth' : 'instant' });
 }
 
 function albumView(a, s, rerender) {
@@ -45,23 +68,22 @@ function albumView(a, s, rerender) {
       h('button', { class: 'rbtn glass', 'aria-label': 'Alles van deze plaat bewerken', onclick: () => openEdit(a.id, rerender) }, icon('pencil'))));
   const head = h('div', { class: 'alb-head' },
     h('h1', { class: 'one' }, a.title || 'Zonder titel'),
-    h('button', { class: 'artist one', onclick: () => {
-      const back = layerBelow(s)?.artistId === a.artistId; // de artiest ligt er al onder
-      s.close();
-      if (!back) openArtist(a.artistId);
-    } }, a.artist),
+    h('button', { class: 'artist one', 'aria-label': `Meer over ${a.artist}`, onclick: () => toArtist() }, a.artist, h('i', { class: 'chev' })),
     h('span', { class: 'muted', style: 'font-size:13px' }, ...metaLine(a)));
-  const rating = ratingEl(a.rating, (v) => { const fresh = albumById(a.id); if (fresh) { fresh.rating = v; saveAlbum(fresh, { silent: true }).catch(console.error); } });
-  const names = ['Nummers', 'Info', 'Notities', 'Persing'];
+  const rating = ratingEl(a.rating, (v) => { const fresh = albumById(a.id); if (fresh) { fresh.rating = v; saveAlbum(fresh, { silent: true }).catch(console.error); s.artist?.update(); } });
+  const names = ['Nummers', 'Info', 'Notities', 'Persing', 'Artiest'];
   const content = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
-  const seg = h('div', { class: 'seg', role: 'tablist' });
+  const seg = h('div', { class: 'seg five', role: 'tablist' });
   const pick = (i) => {
-    lastTab = i;
+    s.tab = i;
+    if (i !== ARTIST) lastTab = i;
     [...seg.children].forEach((b, k) => b.setAttribute('aria-selected', String(k === i)));
-    content.replaceChildren(...[tracksTab, infoTab, notesTab, pressTab][i](a, rerender));
+    s.artist = i === ARTIST ? artistTab(a.id, s.show) : i === 0 ? artistSummary(a.id, () => toArtist()) : null;
+    content.replaceChildren(...(i === ARTIST ? [] : [tracksTab, infoTab, notesTab, pressTab][i](a, rerender)), ...(s.artist ? [s.artist.el] : []));
   };
+  const toArtist = () => { pick(ARTIST); toTabs(s, true); };
   names.forEach((n, i) => seg.append(h('button', { role: 'tab', onclick: () => pick(i) }, n)));
-  pick(lastTab);
+  pick(s.tab);
   return [h('div', { class: 'side' }, bar, h('div', { class: 'alb-cover' }, coverEl(a, { alt: `Cover van ${a.title}`, size: sizeFor(144) })), head, rating, aboutEl(a)),
     h('div', { class: 'main' }, seg, content)];
 }

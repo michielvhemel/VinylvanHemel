@@ -2,6 +2,16 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.70', date: '26 december 2026', title: 'De artiest bij je plaat',
+    intro: 'Alles over een artiest vind je nu op de pagina van de plaat zelf.',
+    items: [
+      'Onder de nummers staat een korte samenvatting: hoeveel platen je hebt, je smaak in één zin en je andere platen.',
+      'Het nieuwe tabje Artiest laat alles zien: je platen, je smaak, de kooptip en je wishlist. Tik op een plaat en je bent er meteen.',
+      'Tik bij het zoeken op een artiest en je komt direct bij dit tabje uit.',
+      'Het tabblad Artiesten is vervallen, zodat je sneller door je kast veegt.',
+    ],
+  },
+  {
     version: '1.0.69', date: '26 december 2026', title: 'Boekje en plaatje op je wishlist',
     intro: 'De plusjes op je wishlist zien er nu uit als de knoppen die je al kent.',
     items: [

@@ -61,6 +61,12 @@ async function download(artist) {
 }
 const fresh = (d) => Date.now() - d.at < (d.albums.length ? KEEP_DAYS : RETRY_DAYS) * DAY;
 export const knownDiscography = (artist) => cache.get(keyOf(artist));
+/** Alleen wat er al bewaard is, zonder internet: meteen, of een belofte als het nog gelezen moet worden. */
+export function savedDiscography(artist) {
+  const key = keyOf(artist);
+  if (cache.has(key)) return cache.get(key);
+  return db.kvGet(key, null).then((d) => { if (d && !cache.has(key)) cache.set(key, d); return cache.get(key) || null; }).catch(() => null);
+}
 /** Bewaarde discografie, of een nieuwe. Zonder verbinding is een oude beter dan geen. */
 export function discography(artist) {
   const key = keyOf(artist);
@@ -81,7 +87,7 @@ export function discography(artist) {
 }
 
 let warming = false, again = false;
-/** Haalt op de achtergrond rustig op wat nog ontbreekt, zodat de analyse klaarstaat als je een artiest opent. */
+/** Haalt op de achtergrond rustig op wat nog ontbreekt, zodat de analyse klaarstaat als je een plaat opent. */
 export async function prepareTaste() {
   if (warming) { again = true; return; }
   warming = true;
@@ -238,7 +244,7 @@ function pickTip(artist, missing, mine, profile) {
 
 /**
  * De analyse, of null als er over deze artiest te weinig bekend is.
- * { head, intro, more[], discs[{ title, year, owned, tip }], have, bars[{ label, mine, rest }], tip, all }
+ * { head, intro, short, more[], discs[{ title, year, owned, tip }], have, bars[{ label, mine, rest }], tip, all }
  */
 export function analyse(artist, disco) {
   const collection = albumsOfArtist(artist.id);
@@ -299,8 +305,10 @@ export function analyse(artist, disco) {
   const stars = collection.filter((a) => a.rating).sort((a, b) => b.rating - a.rating);
   if (stars.length >= 2 && stars[0].rating > stars[1].rating) more.push(`Je hoogste waardering gaat naar ${stars[0].title}. Platen die jij hoger waardeert, tellen hier zwaarder mee.`);
 
+  // Eén zin voor onder de nummers; een kop als 'Een eerste indruk' zegt daar op zichzelf te weinig
+  const short = !mine.length ? '' : !all && mine.length < 3 ? intro : `${head}.`;
   return {
-    head, intro, more, have, all, tip,
+    head, intro, short, more, have, all, tip,
     discs: studio.map((g) => ({ title: nameOf(g, owned.get(g)), year: g.year, owned: owned.has(g), tip: g.id === tip?.id })),
     bars: bars.filter((k) => (profile[k] || 0) + (other[k] || 0) > 0.05).map((k) => ({ label: TRAITS[k][1], mine: profile[k] || 0, rest: compare ? other[k] || 0 : null })),
   };

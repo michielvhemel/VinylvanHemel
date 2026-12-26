@@ -1,11 +1,10 @@
 // Zoeken: lokaal in albums, artiesten, nummers en wishlist
 import { h, emptyState, collator, searchField, recentList } from './util.js';
-import { state, artistsWithCounts, sizeFor, addRecent } from './store.js';
+import { state, artistsWithCounts, latestAlbumOf, sizeFor, addRecent } from './store.js';
 import { flat, words, like } from './names.js';
 import { openFull } from './sheet.js';
 import { coverEl, thumbEl, imgInto } from './common.js';
-import { openAlbum, openWish } from './album.js';
-import { openArtist } from './artist.js';
+import { openAlbum, openWish, openArtist } from './album.js';
 import { openCamera } from './camera.js';
 import { openAdd } from './add.js';
 import { bookCover, openBook, openBookWish } from './books.js';
@@ -99,7 +98,8 @@ function render(res, q, f, fill) {
     h('button', { class: 'row', onclick: found(() => openAlbum(a.id)) }, thumbEl(a), h('span', { class: 'txt' }, h('b', { class: 'one' }, a.title), h('span', { class: 'one' }, [a.artist, a.year].filter(Boolean).join(' · ')))))));
   if (artists.length) out.push(h('span', { class: 'seclabel' }, 'Artiesten'), h('div', { class: 'hscroll hide-sb' }, ...artists.map((a) => {
     const t = h('button', { class: 'atile', onclick: found(() => openArtist(a.id)) });
-    imgInto(t, a.photoBlobId, a.photoUrl, sizeFor(120));
+    const l = latestAlbumOf(a.id);
+    if (!imgInto(t, a.photoBlobId, a.photoUrl, sizeFor(120)) && l) imgInto(t, l.coverBlobId, l.coverUrl, sizeFor(120));
     t.append(h('span', { class: 'lbl glass' }, h('b', { class: 'one' }, a.name), h('span', null, `${a.count} ${a.count === 1 ? 'plaat' : 'platen'}`)));
     return t;
   })));
