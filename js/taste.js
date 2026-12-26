@@ -170,13 +170,13 @@ function soundOf(g) {
   }
   return { kind, genre };
 }
-function average(list) {
+export function average(list) {
   const out = {};
   const total = list.reduce((n, x) => n + x.weight, 0) || 1;
   for (const { sound, weight } of list) for (const [k, v] of Object.entries(sound.kind)) out[k] = (out[k] || 0) + (v * weight) / total;
   return out;
 }
-function cosine(a, b) {
+export function cosine(a, b) {
   let dot = 0, x = 0, y = 0;
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) { const p = a[k] || 0, q = b[k] || 0; dot += p * q; x += p * p; y += q * q; }
   return dot / Math.sqrt(x * y || 1);
@@ -189,8 +189,8 @@ function mainGenre(list, kind) {
 }
 
 // ---------- Tekst ----------
-const and = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} en ${list[list.length - 1]}` : list[0]);
-const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+export const and = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} en ${list[list.length - 1]}` : list[0]);
+export const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const CLEAR = 0.15; // vanaf dit aandeel is een eigenschap duidelijk aanwezig op een plaat
 const has = (kind) => (x) => (x.sound.kind[kind] || 0) >= CLEAR;
 /** De platen waarop een genre het sterkst aanwezig is */

@@ -11,7 +11,7 @@ import { openCamera } from './camera.js';
 
 // Twee keer tikken terwijl het boek nog wordt opgehaald, geeft toch één boek
 const adding = new Map();
-function addResult(r, kind) {
+export function addResult(r, kind) {
   if (!adding.has(r.key)) adding.set(r.key, fetchAndAdd(r, kind).finally(() => adding.delete(r.key)));
   return adding.get(r.key);
 }

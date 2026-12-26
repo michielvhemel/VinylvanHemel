@@ -1,12 +1,16 @@
 // Boeken: de boekpagina, bewerken en verwijderen. Zelfde opbouw als js/album.js.
-import { h, svg, icon, ratingEl, fmtDate, fmtPrice, toast, pickFile, parsePrice, loader } from './util.js';
-import { bookById, saveBook, removeBook, bookWishById, removeBookWish, putBlob, delBlob, blobURL, sizeFor, onChange, draftNote } from './store.js';
+import { h, svg, icon, ratingEl, toast, pickFile, parsePrice, loader } from './util.js';
+import { bookById, saveBook, removeBook, bookWishById, removeBookWish, putBlob, delBlob, blobURL, sizeFor, onChange, latestBookOf, booksOfAuthor } from './store.js';
 import { coverEl } from './common.js';
 import { openSheet, actionSheet } from './sheet.js';
 import { downscale, storeImage } from './api.js';
 import { searchBooks } from './bookfind.js';
 import { openBookAdd } from './bookadd.js';
 import { tint } from './color.js';
+import { toTabs } from './album.js';
+import { artistSummary, artistTab } from './artist.js';
+import { AUTHOR } from './author.js';
+import { bookAbout } from './bookabout.js';
 import { buyBook } from './panorama.js';
 
 /** Omslag in zijn eigen verhouding. Is die nog niet bekend, dan volgt hij zodra de afbeelding er is. */
@@ -35,20 +39,36 @@ function bookRating(value, onchange) {
   return el;
 }
 
-let lastTab = 0;
-export function openBook(id) {
+const AUTHOR_TAB = 1; // tabblad Schrijver; een boek opent anders altijd bij Boek
+/** `tab: 'author'` opent het boek meteen bij de schrijver. */
+export function openBook(id, { tab } = {}) {
   if (!bookById(id)) return;
   let off;
-  openSheet((s) => {
+  const sheet = openSheet((s) => {
+    s.tab = tab === 'author' ? AUTHOR_TAB : 0;
     const render = () => {
       const b = bookById(id);
       if (!b) { s.close(); return; }
       s.body.replaceChildren(...bookView(b, s, render));
       tint(s.el, b);
     };
+    /** Een ander boek van dezelfde schrijver, in hetzelfde venster */
+    s.show = (next) => {
+      if (!bookById(next)) return;
+      id = next;
+      s.tab = 0;
+      render();
+      s.body.scrollTop = 0;
+    };
     render();
-    off = onChange(() => { if (!bookById(id)) s.close(); });
+    off = onChange(() => { if (bookById(id)) s.author?.update(); else s.close(); });
   }, { cls: 'wide', onClose: () => off?.() });
+  if (tab === 'author') toTabs(sheet);
+}
+/** Opent het laatst toegevoegde boek van een schrijver, bij het tabblad Schrijver. */
+export function openAuthor(author) {
+  const b = latestBookOf(author) || booksOfAuthor(author)[0];
+  if (b) openBook(b.id, { tab: 'author' });
 }
 
 function bookView(b, s, rerender) {
@@ -57,27 +77,29 @@ function bookView(b, s, rerender) {
     h('span', { style: 'display:flex;gap:8px' },
       h('button', { class: 'rbtn glass', 'aria-label': 'Delen', onclick: () => share(b) }, icon('share')),
       h('button', { class: 'rbtn glass', 'aria-label': 'Alles van dit boek bewerken', onclick: () => openBookEdit(b.id, rerender) }, icon('pencil'))));
-  const head = headOf(b);
-  const rating = bookRating(b.rating, (v) => { const f = bookById(b.id); if (f) { f.rating = v; saveBook(f, { silent: true }).catch(console.error); } });
-  const names = ['Info', 'Notities', 'Uitgave'];
+  const head = headOf(b, () => toAuthor());
+  const rating = bookRating(b.rating, (v) => { const f = bookById(b.id); if (f) { f.rating = v; saveBook(f, { silent: true }).catch(console.error); s.author?.update(); } });
+  const names = ['Boek', 'Schrijver'];
   const content = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
   const seg = h('div', { class: 'seg', role: 'tablist' });
   const pick = (i) => {
-    lastTab = i;
+    s.tab = i;
     [...seg.children].forEach((x, k) => x.setAttribute('aria-selected', String(k === i)));
-    content.replaceChildren(...[infoTab, notesTab, editionTab][i](bookById(b.id) || b));
+    s.author = i === AUTHOR_TAB ? artistTab(b.id, s.show, AUTHOR) : artistSummary(b.id, () => toAuthor(), AUTHOR);
+    content.replaceChildren(...(i === AUTHOR_TAB ? [] : bookTab(bookById(b.id) || b)), s.author.el);
   };
+  const toAuthor = () => { pick(AUTHOR_TAB); toTabs(s, true); };
   names.forEach((n, i) => seg.append(h('button', { role: 'tab', onclick: () => pick(i) }, n)));
-  pick(lastTab);
+  pick(s.tab);
   return [h('div', { class: 'side' }, bar, h('div', { class: 'alb-cover bk-cover' }, bookCover(b, { alt: `Omslag van ${b.title}`, size: sizeFor(125) })), head, rating),
     h('div', { class: 'main' }, seg, content)];
 }
-/** Titel, schrijver, genre en jaar, met de link naar de bron */
-function headOf(b) {
+/** Titel, schrijver, genre en jaar, met de link naar de bron. Zonder `toAuthor` zoekt een tik op de naam online. */
+function headOf(b, toAuthor) {
   const text = [b.genre, b.year].filter(Boolean).join(' · ');
   return h('div', { class: 'alb-head' },
     h('h1', { class: 'one' }, b.title || 'Zonder titel'),
-    h('button', { class: 'artist one', 'aria-label': `Zoek boeken van ${b.artist}`, onclick: () => openBookAdd(b.artist) }, b.artist),
+    h('button', { class: 'artist one', 'aria-label': `${toAuthor ? 'Meer over' : 'Zoek boeken van'} ${b.artist}`, onclick: toAuthor || (() => openBookAdd(b.artist)) }, b.artist, toAuthor ? h('i', { class: 'chev' }) : null),
     h('span', { class: 'muted', style: 'font-size:13px' }, b.url && text ? text + ' · ' : text || (b.url ? null : ' '),
       b.url && h('a', { class: 'amlink', href: b.url, target: '_blank', rel: 'noopener', 'aria-label': `${b.title} openen in ${siteOf(b)}` }, `${siteOf(b)} ↗`)));
 }
@@ -88,34 +110,10 @@ function share(b) {
   else navigator.clipboard?.writeText(text).then(() => toast('Gekopieerd'));
 }
 
-const kv = (rows) => h('div', { class: 'card' }, ...rows.map(([k, v]) => h('div', { class: 'kv' }, h('span', { class: 'k' }, k), h('span', { class: 'v one' }, v || '–'))));
-const infoTab = (b) => [kv([['Jaar', b.year], ['Genre', b.genre], ['Aankoopdatum', fmtDate(b.purchaseDate)], ['Aankoopplek', b.purchasePlace], ['Prijs', fmtPrice(b.price)], ['Toegevoegd', fmtDate(b.addedAt)]])];
-const editionTab = (b) => [kv([['Uitgeverij', b.publisher], ['Taal', b.lang], ['Pagina’s', b.pages], ['ISBN', b.isbn]]),
-  h('div', { class: 'hint' }, 'Uitgave is optioneel. Scan bij het toevoegen de barcode en de app vult in wat bekend is, of doe het zelf met het potlood.')];
-function notesTab(b) {
-  const ta = h('textarea', { class: 'note', 'aria-label': 'Notities', placeholder: 'Schrijf iets over dit boek…' });
-  ta.value = b.notes || '';
-  const hint = h('div', { class: 'hint', role: 'status' }, 'Wordt automatisch bewaard.');
-  let timer, dirty = false;
-  const save = async () => {
-    clearTimeout(timer);
-    const f = bookById(b.id);
-    if (!dirty || !f) return;
-    dirty = false;
-    f.notes = ta.value;
-    try {
-      await saveBook(f, { silent: true });
-      if (!dirty) draftNote();
-      hint.textContent = 'Wordt automatisch bewaard.';
-    } catch (e) {
-      console.error(e);
-      dirty = true;
-      hint.textContent = 'Nog niet bewaard. Maak ruimte vrij op je iPhone en typ daarna verder.';
-    }
-  };
-  ta.addEventListener('input', () => { dirty = true; draftNote(b.id, ta.value); clearTimeout(timer); timer = setTimeout(save, 400); });
-  ta.addEventListener('blur', save);
-  return [ta, hint];
+/** Op de plek van de nummers bij een plaat: de uitgave in één regel en waar het boek over gaat */
+function bookTab(b) {
+  const line = [b.pages ? `${b.pages} pagina’s` : null, b.lang, b.publisher].filter(Boolean).join(' · ');
+  return [line ? h('span', { class: 'muted bookline' }, line) : null, bookAbout(b)].filter(Boolean);
 }
 
 // ---------- Omslag kiezen ----------

@@ -8,10 +8,13 @@ import { preloadScanner } from './camera.js';
 import { initCoverFlow } from './coverflow.js';
 import { upgradeCovers } from './api.js';
 import { fetchArtistPhotos } from './artistphoto.js';
-import { albumById, wishById, saveAlbum, saveWish, delBlob, refresh, onChange, prepareCovers } from './store.js';
+import { albumById, wishById, saveAlbum, saveWish, delBlob, refresh, onChange, prepareCovers, cleanupAuthors } from './store.js';
 import { prepareTaste } from './taste.js';
 import { initColors } from './color.js';
 import { fetchAbouts } from './about.js';
+import { prepareOeuvres } from './oeuvre.js';
+import { fetchAuthorPhotos } from './author.js';
+import { fetchBookAbouts } from './bookabout.js';
 
 async function main() {
   watchHitches();
@@ -50,6 +53,12 @@ async function main() {
   const aboutsSoon = () => { clearTimeout(aboutTimer); aboutTimer = setTimeout(() => fetchAbouts(), 30000); };
   onChange((what) => { if (what === 'albums' || what === 'all') aboutsSoon(); });
   aboutsSoon();
+  // Hetzelfde voor boeken, na elkaar: de lijst per schrijver, zijn foto en de beschrijvingen
+  let bookTimer;
+  const authorsSoon = () => { clearTimeout(bookTimer); bookTimer = setTimeout(async () => { await prepareOeuvres(); await fetchAuthorPhotos(); await fetchBookAbouts(); }, 10000); };
+  onChange((what) => { if (what === 'books' || what === 'all') authorsSoon(); });
+  cleanupAuthors().catch(console.warn);
+  authorsSoon();
   // Klaarzetten voor straks: de scanner, en hoezen in de maat van de albumpagina en Cover Flow
   setTimeout(() => { preloadScanner(); prepareCovers().catch(() => {}); }, 4000);
   onChange((what) => { if (what === 'albums' || what === 'books' || what === 'all') prepareCovers().catch(() => {}); });

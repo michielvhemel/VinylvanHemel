@@ -1,11 +1,11 @@
 // Gegevens in het geheugen + opslag in IndexedDB.
 import { db } from './db.js';
 import { uuid, norm, nowISO, todayISO, collator, sleep, toast } from './util.js';
-import { albumKey, flat } from './names.js';
+import { albumKey, flat, mainAuthor, samePerson } from './names.js';
 import { openingDone } from './opening.js';
 
 export const state = {
-  albums: [], artists: [], wishlist: [], books: [], bookWishes: [],
+  albums: [], artists: [], wishlist: [], books: [], bookWishes: [], authors: [],
   settings: { coverFlow: true, discogsToken: '', lastBackupAt: null },
   recent: [], recentBooks: [],
   loose: [], // nummers uit een Excel-backup waar nog een plaat bij gezocht moet worden
@@ -22,10 +22,10 @@ function tell(e) {
 }
 
 export async function load() {
-  const [albums, artists, wishlist, settings, recent, loose, books, bookWishes, recentBooks] = await Promise.all([
-    db.all('albums'), db.all('artists'), db.all('wishlist'), db.kvGet('settings', null), db.kvGet('recent', []), db.kvGet('loose', []), db.kvGet('books', []), db.kvGet('bookWishes', []), db.kvGet('recentBooks', []),
+  const [albums, artists, wishlist, settings, recent, loose, books, bookWishes, recentBooks, authors] = await Promise.all([
+    db.all('albums'), db.all('artists'), db.all('wishlist'), db.kvGet('settings', null), db.kvGet('recent', []), db.kvGet('loose', []), db.kvGet('books', []), db.kvGet('bookWishes', []), db.kvGet('recentBooks', []), db.kvGet('authors', []),
   ]);
-  Object.assign(state, { albums, artists, wishlist, recent, loose, books, bookWishes, recentBooks });
+  Object.assign(state, { albums, artists, wishlist, recent, loose, books, bookWishes, recentBooks, authors });
   if (settings) Object.assign(state.settings, settings);
   await rescueNote().catch(console.warn);
 }
@@ -353,7 +353,7 @@ export async function undoBuy(w, albumId) {
 // zodat omslagen, kleuren en lijsten van platen ook voor boeken werken.
 export const booksSorted = () => [...state.books].sort((a, b) => collator.compare(a.title, b.title) || collator.compare(a.artist, b.artist));
 export const bookById = (id) => state.books.find((b) => b.id === id);
-const titleKey = (t) => flat((t || '').replace(/\s*[([].*?[)\]]/g, '').split(/\s*:\s/)[0]) || flat(t);
+export const titleKey = (t) => flat((t || '').replace(/\s*[([].*?[)\]]/g, '').split(/\s*:\s/)[0]) || flat(t);
 const sameBook = (list, title, artist) => list.find((b) => titleKey(b.title) === titleKey(title) && flat(b.artist).split(' ').pop() === flat(artist).split(' ').pop());
 /** Heb je dit boek al? De ondertitel telt niet mee, en van de schrijver alleen de achternaam. */
 export const haveBook = (title, artist) => sameBook(state.books, title, artist);
@@ -389,6 +389,43 @@ async function takeBook(kind, id, { keepCover } = {}) {
     if (cover) await db.put('blobs', cover);
     await storeBook(kind, b, true, {});
   };
+}
+
+// ---------- Schrijvers ----------
+// Een schrijver is de naam op een boek; `authors` bewaart alleen wat daar niet bij past, zoals de foto.
+const NOBODY = /^(onbekende? (schrijver|auteur)|unknown|anoniem|anonymous|diverse( auteurs| schrijvers)?|verschillende auteurs|various( authors)?)$/;
+export const authorOf = (book) => {
+  const name = mainAuthor(book?.artist);
+  if (!name || NOBODY.test(flat(name))) return null;
+  return state.authors.find((a) => samePerson(a.name, name)) || { name };
+};
+const byYear = (a, b) => (a.year || 9999) - (b.year || 9999) || collator.compare(a.title, b.title);
+export const booksOfAuthor = (author) => state.books.filter((b) => samePerson(mainAuthor(b.artist), author.name)).sort(byYear);
+export const bookWishesOfAuthor = (author) => state.bookWishes.filter((b) => samePerson(mainAuthor(b.artist), author.name)).sort(byYear);
+export const latestBookOf = (author) => booksOfAuthor(author).filter((b) => b.coverBlobId || b.coverUrl).sort((a, b) => (b.addedAt || '').localeCompare(a.addedAt || ''))[0];
+/** Alle schrijvers in je kast, met hun aantal boeken */
+export function authorsWithCounts() {
+  const list = [];
+  for (const b of state.books) {
+    const a = authorOf(b), hit = a && list.find((x) => samePerson(x.name, a.name));
+    if (hit) hit.count++; else if (a) list.push({ ...a, count: 1 });
+  }
+  return list.sort((a, b) => collator.compare(a.name, b.name));
+}
+export async function saveAuthor(author, { silent } = {}) {
+  const i = state.authors.findIndex((a) => samePerson(a.name, author.name));
+  if (i >= 0) state.authors[i] = author; else state.authors.push(author);
+  await db.kvSet('authors', state.authors);
+  if (!silent) emit('authors');
+}
+export const authorsChanged = () => emit('authors');
+/** Gegevens en foto's weg van schrijvers die nergens meer in je kast of op je wishlist staan */
+export async function cleanupAuthors() {
+  const gone = state.authors.filter((a) => !booksOfAuthor(a).length && !bookWishesOfAuthor(a).length);
+  if (!gone.length) return;
+  state.authors = state.authors.filter((a) => !gone.includes(a));
+  await db.kvSet('authors', state.authors);
+  for (const a of gone) if (a.photoBlobId) await delBlob(a.photoBlobId);
 }
 
 // ---------- Boeken op de wishlist ----------
@@ -435,19 +472,21 @@ export async function setLoose(list) {
   emit('settings');
 }
 
-/** Zonder `books` of `bookWishes` (een oudere backup) blijven die boeken en hun omslagen staan. */
-export async function replaceAll({ albums, artists, wishlist, books, bookWishes, settings, recent, blobs, loose = [] }) {
+/** Zonder `books`, `bookWishes` of `authors` (een oudere backup) blijven die staan, met hun omslagen en foto's. */
+export async function replaceAll({ albums, artists, wishlist, books, bookWishes, authors, settings, recent, blobs, loose = [] }) {
   const stay = [...(books ? [] : state.books), ...(bookWishes ? [] : state.bookWishes)];
-  if (stay.length) {
-    const keep = (await db.getMany('blobs', stay.map((b) => b.coverBlobId).filter(Boolean))).filter(Boolean);
+  const stayIds = [...stay.map((b) => b.coverBlobId), ...(authors ? [] : state.authors.map((a) => a.photoBlobId))].filter(Boolean);
+  if (stayIds.length) {
+    const keep = (await db.getMany('blobs', stayIds)).filter(Boolean);
     const ids = new Set(blobs.map((b) => b.id));
     blobs = [...blobs, ...keep.filter((b) => !ids.has(b.id))];
   }
   await db.replace({ albums, artists, wishlist, blobs });
   if (books) await db.kvSet('books', books);
   if (bookWishes) await db.kvSet('bookWishes', bookWishes);
+  if (authors) await db.kvSet('authors', authors);
   resetBlobCache();
-  Object.assign(state, { albums, artists, wishlist, ...(books ? { books } : {}), ...(bookWishes ? { bookWishes } : {}) });
+  Object.assign(state, { albums, artists, wishlist, ...(books ? { books } : {}), ...(bookWishes ? { bookWishes } : {}), ...(authors ? { authors } : {}) });
   await setLoose(loose);
   if (settings) await setSettings(settings);
   if (recent) { state.recent = recent; await db.kvSet('recent', recent); }

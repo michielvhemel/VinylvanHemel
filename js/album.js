@@ -53,7 +53,7 @@ export function openArtist(artistId) {
   if (a) openAlbum(a.id, { tab: 'artist' });
 }
 /** Schuift de tabbladen bovenaan in beeld. Van onder de lijst springt hij: de inhoud is dan toch al gewisseld. */
-function toTabs(s, smooth) {
+export function toTabs(s, smooth) {
   const { body } = s;
   const top = body.scrollTop + body.querySelector('.seg').getBoundingClientRect().top - body.getBoundingClientRect().top - 8;
   body.scrollTo({ top, behavior: smooth && body.scrollTop < top && !reduceMotion() ? 'smooth' : 'instant' });

@@ -5,7 +5,7 @@ import { appleSearch, appleArtistIds, storeImage } from './api.js';
 import { nameKey } from './names.js';
 import { nowISO, sleep } from './util.js';
 
-const WD = 'https://www.wikidata.org/w/api.php';
+export const WD = 'https://www.wikidata.org/w/api.php';
 const COMMONS = 'https://commons.wikimedia.org/w/api.php';
 const BATCH = 12; // de zoekvraag van Wikidata mag niet langer dan 300 tekens zijn
 const RETRY_DAYS = 30;
@@ -15,7 +15,7 @@ const PICKED = {
   Q1299: ['Televisie-optreden van The Beatles in Treslong te Hillegom vlnr George Harriso, Bestanddeelnr 916-5098.jpg'],
 };
 
-async function get(base, params) {
+export async function get(base, params) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), 15000);
   try {
@@ -28,11 +28,11 @@ async function get(base, params) {
 }
 
 // ---------- Wie is het? ----------
-const values = (entity, prop) => {
+export const values = (entity, prop) => {
   const list = (entity.claims?.[prop] || []).filter((c) => c.rank !== 'deprecated' && c.mainsnak.datavalue);
   return [...list.filter((c) => c.rank === 'preferred'), ...list.filter((c) => c.rank !== 'preferred')].map((c) => String(c.mainsnak.datavalue.value));
 };
-async function entities(ids) {
+export async function entities(ids) {
   if (!ids.length) return [];
   const d = await get(WD, { action: 'wbgetentities', props: 'claims', ids: ids.join('|') });
   return Object.values(d.entities).filter((e) => e.claims);
@@ -96,7 +96,7 @@ export function creditOf(info) {
     page: /^https:\/\/commons\.wikimedia\.org\//.test(info.descriptionurl || '') ? info.descriptionurl : undefined,
   };
 }
-async function photoInfo(files) {
+export async function photoInfo(files) {
   const out = new Map();
   for (let i = 0; i < files.length; i += 40) {
     const d = await get(COMMONS, {
@@ -109,7 +109,7 @@ async function photoInfo(files) {
   return out;
 }
 /** De scherpste vrije foto; bij genoeg scherpte de eerste keus van Wikidata. */
-function best(files, info) {
+export function best(files, info) {
   let pick = null;
   for (const f of files) {
     const i = info.get(fileKey(f));

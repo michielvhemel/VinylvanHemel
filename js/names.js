@@ -7,6 +7,18 @@ export const flat = (s) => norm(s).replace(/&/g, ' and ').replace(/['’‘`]/g,
 export const nameKey = (s) => flat(norm(s).replace(/\(.*?\)|\[.*?\]/g, ' ')).replace(/^the /, '');
 export const words = (s) => s.split(' ').filter(Boolean);
 
+// ---------- Schrijvers ----------
+/** De eerste schrijver: "Nicci Gerrard & Sean French" wordt "Nicci Gerrard" */
+export const mainAuthor = (s) => (s || '').split(/\s+(?:&|en|and)\s+/)[0].trim();
+/** Dezelfde persoon, ook met voorletters: "W.F. Hermans" en "Willem Frederik Hermans" */
+export function samePerson(a, b) {
+  a = flat(a); b = flat(b);
+  if (!a || !b || a === b) return !!a && a === b;
+  const x = words(a), y = words(b), tail = (w) => w.pop().replace(/y/g, 'j');
+  if (tail(x) !== tail(y) || !x.length || !y.length) return false;
+  return x.slice(0, y.length).every((w, i) => w === y[i] || (w[0] === y[i][0] && (w.length === 1 || y[i].length === 1)));
+}
+
 // ---------- Uitgaven ----------
 const EDITION = /\b(re-?master\w*|deluxe|edition|expanded|anniversary|bonus|mono|stereo|re-?issue\w*|explicit|(album|original|extended|special) version)\b|^\d{4} mix$/i;
 /** "Some Girls (Deluxe Edition) [2011 Remaster]" wordt { title: 'Some Girls', edition: 'Deluxe Edition, 2011 Remaster' } */
