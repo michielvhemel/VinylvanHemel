@@ -2,6 +2,15 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.71', date: '26 december 2026', title: 'Een rustigere platenpagina',
+    intro: 'Bij een plaat zie je nu alleen nog Nummers en Artiest.',
+    items: [
+      'De tabjes Info, Notities en Persing zijn vervallen.',
+      'Wat je daar had ingevuld blijft bewaard en gaat mee in je Excel-backup.',
+      'Je aankoop en de persing pas je nog aan via het potlood.',
+    ],
+  },
+  {
     version: '1.0.70', date: '26 december 2026', title: 'De artiest bij je plaat',
     intro: 'Alles over een artiest vind je nu op de pagina van de plaat zelf.',
     items: [
