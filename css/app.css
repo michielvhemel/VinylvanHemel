@@ -559,6 +559,13 @@ img{display:block}
 .hscroll{display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:0 20px}
 .hscroll .atile{flex:0 0 120px;height:120px}
 
+/* Eén zoekbalk bij Instellingen: eerst je eigen kast, dan wat er online gevonden is */
+.found{display:flex;flex-direction:column;gap:12px}
+.found:empty{display:none}
+.found .part{margin:4px 0 -8px;font-size:20px;font-weight:700;letter-spacing:-.3px;line-height:25px}
+.found+.found .part{margin-top:16px}
+.lrow.rest{color:#6F4E0B;font-weight:600}
+
 /* Result rows (online) */
 .rrow{display:flex;gap:12px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--separator)}
 .rrow:last-child{border-bottom:0}
@@ -775,6 +782,7 @@ img{display:block}
 .pickcover{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 8px;align-items:end}
 .pickcover .cover{width:100%;border-radius:6px}
 .cam.boek .frame:not(.bar){left:19%;right:19%;top:22%;aspect-ratio:2/3}
+.cam.alles .frame:not(.bar){top:24%;aspect-ratio:4/5}
 /* Boekknop: zelfde maat en glas als de plaat; js/bookfab.js laat het boek openslaan */
 .bfab .pill{--t:.76s cubic-bezier(.42,0,.25,1)}
 .bfab.open .pill{left:-44px;width:152px}
@@ -791,9 +799,10 @@ img{display:block}
 .bfab .pick.r{left:44px;width:64px}
 @media (orientation:landscape) and (max-height:600px){
   .alb-cover.bk-cover{--bh:min(44vh,190px);width:fit-content;height:var(--bh)}
-  .cam.boek .frame:not(.bar){left:50%;right:auto;top:50%}
+  .cam.boek .frame:not(.bar),.cam.alles .frame:not(.bar){left:50%;right:auto;top:50%}
 }
 @media (min-width:600px) and (min-height:601px){
   .cam.boek .frame:not(.bar){left:50%;right:auto;top:50%;width:min(50vw,42vh)}
+  .cam.alles .frame:not(.bar){top:50%;width:min(58vw,48vh)}
   .books3 .cover{max-height:none}
 }

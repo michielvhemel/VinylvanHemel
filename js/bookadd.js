@@ -37,7 +37,7 @@ onChange((what) => {
   for (const ref of rows) { const draw = ref.deref(); if (draw) draw(); else rows.delete(ref); }
 });
 /** Resultaatregel met knoppen Collectie / Wishlist, net als bij platen. */
-export function bookRow(r, { onAdded } = {}) {
+export function bookRow(r, { onAdded, tag } = {}) {
   const acts = h('div', { class: 'acts' });
   let busy = false, mine;
   const draw = () => {
@@ -64,7 +64,7 @@ export function bookRow(r, { onAdded } = {}) {
   acts.draw = draw;
   rows.add(new WeakRef(draw));
   return h('div', { class: 'rrow' }, bookCover({ coverUrl: r.thumb || r.cover }),
-    h('div', { class: 'txt' }, h('b', { class: 'one' }, r.title), h('span', { class: 'one' }, [r.artist, r.year].filter(Boolean).join(' · ')),
+    h('div', { class: 'txt' }, h('b', { class: 'one' }, r.title), h('span', { class: 'one' }, [tag, r.artist, r.year].filter(Boolean).join(' · ')),
       r.isbn && h('span', { class: 'one' }, [r.publisher, r.lang].filter(Boolean).join(' · '))), acts);
 }
 

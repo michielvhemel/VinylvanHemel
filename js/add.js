@@ -55,7 +55,7 @@ export const wishBtn = (text, onclick) => h('button', { class: 'btn gold towish'
 export const wishTag = () => (onWishlistTab() ? h('span', { class: 'wishtag' }, icon('heart'), 'Voor je wishlist') : null);
 
 /** Resultaatregel met knoppen Collectie / Wishlist. Met `onArtist` opent een tik op de tekst alles van die artiest. */
-export function resultRow(r, { onAdded, onArtist } = {}) {
+export function resultRow(r, { onAdded, onArtist, tag } = {}) {
   const acts = h('div', { class: 'acts' });
   const { title, edition } = splitEdition(r.title);
   let busy = false, mine; // mine: de plaat die hier net is toegevoegd
@@ -90,7 +90,7 @@ export function resultRow(r, { onAdded, onArtist } = {}) {
   draw();
   acts.draw = draw; // blijft bestaan zolang de regel bestaat
   rows.add(new WeakRef(draw));
-  const sub = [r.artist, r.year, r.format && r.source === 'discogs' && r.releaseId ? r.format : null].filter(Boolean).join(' · ');
+  const sub = [tag, r.artist, r.year, r.format && r.source === 'discogs' && r.releaseId ? r.format : null].filter(Boolean).join(' · ');
   const text = () => [h('b', { class: 'one' }, title), h('span', { class: 'one' }, sub), edition && h('span', { class: 'one' }, edition)];
   return h('div', { class: 'rrow' }, coverEl({ coverUrl: r.thumb || r.cover }),
     onArtist && r.artistKey

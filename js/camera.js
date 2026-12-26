@@ -7,6 +7,8 @@ import { searchOnline, searchBarcode } from './find.js';
 import { resultRow, offline, openAdd, openManual, wishTag } from './add.js';
 import { bookRow, openBookAdd, openBookManual } from './bookadd.js';
 import { searchBooks, isISBN } from './bookfind.js';
+import { openSearch } from './search.js';
+import { searchBoth, askKind } from './searchonline.js';
 import { recognize, warmUp, parseTracklist, prepare, goodLines, matchScore } from './ocr.js';
 
 // ---------- Barcode-detector (native of ZXing-WASM, lokaal) ----------
@@ -66,7 +68,7 @@ const ocrProgress = (label) => (m) => {
   else if (/load|initializ/i.test(m.status)) label.textContent = 'Tekstherkenning klaarzetten…';
 };
 
-// Wat de camera zoekt: een plaat of een boek. `search` en `code` geven resultaten voor `row`.
+// Wat de camera zoekt: een plaat, een boek, of allebei tegelijk (vanaf Instellingen). `search` en `code` geven resultaten voor `row`.
 const KINDS = {
   plaat: {
     add: openAdd, manual: openManual, row: resultRow, tag: () => wishTag(), search: searchOnline, code: searchBarcode, cover: 'Hoes', name: 'hoes',
@@ -82,7 +84,18 @@ const KINDS = {
   },
 };
 
-/** Camera met modus 'hoes' | 'barcode', voor een 'plaat' of een 'boek' */
+const bookCode = (c) => /^97[89]\d{10}$/.test(c); // de barcode zegt zelf of het een boek is
+KINDS.alles = {
+  add: (q = '') => openSearch({ online: true, q }), manual: (o) => (o?.isbn ? openBookManual(o) : askKind(o?.title)),
+  row: (r) => (r.isBook ? bookRow(r, { tag: 'Boek' }) : resultRow(r, { tag: 'Plaat' })), tag: () => null, search: searchBoth, deep: 24,
+  code: async (c, onWait) => (bookCode(c) ? (await KINDS.boek.code(c)).map((r) => ({ ...r, isBook: true })) : searchBarcode(c, onWait)),
+  cover: 'Voorkant', name: 'plaat of het boek', aim: 'Zet de voorkant in het kader',
+  noText: 'Op deze voorkant kan ik geen tekst lezen. Probeer het met meer licht, of scan de barcode achterop.',
+  noMatch: 'Geen boek of plaat gevonden die echt bij deze tekst past. Pas de tekst aan, of scan de barcode achterop.',
+  noCode: (c) => (bookCode(c) ? KINDS.boek : KINDS.plaat).noCode(c),
+};
+
+/** Camera met modus 'hoes' | 'barcode', voor een 'plaat', een 'boek' of 'alles' */
 export function openCamera(mode = 'barcode', kind = 'plaat') {
   const K = KINDS[kind];
   let stream = null, timer = null, busy = false, cam;
@@ -102,7 +115,7 @@ export function openCamera(mode = 'barcode', kind = 'plaat') {
       [...modes.children].forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
       frame.className = 'frame' + (m === 'barcode' ? ' bar' : '');
       shutter.style.display = m === 'hoes' ? '' : 'none';
-      hint.textContent = m === 'barcode' ? 'Richt op de barcode op de achterkant' : `Zet de voorkant van de ${K.name} in het kader`;
+      hint.textContent = m === 'barcode' ? 'Richt op de barcode op de achterkant' : K.aim || `Zet de voorkant van de ${K.name} in het kader`;
       clearTimeout(timer);
       if (m === 'hoes') warmUp(); // tekstherkenning ophalen terwijl je richt
       if (m === 'barcode' && stream) scanLoop();
@@ -177,7 +190,7 @@ export function openCamera(mode = 'barcode', kind = 'plaat') {
           .map((q) => q.split(' ').slice(0, 7).join(' '));
         const seen = new Map();
         const keep = (list) => {
-          for (const r of list.slice(0, 12)) {
+          for (const r of list.slice(0, K.deep || 12)) {
             const sc = matchScore(read, r);
             if (sc >= 0.5 && (!seen.has(r.key) || seen.get(r.key).sc < sc)) seen.set(r.key, { r, sc });
           }
@@ -185,7 +198,7 @@ export function openCamera(mode = 'barcode', kind = 'plaat') {
         let more = null, failed = 0;
         for (const q of queries) {
           label.textContent = `Zoeken naar “${q}”…`;
-          try { const res = await K.search(q); keep(res.results); more ||= res.more; } catch (e) { console.warn(e); failed++; }
+          try { const res = await K.search(q); keep(res.results); more ||= res.more; if (res.failed) failed++; } catch (e) { console.warn(e); failed++; }
           if ([...seen.values()].some((x) => x.sc >= 0.99)) break;
         }
         if (more && !seen.size) { label.textContent = 'Verder zoeken…'; try { keep((await more()).results); } catch (e) { console.warn(e); failed++; } }
