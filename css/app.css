@@ -114,7 +114,7 @@ img{display:block}
 .fab.weg *{transition:none}
 .pluses{display:grid}
 .pluses>*{grid-area:1/1}
-.panel:nth-child(2),.panel:nth-child(5){padding-bottom:calc(var(--sb) + 32px)}
+.panel:nth-child(3),.panel:nth-child(5){padding-bottom:calc(var(--sb) + 32px)}
 .vplus{width:40px;height:40px;flex:0 0 40px;position:relative}
 .vplus::after{content:"";position:absolute;inset:-2px}
 .vplus svg{display:block;width:40px;height:40px}
@@ -476,10 +476,10 @@ img{display:block}
 .gopt b{margin:5px 0 1px;font-size:15px;font-weight:600;line-height:20px;white-space:nowrap}
 .gopt span{font-size:13px;line-height:18px;color:var(--grey-2);text-wrap:balance}
 /* Over een gevulde boekenkast: eerst alleen een zachte waas achter de pijl, met open knop over alle boeken */
-.guide.over{position:absolute;left:calc(var(--pw) * 3);top:0;bottom:0;width:var(--pw);pointer-events:none;transition:opacity .3s}
+.guide.over{position:absolute;left:0;top:0;bottom:0;width:var(--pw);pointer-events:none;transition:opacity .3s}
 .guide.over::before,.guide.over::after{content:'';position:absolute;left:0;right:0;bottom:0;transition:opacity .3s}
-.guide.over::before{height:340px;background:linear-gradient(rgba(254,245,235,0),#FEF5EB 38%)}
-.guide.over::after{top:0;background:#FEF5EB;opacity:0}
+.guide.over::before{height:340px;background:var(--grad-opening);-webkit-mask-image:linear-gradient(transparent,#000 38%);mask-image:linear-gradient(transparent,#000 38%)}
+.guide.over::after{top:0;background:var(--grad-opening);opacity:0}
 .guide.over.open::after{opacity:1}
 .guide.over.open{pointer-events:auto}
 .guide.over .gstep{z-index:1}
@@ -643,8 +643,8 @@ img{display:block}
 @keyframes vvhStrip{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(var(--pw) * -4),0,0)}}
 @keyframes vvhTitle{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(var(--run,0px) * -1),0,0)}}
 @keyframes vvhTabs{0%{transform:translate3d(var(--o0,0px),0,0)}25%{transform:translate3d(var(--o1,0px),0,0)}50%{transform:translate3d(var(--o2,0px),0,0)}75%{transform:translate3d(var(--o3,0px),0,0)}100%{transform:translate3d(var(--o4,0px),0,0)}}
-@keyframes vvhPlus{0%,10%,40%,52.5%{transform:translate3d(0,0,0)}25%,62.5%,100%{transform:translate3d(0,var(--drop),0)}}
-@keyframes vvhBook{0%,62.5%,100%{transform:translate3d(0,var(--drop),0)}72.5%,85%{transform:translate3d(0,0,0)}}
+@keyframes vvhPlus{0%,12.5%,50%,100%{transform:translate3d(0,var(--drop),0)}22.5%,35%,65%,85%{transform:translate3d(0,0,0)}}
+@keyframes vvhBook{0%,2.5%{transform:translate3d(0,0,0)}12.5%,100%{transform:translate3d(0,var(--drop),0)}}
 .pano-inner,.trow,.big-title{backface-visibility:hidden}
 .panel{contain:layout paint}
 @media (prefers-reduced-motion:reduce){

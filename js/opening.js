@@ -1,5 +1,5 @@
 // Openingsscherm: boeken en platen belanden rommelig in de kast en op tafel, schuiven dan in twee strakke rijen
-// naast de naam, en gaan over in het echte albumscherm eronder. De opzet (tekst en canvas) staat in index.html.
+// naast de naam, en gaan over in het echte boekenscherm eronder. De opzet (tekst en canvas) staat in index.html.
 // Dit bestand gebruikt alleen openingart.js, zodat het beeld al loopt terwijl de rest van de app nog laadt.
 import { drawBook, drawSpine, drawSleeve } from './openingart.js';
 
@@ -83,7 +83,7 @@ const tall = (o, a) => (o.k === 'd' ? o.h : reach(o.w, o.h, a));
 
 // ---------- Maten en plekken ----------
 const SPEED = 22, GAP = 5;
-export const FLY = 12; // zoveel hoezen schuiven naar het albumrooster
+export const FLY = 12; // zoveel boeken schuiven naar het boekenrooster
 const $ = (c) => el.querySelector(c);
 const cv = el && $('canvas'), c = cv?.getContext('2d');
 let W, H, S, low, edge, col, topX, topY, botX, tagW, logoW, dprMax = 3, items = [];
@@ -120,7 +120,7 @@ function plan() {
   items = [...messy];
   for (const book of [true, false]) {
     const own = messy.filter((o) => o.book === book).sort((a, b) => a.floor - tall(a, a.a) / 2 - b.floor + tall(b, b.a) / 2);
-    const n = Math.max(Math.ceil(H / step({ book })) + 3, own.length + 3, book ? 17 : 24);
+    const n = Math.max(Math.ceil(H / step({ book })) + 3, own.length + 3, book ? 19 : 24);
     const free = Array.from({ length: n - 3 }, (_, i) => i + 1);
     const loose = own.filter((o) => o.k === 'd'), rest = own.filter((o) => o.k !== 'd');
     loose.forEach((o, i) => { o.r = 2 + i * 4; free.splice(free.indexOf(o.r), 1); }); // steeds drie hoezen tussen twee losse platen
@@ -133,9 +133,9 @@ function plan() {
   // Hoezen op volgorde van de rij, zodat er nooit twee dezelfde of twee in één kleur onder elkaar staan
   items.filter((o) => !o.book && o.k !== 'd').sort((a, b) => a.r - b.r).forEach((o, i) => { o.id = i; });
   for (const o of items) o.img = picture(o);
-  // Deze hoezen schuiven straks naar het albumrooster; de rest gaat opzij
+  // Deze boeken schuiven straks naar het boekenrooster; de rest gaat opzij
   items.forEach((o) => { o.g = null; });
-  items.filter((o) => !o.book && o.k !== 'd' && rowEnd(o) > 330 && rowEnd(o) < o.n * step(o) - 60)
+  items.filter((o) => o.book && rowEnd(o) > 330 && rowEnd(o) < o.n * step(o) - 60)
     .sort((a, b) => rowEnd(a) - rowEnd(b)).slice(0, FLY).forEach((o, i) => { o.g = i; });
 }
 const pictures = new Map();
@@ -146,8 +146,8 @@ function picture(o) {
   return pictures.get(key);
 }
 
-// ---------- Van artwork naar eigen hoes ----------
-// Onderweg naar het albumrooster vervaagt het artwork, lopen de kleuren in elkaar over en wordt de echte hoes scherp.
+// ---------- Van artwork naar eigen omslag ----------
+// Onderweg naar het boekenrooster vervaagt het artwork, lopen de kleuren in elkaar over en wordt de echte omslag scherp.
 const own = [], softened = new Map();
 /** Een zachte versie van een plaatje. Zelf gemiddeld, want Safari kan niet vervagen op een canvas. */
 function soft(img) {
@@ -167,7 +167,7 @@ function soft(img) {
   softened.set(img, from);
   return from;
 }
-/** De hoezen van de eerste platen op Albums, in volgorde. Elk een belofte van een adres. */
+/** De omslagen van de eerste boeken op Boeken, in volgorde. Elk een belofte van een adres. */
 export function openingCovers(urls) {
   if (!running) return;
   urls.forEach(async (url, i) => {
@@ -175,8 +175,10 @@ export function openingCovers(urls) {
       const img = new Image();
       img.src = await url;
       await img.decode();
-      const m = Math.min(img.naturalWidth, img.naturalHeight);
-      const sharp = sprite(111, 111, (g) => g.drawImage(img, (img.naturalWidth - m) / 2, (img.naturalHeight - m) / 2, m, m, 0, 0, 111, 111));
+      // Zelfde uitsnede als in het rooster: het vak vullen, met het midden in beeld
+      const r = shown(tiles()[i]), w = 111, hh = r ? w * r.height / r.width : w * img.naturalHeight / img.naturalWidth;
+      const z = Math.max(w / img.naturalWidth, hh / img.naturalHeight), iw = img.naturalWidth * z, ih = img.naturalHeight * z;
+      const sharp = sprite(w, hh, (g) => g.drawImage(img, (w - iw) / 2, (hh - ih) / 2, iw, ih));
       const art = items.find((o) => o.g === i);
       if (art) soft(art.img); // alvast klaarzetten, dan hapert het straks niet
       own[i] = { sharp, soft: soft(sharp) };
@@ -185,7 +187,7 @@ export function openingCovers(urls) {
 }
 
 // ---------- Achtergrond ----------
-// Eén doorlopende beweging langs de tabbladkleuren, en aan het eind een lange overvloeiing naar de kleur van Albums.
+// Eén doorlopende beweging langs de tabbladkleuren, en aan het eind een lange overvloeiing naar de kleur van Boeken.
 // Elke pixel wordt licht gespikkeld afgerond, zodat er in deze lichte tinten geen banen te zien zijn.
 const TINTS = [[246, 242, 251], [252, 241, 243], [254, 244, 236], [253, 247, 233]];
 const STOPS = [[0, 0], [.125, 0], [.375, 1], [.625, 2], [.875, 3], [1, 3]];
@@ -272,9 +274,9 @@ function pose(o) {
   if (t > T.app) {
     const to = o.g != null && target?.covers[o.g];
     if (to) {
-      const q = prog(T.app + .3 + (2 - o.g % 3) * .05, .9), k = io(q);
+      const q = prog(T.app + .3 + (o.g % 3) * .05, .9), k = io(q);
       p.turn = clamp((q - .12) / .8);
-      p.x = lerp(p.x, to.x, k); p.y = lerp(p.y, to.y, k); p.w = lerp(p.w, to.w, k); p.h = lerp(p.h, to.w, k);
+      p.x = lerp(p.x, to.x, k); p.y = lerp(p.y, to.y, k); p.w = lerp(p.w, to.w, k); p.h = lerp(p.h, to.h, k);
     } else p.x += (o.book ? -1 : 1) * (edge + w + 30) * io(prog(T.app, .5));
   }
   return p;
@@ -316,12 +318,13 @@ function drawText() {
 
 // ---------- Het echte scherm eronder ----------
 let target = null;
+const tiles = () => [...document.querySelectorAll('#p0 .grid3 .cover')].slice(0, FLY);
 const shown = (e) => (e?.offsetWidth ? e.getBoundingClientRect() : null);
 function measure() {
   const title = shown(document.querySelector('#app .big-title'));
-  const covers = [...document.querySelectorAll('#p0 .grid3 .cover')].slice(0, FLY).map((e) => {
+  const covers = tiles().map((e) => {
     const r = shown(e);
-    return r && { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width };
+    return r && { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height };
   });
   target = { title, covers: title ? covers : [] }; // liggend is er geen grote naam en staat er Cover Flow: dan alleen overvloeien
 }
