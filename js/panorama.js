@@ -176,14 +176,14 @@ function onPano(force) {
   els.bar.classList.toggle('on', tops.some((t, i) => t && Math.abs(f - i) < 1 && !els.panels[i].classList.contains('cf-on')));
   els.lbar.classList.toggle('on', tops[cur] > 40 && !els.panels[cur].classList.contains('cf-on'));
 }
-// De plaat hoort bij Albums en Wishlist, het boek bij Boeken. Vanaf 40% van de weg naar een ander tabblad zakt de
+// De plaat hoort bij Albums, het boek bij Boeken; Wishlist heeft eigen plusjes. Vanaf 40% van de weg naar een ander tabblad zakt de
 // knop in het tempo van je vinger uit beeld, en terug komt hij net zo weer omhoog. Tussen Boeken en Albums
 // wisselen ze elkaar halverwege af. Zelfde stappen als vvhPlus en vvhBook in app.css.
 let gone = '';
 function movePlus(f) {
-  const away = (...at) => clamp((Math.min(...at.map((n) => Math.abs(f - n))) - 0.4) / 0.6, 0, 1);
+  const away = (n) => clamp((Math.abs(f - n) - 0.4) / 0.6, 0, 1);
   const swap = f > BOOKS && f < ALBUMS;
-  const q = [swap ? clamp((0.9 - f) / 0.4, 0, 1) : f <= BOOKS ? 1 : away(ALBUMS, WISH), swap ? clamp((f - 0.1) / 0.4, 0, 1) : f >= ALBUMS ? 1 : 0];
+  const q = [swap ? clamp((0.9 - f) / 0.4, 0, 1) : f <= BOOKS ? 1 : away(ALBUMS), swap ? clamp((f - 0.1) / 0.4, 0, 1) : f >= ALBUMS ? 1 : 0];
   if (gone === q.join()) return;
   gone = q.join();
   els.pluses.forEach(([fab, plus], i) => {
@@ -341,18 +341,17 @@ export function renderArtists() {
   box.replaceChildren(h('span', { class: 'subline' }, plural(list.length, 'artiest', 'artiesten')), h('div', { class: 'awrap' }, grid));
 }
 
-// Twee lijsten onder elkaar: eerst de boeken, dan de platen. De plusknop hoort hier bij de platen,
-// dus de boeken hebben hun eigen plus naast het kopje.
+// Twee lijsten onder elkaar: eerst de boeken, dan de platen. Elk kopje heeft zijn eigen plus.
 export function renderWish() {
   const books = bookWishesSorted(), albums = wishSorted();
-  const head = (text, add) => h('div', { class: 'wishhead' }, h('h2', null, text), add);
+  const head = (text, label, onclick) => h('div', { class: 'wishhead' }, h('h2', null, text), h('button', { class: 'wishadd', 'aria-label': label, onclick }, h('span', null, icon('plus'))));
   const empty = (text, label, onclick) => h('div', { class: 'card', style: 'padding:24px 16px;text-align:center' },
     h('p', { class: 'hint', style: 'margin:0' }, text), h('button', { class: 'btn soft sm', style: 'margin:12px auto 0', onclick }, label));
   const card = (list, kind) => h('div', { class: 'card wishes' }, ...list.map((w) => wishRow(w, kind)));
   inner(WISH).replaceChildren(
-    head('Boeken wishlist', books.length > 0 && h('button', { class: 'wishadd', 'aria-label': 'Boek op je wishlist zetten', onclick: () => openBookAdd() }, icon('plus'))),
+    head('Boeken wishlist', 'Boek op je wishlist zetten', () => openBookAdd()),
     books.length ? card(books, BOOK_WISH) : empty('Nog geen boeken op je wishlist.', 'Boek zoeken', () => openBookAdd()),
-    head('Albums wishlist'),
+    head('Albums wishlist', 'Plaat op je wishlist zetten', () => openAdd()),
     albums.length ? card(albums, ALBUM_WISH) : empty('Nog geen albums op je wishlist.', 'Plaat zoeken', () => openAdd()));
 }
 const ALBUM_WISH = { cover: (w) => thumbEl(w), buy: (w) => buy(w), drop: (w) => dropWish(w), it: 'hem' };
