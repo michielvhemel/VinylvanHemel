@@ -341,17 +341,18 @@ export function renderArtists() {
   box.replaceChildren(h('span', { class: 'subline' }, plural(list.length, 'artiest', 'artiesten')), h('div', { class: 'awrap' }, grid));
 }
 
-// Twee lijsten onder elkaar: eerst de boeken, dan de platen. Elk kopje heeft zijn eigen plus.
+// Twee lijsten onder elkaar: eerst de boeken, dan de platen. Elk kopje heeft zijn eigen plus: het boekje en
+// het plaatje van de tabbladen Boeken en Albums.
 export function renderWish() {
   const books = bookWishesSorted(), albums = wishSorted();
-  const head = (text, label, onclick) => h('div', { class: 'wishhead' }, h('h2', null, text), h('button', { class: 'wishadd', 'aria-label': label, onclick }, h('span', null, icon('plus'))));
+  const head = (text, plus) => h('div', { class: 'wishhead' }, h('h2', null, text), plus);
   const empty = (text, label, onclick) => h('div', { class: 'card', style: 'padding:24px 16px;text-align:center' },
     h('p', { class: 'hint', style: 'margin:0' }, text), h('button', { class: 'btn soft sm', style: 'margin:12px auto 0', onclick }, label));
   const card = (list, kind) => h('div', { class: 'card wishes' }, ...list.map((w) => wishRow(w, kind)));
   inner(WISH).replaceChildren(
-    head('Boeken wishlist', 'Boek op je wishlist zetten', () => openBookAdd()),
+    head('Boeken wishlist', bookPlus({ 'aria-label': 'Boek op je wishlist zetten', onclick: () => openBookAdd() })),
     books.length ? card(books, BOOK_WISH) : empty('Nog geen boeken op je wishlist.', 'Boek zoeken', () => openBookAdd()),
-    head('Albums wishlist', 'Plaat op je wishlist zetten', () => openAdd()),
+    head('Albums wishlist', vinylPlus({ 'aria-label': 'Plaat op je wishlist zetten', onclick: () => openAdd() })),
     albums.length ? card(albums, ALBUM_WISH) : empty('Nog geen albums op je wishlist.', 'Plaat zoeken', () => openAdd()));
 }
 const ALBUM_WISH = { cover: (w) => thumbEl(w), buy: (w) => buy(w), drop: (w) => dropWish(w), it: 'hem' };

@@ -175,10 +175,10 @@ img{display:block}
 /* Kopjes boven de twee wishlists; de plus zet er iets bij */
 .wishhead{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-bottom:-8px}
 .wishhead h2{margin:0;font-size:20px;font-weight:700;letter-spacing:-.3px;line-height:25px}
-.wishadd{width:44px;height:44px;margin-right:-6px;display:flex;align-items:center;justify-content:center}
-.wishadd span{width:32px;height:32px;border-radius:16px;background:var(--night);color:#fff;display:flex;align-items:center;justify-content:center;transition:transform .26s var(--ease-spring)}
-.wishadd svg{width:18px;height:18px}
-.wishadd:active span{transform:scale(.88);transition-duration:.085s}
+.wishhead .vplus{width:44px;height:44px;flex-basis:44px;margin-right:-8px;display:flex;align-items:center;justify-content:center}
+.wishhead .vplus svg{width:28px;height:28px;transition:transform .26s var(--ease-spring)}
+.wishhead .vplus.book svg{width:30px;height:30px}
+.wishhead .vplus:active svg{transform:scale(.88);transition-duration:.085s}
 .card+.wishhead{margin-top:12px}
 .wish{padding:0 16px;transition:background .2s}
 .wish:active,.wish.got{background:var(--tint-gold)}
