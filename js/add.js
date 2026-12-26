@@ -50,7 +50,7 @@ onChange((what) => {
 
 // Vanaf het tabblad Wishlist stuurt alles naar de wishlist: één gouden knop, met 'Heb ik al' er rustig onder.
 // Vanaf de andere tabbladen kies je tussen collectie en wishlist.
-const wishBtn = (text, onclick) => h('button', { class: 'btn gold towish', onclick }, icon('heart'), text);
+export const wishBtn = (text, onclick) => h('button', { class: 'btn gold towish', onclick }, icon('heart'), text);
 /** Labeltje dat zegt dat de plaat naar de wishlist gaat. Leeg vanaf de andere tabbladen. */
 export const wishTag = () => (onWishlistTab() ? h('span', { class: 'wishtag' }, icon('heart'), 'Voor je wishlist') : null);
 

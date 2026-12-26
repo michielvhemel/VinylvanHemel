@@ -1,12 +1,13 @@
 // Boeken: de boekpagina, bewerken en verwijderen. Zelfde opbouw als js/album.js.
 import { h, svg, icon, ratingEl, fmtDate, fmtPrice, toast, pickFile, parsePrice, loader } from './util.js';
-import { bookById, saveBook, removeBook, putBlob, delBlob, blobURL, sizeFor, onChange, draftNote } from './store.js';
+import { bookById, saveBook, removeBook, bookWishById, removeBookWish, putBlob, delBlob, blobURL, sizeFor, onChange, draftNote } from './store.js';
 import { coverEl } from './common.js';
 import { openSheet, actionSheet } from './sheet.js';
 import { downscale, storeImage } from './api.js';
 import { searchBooks } from './bookfind.js';
 import { openBookAdd } from './bookadd.js';
 import { tint } from './color.js';
+import { buyBook } from './panorama.js';
 
 /** Omslag in zijn eigen verhouding. Is die nog niet bekend, dan volgt hij zodra de afbeelding er is. */
 export function bookCover(b = {}, opts) {
@@ -56,12 +57,7 @@ function bookView(b, s, rerender) {
     h('span', { style: 'display:flex;gap:8px' },
       h('button', { class: 'rbtn glass', 'aria-label': 'Delen', onclick: () => share(b) }, icon('share')),
       h('button', { class: 'rbtn glass', 'aria-label': 'Alles van dit boek bewerken', onclick: () => openBookEdit(b.id, rerender) }, icon('pencil'))));
-  const text = [b.genre, b.year].filter(Boolean).join(' · ');
-  const head = h('div', { class: 'alb-head' },
-    h('h1', { class: 'one' }, b.title || 'Zonder titel'),
-    h('button', { class: 'artist one', 'aria-label': `Zoek boeken van ${b.artist}`, onclick: () => openBookAdd(b.artist) }, b.artist),
-    h('span', { class: 'muted', style: 'font-size:13px' }, b.url && text ? text + ' · ' : text || (b.url ? null : ' '),
-      b.url && h('a', { class: 'amlink', href: b.url, target: '_blank', rel: 'noopener', 'aria-label': `${b.title} openen in ${siteOf(b)}` }, `${siteOf(b)} ↗`)));
+  const head = headOf(b);
   const rating = bookRating(b.rating, (v) => { const f = bookById(b.id); if (f) { f.rating = v; saveBook(f, { silent: true }).catch(console.error); } });
   const names = ['Info', 'Notities', 'Uitgave'];
   const content = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
@@ -75,6 +71,15 @@ function bookView(b, s, rerender) {
   pick(lastTab);
   return [h('div', { class: 'side' }, bar, h('div', { class: 'alb-cover bk-cover' }, bookCover(b, { alt: `Omslag van ${b.title}`, size: sizeFor(125) })), head, rating),
     h('div', { class: 'main' }, seg, content)];
+}
+/** Titel, schrijver, genre en jaar, met de link naar de bron */
+function headOf(b) {
+  const text = [b.genre, b.year].filter(Boolean).join(' · ');
+  return h('div', { class: 'alb-head' },
+    h('h1', { class: 'one' }, b.title || 'Zonder titel'),
+    h('button', { class: 'artist one', 'aria-label': `Zoek boeken van ${b.artist}`, onclick: () => openBookAdd(b.artist) }, b.artist),
+    h('span', { class: 'muted', style: 'font-size:13px' }, b.url && text ? text + ' · ' : text || (b.url ? null : ' '),
+      b.url && h('a', { class: 'amlink', href: b.url, target: '_blank', rel: 'noopener', 'aria-label': `${b.title} openen in ${siteOf(b)}` }, `${siteOf(b)} ↗`)));
 }
 const siteOf = (b) => (/apple\.com/.test(b.url) ? 'Apple Books' : 'Open Library');
 function share(b) {
@@ -221,4 +226,23 @@ async function dropBook({ id }) {
 /** Vraagt of het boek weg mag; komt op bij ingedrukt houden. */
 export function askDropBook(b) {
   actionSheet({ title: b.title, message: b.artist, actions: [{ label: 'Verwijder uit collectie', danger: true, fn: () => dropBook(b).catch(console.error) }] });
+}
+
+// ---------- Op de wishlist ----------
+/** Haalt een boek van de wishlist; in de melding maak je dat ongedaan. */
+export async function dropBookWish(w) {
+  const undo = await removeBookWish(w.id);
+  if (undo) toast(`${w.title} is van je wishlist gehaald`, { label: 'Ongedaan maken', fn: () => undo().catch(console.error) });
+}
+export function openBookWish(id) {
+  const w = bookWishById(id);
+  if (!w) return;
+  openSheet((s) => {
+    s.body.append(
+      h('div', { class: 'side' }, h('div', { class: 'bar' }, h('button', { class: 'rbtn glass', 'aria-label': 'Sluiten', onclick: () => s.close() }, icon('down')), h('span', { class: 'chip', style: 'background:#FCF1F3;color:#1d1d1f' }, 'Op je wishlist')),
+        h('div', { class: 'alb-cover bk-cover' }, bookCover(w, { alt: `Omslag van ${w.title}`, size: sizeFor(125) })), headOf(w)),
+      h('div', { class: 'main' },
+        h('button', { class: 'btn gold', style: 'margin-top:12px', onclick: () => { s.close(); buyBook(w); } }, 'Gekocht: zet in collectie'),
+        h('button', { class: 'btn red', onclick: () => { s.close(); dropBookWish(w).catch(console.error); } }, 'Verwijder van wishlist')));
+  }, { cls: 'white wide' });
 }

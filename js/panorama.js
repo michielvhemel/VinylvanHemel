@@ -1,6 +1,6 @@
 // Hoofdscherm: panorama Boeken › Albums › Artiesten › Wishlist › Instellingen
 import { h, svg, icon, mark, recHalf, clamp, reduceMotion, sleep, emptyState, plural, toast } from './util.js';
-import { state, onChange, setSettings, albumsSorted, artistsWithCounts, latestAlbumOf, wishSorted, wishById, wishToAlbum, undoBuy, booksSorted, saveAlbum, albumById, inCollection, delBlob, sizeFor } from './store.js';
+import { state, onChange, setSettings, albumsSorted, artistsWithCounts, latestAlbumOf, wishSorted, wishById, wishToAlbum, undoBuy, booksSorted, haveBook, bookWishesSorted, bookWishById, wishToBook, undoBuyBook, saveAlbum, albumById, inCollection, delBlob, sizeFor } from './store.js';
 import { coverEl, thumbEl, imgInto } from './common.js';
 import { pressable, holdable } from './press.js';
 import { openAlbum, askDropAlbum, dropWish } from './album.js';
@@ -13,8 +13,8 @@ import { openSearch } from './search.js';
 import { mountSettings } from './settings.js';
 import { mountFab, vinylPlus } from './fab.js';
 import { mountBookFab, bookPlus } from './bookfab.js';
-import { bookCover, openBook, askDropBook } from './books.js';
-import { openBookAdd } from './bookadd.js';
+import { bookCover, openBook, askDropBook, dropBookWish } from './books.js';
+import { openBookAdd, askDoubleBook } from './bookadd.js';
 import { mountGuide } from './guide.js';
 import { layoutTiles } from './tiles.js';
 import { fetchTracksFor, storeImage, appleCover } from './api.js';
@@ -84,7 +84,7 @@ export function mountPanorama(root) {
   onChange((what) => {
     if (what === 'albums' || what === 'all' || what === 'artists') { renderAlbums(); renderArtists(); }
     if (what !== 'recent' && what !== 'artists') drawSettings();
-    if (what === 'albums' || what === 'wishlist' || what === 'all') renderWish();
+    if (['albums', 'wishlist', 'bookWishes', 'all'].includes(what)) renderWish();
     if (what === 'books' || what === 'all') renderBooks();
   });
   requestAnimationFrame(measure);
@@ -341,51 +341,62 @@ export function renderArtists() {
   box.replaceChildren(h('span', { class: 'subline' }, plural(list.length, 'artiest', 'artiesten')), h('div', { class: 'awrap' }, grid));
 }
 
+// Twee lijsten onder elkaar: eerst de boeken, dan de platen. De plusknop hoort hier bij de platen,
+// dus de boeken hebben hun eigen plus naast het kopje.
 export function renderWish() {
-  const list = wishSorted();
-  const box = inner(WISH);
-  if (!list.length) {
-    box.replaceChildren(
-      h('div', { class: 'card', style: 'padding:24px 16px;text-align:center' },
-        h('p', { class: 'hint', style: 'margin:0' }, 'Nog niets op je wishlist. Zoek een plaat en kies “Wishlist”.'),
-        h('button', { class: 'btn soft sm', style: 'margin:12px auto 0', onclick: () => openAdd() }, 'Plaat zoeken')));
-    return;
-  }
-  const card = h('div', { class: 'card wishes' });
-  for (const w of list) card.append(wishRow(w));
-  box.replaceChildren(card);
+  const books = bookWishesSorted(), albums = wishSorted();
+  const head = (text, add) => h('div', { class: 'wishhead' }, h('h2', null, text), add);
+  const empty = (text, label, onclick) => h('div', { class: 'card', style: 'padding:24px 16px;text-align:center' },
+    h('p', { class: 'hint', style: 'margin:0' }, text), h('button', { class: 'btn soft sm', style: 'margin:12px auto 0', onclick }, label));
+  const card = (list, kind) => h('div', { class: 'card wishes' }, ...list.map((w) => wishRow(w, kind)));
+  inner(WISH).replaceChildren(
+    head('Boeken wishlist', books.length > 0 && h('button', { class: 'wishadd', 'aria-label': 'Boek op je wishlist zetten', onclick: () => openBookAdd() }, icon('plus'))),
+    books.length ? card(books, BOOK_WISH) : empty('Nog geen boeken op je wishlist.', 'Boek zoeken', () => openBookAdd()),
+    head('Albums wishlist'),
+    albums.length ? card(albums, ALBUM_WISH) : empty('Nog geen albums op je wishlist.', 'Plaat zoeken', () => openAdd()));
 }
+const ALBUM_WISH = { cover: (w) => thumbEl(w), buy: (w) => buy(w), drop: (w) => dropWish(w), it: 'hem' };
+const BOOK_WISH = { cover: (w) => bookCover(w, { size: true }), buy: (w) => buyBook(w), drop: (w) => dropBookWish(w), it: 'het' };
 
 // Een open rondje; pas bij gekocht loopt het vol en verschijnt het vinkje
 const RING = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle class="ring" cx="12" cy="12" r="11.1" stroke-width="1.8"/><path class="sign" d="M7.6 12.5l3 3L16.4 9.2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // Het rondje is de knop voor gekocht; de rest van de rij doet hetzelfde. Ingedrukt houden: van de wishlist halen.
-function wishRow(w) {
-  const row = h('button', { class: 'row wish', 'aria-label': `${w.title} van ${w.artist}. Tik als je hem gekocht hebt. Houd ingedrukt om hem te verwijderen.`, onclick: async () => {
+function wishRow(w, K) {
+  const row = h('button', { class: 'row wish', 'aria-label': `${w.title} van ${w.artist}. Tik als je ${K.it} gekocht hebt. Houd ingedrukt om ${K.it} te verwijderen.`, onclick: async () => {
     if (buying) return;
     row.classList.add('got');
     await sleep(reduceMotion() ? 0 : 260); // even zien dat hij is afgevinkt
-    await buy(w);
+    await K.buy(w);
   } },
-    h('span', { class: 'buybtn' }, svg(RING)), thumbEl(w),
+    h('span', { class: 'buybtn' }, svg(RING)), K.cover(w),
     h('span', { class: 'txt' }, h('b', { class: 'one' }, w.title), h('span', { class: 'one' }, w.artist)));
-  holdable(row, () => { if (!buying) actionSheet({ title: w.title, message: w.artist, actions: [{ label: 'Verwijder van wishlist', danger: true, fn: () => dropWish(w).catch(console.error) }] }); });
+  holdable(row, () => { if (!buying) actionSheet({ title: w.title, message: w.artist, actions: [{ label: 'Verwijder van wishlist', danger: true, fn: () => K.drop(w).catch(console.error) }] }); });
   return row;
 }
 
 let buying = false;
-export async function buy(w) {
-  if (buying || !wishById(w.id)) return;
+/** Zet iets van de wishlist in de collectie. Geeft niets terug als het niet doorging. */
+async function moveToShelf(have, ask, move) {
   buying = true;
-  let album;
   try {
-    const have = inCollection(w.title, w.artist);
-    if (have && !await askDouble(have)) { renderWish(); return; } // het vinkje gaat weer weg
-    album = await wishToAlbum(w);
+    if (have && !await ask(have)) { renderWish(); return null; } // het vinkje gaat weer weg
+    return await move();
   } catch (e) {
     console.error(e); renderWish();
     if (!e.told) toast('Dat lukte niet. Probeer het opnieuw.');
-    return;
+    return null;
   } finally { buying = false; }
+}
+export async function buyBook(w) {
+  if (buying || !bookWishById(w.id)) return;
+  const book = await moveToShelf(haveBook(w.title, w.artist), askDoubleBook, () => wishToBook(w));
+  if (!book) return;
+  showBought(book, { book: true, onView: () => openBook(book.id), onUndo: () => undoBuyBook(w, book.id).catch(console.error) });
+}
+export async function buy(w) {
+  if (buying || !wishById(w.id)) return;
+  const album = await moveToShelf(inCollection(w.title, w.artist), askDouble, () => wishToAlbum(w));
+  if (!album) return;
   showBought(album, {
     onView: () => openAlbum(album.id),
     onUndo: () => undoBuy(w, album.id).catch(console.error),

@@ -2,6 +2,15 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.67', date: '26 december 2026', title: 'Boeken op je wishlist',
+    intro: 'Je wishlist heeft nu twee lijsten: één voor boeken en één voor albums.',
+    items: [
+      'Zoek of scan je een boek, dan kies je zelf: in je collectie of op je wishlist.',
+      'Boek gekocht? Eén tik en het staat in je kast. Toch niet? Dan zet je het net zo makkelijk terug.',
+      'De boeken op je wishlist vind je ook terug bij het zoeken en in je Excel-backup.',
+    ],
+  },
+  {
     version: '1.0.66', date: '26 december 2026', title: 'Boeken voorop',
     intro: 'De app opent nu bij je boeken.',
     items: [
