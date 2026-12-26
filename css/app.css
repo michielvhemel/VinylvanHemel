@@ -406,7 +406,6 @@ img{display:block}
 .tint .rating path:last-child{fill:var(--c-label)}
 
 /* De artiest op de albumpagina: samenvatting onder de nummers en het tabblad */
-.seg.five button{flex:1 1 auto;padding:0 3px}
 .chev{display:inline-block;flex:0 0 auto;width:8px;height:8px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);opacity:.7}
 .alb-head .artist .chev{width:7px;height:7px;margin:0 3px 2px 6px}
 .face{display:block;width:48px;height:48px;flex:0 0 48px;border-radius:50%;overflow:hidden;background:#d9d6e3;color:var(--night)}

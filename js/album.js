@@ -1,6 +1,6 @@
 // Albumpagina (sheet), bewerken en wishlist-detail
-import { h, icon, ratingEl, fmtDate, fmtPrice, plural, toast, pickFile, clamp, parsePrice, reduceMotion } from './util.js';
-import { state, albumById, saveAlbum, removeAlbum, wishById, saveWish, removeWish, putBlob, delBlob, sizeFor, onChange, draftNote, latestAlbumOf, albumsOfArtist } from './store.js';
+import { h, icon, ratingEl, plural, toast, pickFile, clamp, parsePrice, reduceMotion } from './util.js';
+import { state, albumById, saveAlbum, removeAlbum, wishById, saveWish, removeWish, putBlob, delBlob, sizeFor, onChange, latestAlbumOf, albumsOfArtist } from './store.js';
 import { coverEl } from './common.js';
 import { openSheet, actionSheet } from './sheet.js';
 import { artistSummary, artistTab } from './artist.js';
@@ -11,8 +11,7 @@ import { tint } from './color.js';
 import { aboutEl } from './about.js';
 
 const SRC = { discogs: 'via Discogs', apple: 'via Apple Music', musicbrainz: 'via MusicBrainz', scan: 'via scan', handmatig: 'handmatig' };
-const ARTIST = 4; // tabblad Artiest
-let lastTab = 0;  // het tabblad van de vorige plaat; Artiest onthouden we niet
+const ARTIST = 1; // tabblad Artiest; een plaat opent anders altijd bij Nummers
 
 /** `tab: 'artist'` opent de plaat meteen bij de artiest. */
 export function openAlbum(id, { tab } = {}) {
@@ -20,7 +19,7 @@ export function openAlbum(id, { tab } = {}) {
   let off;
   const sheet = openSheet((s) => {
     let count;
-    s.tab = tab === 'artist' ? ARTIST : lastTab;
+    s.tab = tab === 'artist' ? ARTIST : 0;
     const render = () => {
       const album = albumById(id);
       if (!album) { s.close(); return; }
@@ -33,7 +32,7 @@ export function openAlbum(id, { tab } = {}) {
     s.show = (next) => {
       if (!albumById(next)) return;
       id = next;
-      s.tab = lastTab = 0;
+      s.tab = 0;
       render();
       s.body.scrollTop = 0;
     };
@@ -71,15 +70,14 @@ function albumView(a, s, rerender) {
     h('button', { class: 'artist one', 'aria-label': `Meer over ${a.artist}`, onclick: () => toArtist() }, a.artist, h('i', { class: 'chev' })),
     h('span', { class: 'muted', style: 'font-size:13px' }, ...metaLine(a)));
   const rating = ratingEl(a.rating, (v) => { const fresh = albumById(a.id); if (fresh) { fresh.rating = v; saveAlbum(fresh, { silent: true }).catch(console.error); s.artist?.update(); } });
-  const names = ['Nummers', 'Info', 'Notities', 'Persing', 'Artiest'];
+  const names = ['Nummers', 'Artiest'];
   const content = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
-  const seg = h('div', { class: 'seg five', role: 'tablist' });
+  const seg = h('div', { class: 'seg', role: 'tablist' });
   const pick = (i) => {
     s.tab = i;
-    if (i !== ARTIST) lastTab = i;
     [...seg.children].forEach((b, k) => b.setAttribute('aria-selected', String(k === i)));
-    s.artist = i === ARTIST ? artistTab(a.id, s.show) : i === 0 ? artistSummary(a.id, () => toArtist()) : null;
-    content.replaceChildren(...(i === ARTIST ? [] : [tracksTab, infoTab, notesTab, pressTab][i](a, rerender)), ...(s.artist ? [s.artist.el] : []));
+    s.artist = i === ARTIST ? artistTab(a.id, s.show) : artistSummary(a.id, () => toArtist());
+    content.replaceChildren(...(i === ARTIST ? [] : tracksTab(a, rerender)), s.artist.el);
   };
   const toArtist = () => { pick(ARTIST); toTabs(s, true); };
   names.forEach((n, i) => seg.append(h('button', { role: 'tab', onclick: () => pick(i) }, n)));
@@ -117,46 +115,6 @@ function tracksTab(a, rerender) {
   }
   card.querySelector('.trk')?.style.setProperty('border-top', '0');
   return [top, card];
-}
-
-function kvCard(rows) {
-  return h('div', { class: 'card' }, ...rows.map(([k, v]) => h('div', { class: 'kv' }, h('span', { class: 'k' }, k), h('span', { class: 'v one' }, v || '–'))));
-}
-function infoTab(a) {
-  return [kvCard([
-    ['Jaar', a.year], ['Genre', a.genre], ['Aankoopdatum', fmtDate(a.purchaseDate)], ['Aankoopplek', a.purchasePlace],
-    ['Prijs', fmtPrice(a.price)], ['Toegevoegd', fmtDate(a.addedAt)],
-  ])];
-}
-function notesTab(a) {
-  const ta = h('textarea', { class: 'note', 'aria-label': 'Notities', placeholder: 'Schrijf iets over deze plaat…' });
-  ta.value = a.notes || '';
-  const hint = h('div', { class: 'hint', role: 'status' }, 'Wordt automatisch bewaard.');
-  let timer, dirty = false;
-  const save = async () => {
-    clearTimeout(timer);
-    const f = albumById(a.id);
-    if (!dirty || !f) return;
-    dirty = false;
-    f.notes = ta.value;
-    try {
-      await saveAlbum(f, { silent: true });
-      if (!dirty) draftNote();
-      hint.textContent = 'Wordt automatisch bewaard.';
-    } catch (e) {
-      console.error(e);
-      dirty = true;
-      hint.textContent = 'Nog niet bewaard. Maak ruimte vrij op je iPhone en typ daarna verder.';
-    }
-  };
-  ta.addEventListener('input', () => { dirty = true; draftNote(a.id, ta.value); clearTimeout(timer); timer = setTimeout(save, 400); });
-  ta.addEventListener('blur', save);
-  return [ta, hint];
-}
-function pressTab(a) {
-  const p = a.pressing || {};
-  return [kvCard([['Uitgave', p.edition], ['Label', p.label], ['Catalogusnr.', p.catno], ['Land', p.country], ['Persjaar', p.year], ['Discogs', p.discogsReleaseId ? `release ${p.discogsReleaseId}` : '']]),
-    h('div', { class: 'hint' }, 'Persing is optioneel. Vul in via het potlood, of scan de barcode om de juiste persing te koppelen.')];
 }
 
 // ---------- Bewerken ----------
