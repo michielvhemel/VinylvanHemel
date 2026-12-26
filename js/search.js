@@ -8,7 +8,7 @@ import { openAlbum, openWish } from './album.js';
 import { openArtist } from './artist.js';
 import { openCamera } from './camera.js';
 import { openAdd } from './add.js';
-import { bookCover, openBook } from './books.js';
+import { bookCover, openBook, openBookWish } from './books.js';
 import { openBookAdd } from './bookadd.js';
 import { onBooksTab } from './panorama.js';
 
@@ -75,21 +75,23 @@ function render(res, q, f, fill) {
   let artists = pick(artistsWithCounts(), (a) => [a.name], m.has);
   let wishes = pick(state.wishlist, (w) => [w.title, w.artist], m.has);
   let books = pick(state.books, fields, m.has);
+  let bookWishes = pick(state.bookWishes, fields, m.has);
   const tracks = [];
   for (const a of state.albums) for (const t of a.tracks || []) if (m.song(t.title, a.artist)) tracks.push({ t, a });
   // Niets gevonden: misschien een tikfout
-  const guess = !albums.length && !artists.length && !wishes.length && !tracks.length && !books.length;
+  const guess = !albums.length && !artists.length && !wishes.length && !tracks.length && !books.length && !bookWishes.length;
   if (guess) {
     albums = pick(state.albums, fields, m.almost);
     artists = pick(artistsWithCounts(), (a) => [a.name], m.almost);
     wishes = pick(state.wishlist, (w) => [w.title, w.artist], m.almost);
     books = pick(state.books, fields, m.almost);
+    bookWishes = pick(state.bookWishes, fields, m.almost);
   }
   albums = albums.sort((a, b) => first(a) - first(b) || collator.compare(a.title, b.title)).slice(0, 50);
   const out = [];
   const close = (fn) => () => { f.close(); fn(); };
   const found = (fn) => close(() => { addRecent(q); fn(); });
-  if (guess && (albums.length || artists.length || wishes.length || books.length)) out.push(h('p', { class: 'hint', style: 'margin:0' }, 'Bedoelde je een van deze?'));
+  if (guess && (albums.length || artists.length || wishes.length || books.length || bookWishes.length)) out.push(h('p', { class: 'hint', style: 'margin:0' }, 'Bedoelde je een van deze?'));
   const shelf = books.length ? [h('span', { class: 'seclabel' }, 'Boeken'), h('div', { class: 'card' }, ...books.sort((a, b) => first(a) - first(b) || collator.compare(a.title, b.title)).slice(0, 50).map((b) =>
     h('button', { class: 'row', onclick: found(() => openBook(b.id)) }, bookCover(b, { size: true }), h('span', { class: 'txt' }, h('b', { class: 'one' }, b.title), h('span', { class: 'one' }, [b.artist, b.year].filter(Boolean).join(' · '))))))] : [];
   if (onBooksTab()) out.push(...shelf);
@@ -103,8 +105,10 @@ function render(res, q, f, fill) {
   })));
   if (tracks.length) out.push(h('span', { class: 'seclabel' }, 'Nummers'), h('div', { class: 'card' }, ...tracks.slice(0, 40).map(({ t, a }) =>
     h('button', { class: 'row', style: 'min-height:56px', onclick: found(() => openAlbum(a.id)) }, h('span', { class: 'txt' }, h('b', { class: 'one' }, t.title), h('span', { class: 'one' }, `op ${a.title}${t.side ? ' · Kant ' + t.side : ''}`))))));
-  if (wishes.length) out.push(h('span', { class: 'seclabel' }, 'Op je wishlist'), h('div', { class: 'card' }, ...wishes.map((w) =>
-    h('button', { class: 'row', onclick: found(() => openWish(w.id)) }, thumbEl(w), h('span', { class: 'txt' }, h('b', { class: 'one' }, w.title), h('span', { class: 'one' }, `${w.artist} · nog niet in je collectie`))))));
+  const wished = (list, cover, open) => list.map((w) => h('button', { class: 'row', onclick: found(() => open(w.id)) }, cover(w),
+    h('span', { class: 'txt' }, h('b', { class: 'one' }, w.title), h('span', { class: 'one' }, `${w.artist} · nog niet in je collectie`))));
+  if (wishes.length || bookWishes.length) out.push(h('span', { class: 'seclabel' }, 'Op je wishlist'), h('div', { class: 'card' },
+    ...wished(bookWishes, (w) => bookCover(w, { size: true }), openBookWish), ...wished(wishes, (w) => thumbEl(w), openWish)));
   if (!onBooksTab()) out.push(...shelf);
   if (!out.length) {
     const book = onBooksTab();

@@ -75,7 +75,7 @@ const KINDS = {
     noCode: (c) => `Barcode ${c} staat nergens geregistreerd. Oudere persingen ontbreken vaker; zoek hem dan op naam.`,
   },
   boek: {
-    add: openBookAdd, manual: openBookManual, row: bookRow, tag: () => null, search: searchBooks, code: async (c) => (isISBN(c) ? (await searchBooks(c)).results : []), cover: 'Omslag', name: 'omslag',
+    add: openBookAdd, manual: openBookManual, row: bookRow, tag: () => wishTag(), search: searchBooks, code: async (c) => (isISBN(c) ? (await searchBooks(c)).results : []), cover: 'Omslag', name: 'omslag',
     noText: 'Op deze omslag kan ik geen tekst lezen. Probeer het met meer licht, of scan de barcode achterop.',
     noMatch: 'Geen boek gevonden dat echt bij deze tekst past. Pas de tekst aan, of scan de barcode achterop.',
     noCode: (c) => (isISBN(c) ? `Het boek met ISBN ${c} is niet bekend. Zoek het dan op titel.` : `${c} is geen boekcode. Zoek achterop de barcode die met 978 of 979 begint.`),

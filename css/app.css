@@ -172,6 +172,11 @@ img{display:block}
 .lrow{height:44px;display:flex;align-items:center;padding:0 16px;font-size:15px;border-bottom:1px solid var(--separator);text-align:left;width:100%;gap:10px}
 .lrow:last-child{border-bottom:0}
 .lrow .chev{margin-left:auto;color:var(--grey-3)}
+/* Kopjes boven de twee wishlists; de plus zet er een boek bij */
+.wishhead{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-bottom:-8px}
+.wishhead h2{margin:0;font-size:20px;font-weight:700;letter-spacing:-.3px;line-height:25px}
+.wishadd{width:44px;height:44px;margin-right:-4px;display:flex;align-items:center;justify-content:center;color:var(--gold-dark)}
+.card+.wishhead{margin-top:12px}
 .wish{padding:0 16px;transition:background .2s}
 .wish:active,.wish.got{background:var(--tint-gold)}
 /* Het open rondje is de knop. Zakt in onder je vinger en loopt vol met goud als de plaat gekocht is */
@@ -744,6 +749,8 @@ img{display:block}
 .alb-cover.bk-cover{--bh:190px;width:fit-content;height:var(--bh);flex:0 0 auto;border-radius:8px;background:none}
 .bk-cover .cover.bk{width:calc(var(--bh) * var(--ar,.66));height:var(--bh);aspect-ratio:auto;border-radius:8px}
 .rrow .cover.bk,.row .cover.bk{width:44px;flex:0 0 44px;border-radius:4px}
+.wish .cover.bk{width:40px;flex-basis:40px;margin:6px 4px}
+.bought .sleeve.bk-cover{--bh:152px;left:0;right:0;width:fit-content;margin:0 auto}
 .rating.books .lit{top:12px}
 .tint .rating.books path:first-child{fill:var(--c-fg)}
 .tint .rating.books path:last-child{fill:var(--c-label)}
