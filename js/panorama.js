@@ -63,21 +63,14 @@ export function mountPanorama(root) {
   });
   addEventListener('resize', () => requestAnimationFrame(measure));
 
-  // Laatste paneel: zoeken in je eigen platen, een nieuwe plaat zoeken of scannen, en alle instellingen
+  // Laatste paneel: één zoekbalk en twee scanknoppen voor boeken én platen, en alle instellingen
   inner(SETTINGS).classList.add('setpanel');
   drawSettings = mountSettings(inner(SETTINGS), [
-    h('span', { class: 'seclabel' }, 'Je collectie'),
-    h('button', { class: 'searchfield', onclick: () => openSearch() }, icon('search'), 'Zoek in je platen en boeken'),
-    h('span', { class: 'seclabel' }, 'Nieuwe plaat'),
-    h('button', { class: 'searchfield', onclick: () => openAdd() }, icon('search'), 'Zoek een nieuwe plaat'),
+    h('span', { class: 'seclabel' }, 'Zoeken en toevoegen'),
+    h('button', { class: 'searchfield', onclick: () => openSearch({ online: true }) }, icon('search'), 'Zoek een boek of plaat'),
     h('div', { class: 'tiles2' },
-      h('button', { class: 'bigtile dark', onclick: () => openCamera('barcode') }, icon('barcode'), 'Scan barcode'),
-      h('button', { class: 'bigtile', onclick: () => openCamera('hoes') }, icon('camera'), 'Foto van hoes')),
-    h('span', { class: 'seclabel' }, 'Nieuw boek'),
-    h('button', { class: 'searchfield', onclick: () => openBookAdd() }, icon('search'), 'Zoek een nieuw boek'),
-    h('div', { class: 'tiles2' },
-      h('button', { class: 'bigtile dark', onclick: () => openCamera('barcode', 'boek') }, icon('barcode'), 'Scan barcode'),
-      h('button', { class: 'bigtile', onclick: () => openCamera('hoes', 'boek') }, icon('camera'), 'Foto van omslag'))]);
+      h('button', { class: 'bigtile dark', onclick: () => openCamera('barcode', 'alles') }, icon('barcode'), 'Scan barcode'),
+      h('button', { class: 'bigtile', onclick: () => openCamera('hoes', 'alles') }, icon('camera'), 'Foto van voorkant'))]);
   renderAll();
   onChange((what) => {
     if (what === 'albums' || what === 'all') renderAlbums();

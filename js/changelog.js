@@ -2,6 +2,15 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.73', date: '26 december 2026', title: 'Eén zoekbalk voor alles',
+    intro: 'Bij Instellingen vind je nu boeken, platen en je eigen kast vanuit één zoekbalk.',
+    items: [
+      'Je ziet eerst wat je al in huis hebt, met daaronder boeken en platen die online gevonden zijn.',
+      'Onder de zoekbalk staan nog twee knoppen: barcode scannen en een foto van de voorkant.',
+      'De camera zoekt vanaf hier naar boeken én platen tegelijk. Je hoeft vooraf niet meer te kiezen.',
+    ],
+  },
+  {
     version: '1.0.72', date: '26 december 2026', title: 'De schrijver bij je boek',
     intro: 'Boeken werken nu net als platen: alles over de schrijver vind je op de pagina van het boek.',
     items: [
