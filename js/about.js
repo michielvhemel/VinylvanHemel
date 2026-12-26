@@ -11,7 +11,7 @@ import { nameKey } from './names.js';
 export const MAX_WORDS = 50;
 const RETRY_DAYS = 30;
 const CB = 'https://critiquebrainz.org';
-const WD = 'https://www.wikidata.org/w/api.php';
+export const WD = 'https://www.wikidata.org/w/api.php';
 
 async function getJSON(url, params) {
   const ctl = new AbortController();
@@ -24,7 +24,7 @@ async function getJSON(url, params) {
     return d;
   } finally { clearTimeout(t); }
 }
-const wiki = (url, params) => getJSON(url, { format: 'json', formatversion: '2', origin: '*', ...params });
+export const wiki = (url, params) => getJSON(url, { format: 'json', formatversion: '2', origin: '*', ...params });
 
 // ---------- Het mooiste stukje kiezen ----------
 // Alleen kleine letters: met een hoofdletter is het meestal een woord uit een titel.
@@ -88,7 +88,7 @@ export function opening(text) {
 }
 
 // ---------- Bronnen ----------
-const SA = { license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/' };
+export const SA = { license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/' };
 const LICENSES = [
   [/^CC BY-SA 4/i, SA],
   [/^CC BY-SA 3/i, { license: 'CC BY-SA 3.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/' }],
@@ -202,7 +202,7 @@ export async function fetchAbouts() {
 }
 
 // ---------- Op de albumpagina ----------
-const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
+export const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
 function draw(box, about) {
   const text = h('p', { lang: about.lang }, about.text);
   const source = h('p', { class: 'src' }, about.by ? `${about.by}, ` : null, link(about.url, about.source), ' · ', link(about.licenseUrl, about.license), ` · ${about.how || 'fragment'}`);

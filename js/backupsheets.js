@@ -105,7 +105,7 @@ async function toPicture(rec) {
 }
 const byArtist = (a, b) => collator.compare(a.artist, b.artist) || (a.year || 9999) - (b.year || 9999) || collator.compare(a.title, b.title);
 
-export async function toSheets({ albums, artists, wishlist, books = [], bookWishes = [], blobs, loose = [], settings, recent, createdAt }) {
+export async function toSheets({ albums, artists, wishlist, books = [], bookWishes = [], authors = [], blobs, loose = [], settings, recent, createdAt }) {
   const recs = new Map(blobs.map((b) => [b.id, b]));
   albums = [...albums].sort(byArtist);
   wishlist = [...wishlist].sort(byArtist);
@@ -159,7 +159,15 @@ export async function toSheets({ albums, artists, wishlist, books = [], bookWish
     if (pic) fotoPics.push({ row: artiesten.length, name: `foto ${rec.id}`, alt: a.name, ...pic });
   }
 
-  const counts = { albums: albums.length, books: books.length, wishlist: wishlist.length, bookWishes: bookWishes.length, artists: artists.length, images: hoesPics.length + fotoPics.length, tracks: nummers.length };
+  const schrijvers = [], auteurPics = [];
+  for (const a of [...authors].sort((x, y) => collator.compare(x.name, y.name))) {
+    const c = a.photoCredit, rec = recs.get(a.photoBlobId);
+    schrijvers.push(['', a.name, c ? [c.by, c.license].filter(Boolean).join(' · ') : '', JSON.stringify(rest(a, [['', 'name']]))]);
+    const pic = rec && await picture(rec);
+    if (pic) auteurPics.push({ row: schrijvers.length, name: `foto ${rec.id}`, alt: a.name, ...pic });
+  }
+
+  const counts = { albums: albums.length, books: books.length, wishlist: wishlist.length, bookWishes: bookWishes.length, artists: artists.length, images: hoesPics.length + fotoPics.length + auteurPics.length, tracks: nummers.length };
   // Toegangscodes gaan nooit mee: dit bestand is gewoon leesbaar
   const safe = Object.fromEntries(Object.entries(settings || {}).filter(([k]) => !/token|secret|password|wachtwoord|herstelcode/i.test(k)));
   const manifest = { app: APP, version: VERSION, createdAt, counts };
@@ -181,6 +189,7 @@ export async function toSheets({ albums, artists, wishlist, books = [], bookWish
       sheet('Boeken', [...BOOK, ...Array.from({ length: moreB }, (_, i) => [`Notities vervolg ${i + 1}`, null, 'text', 20, 'eigen']), APPCOL], boeken),
       sheet('Nummers', [['Artiest', 0, 'text', 26], ['Album', 0, 'text', 34], ...TRACK.map((c) => [...c.slice(0, 4), 'extra']), LINK], nummers),
       sheet('Artiesten', [['Foto', 0, '', 13], ['Artiest', 0, 'text', 30], ['Platen', 0, 'int', 10], ['Fotomaker en licentie', 0, 'text', 40, 'extra'], APPCOL], artiesten, { pics: fotoPics, rowHeight: 64, filter: 0 }),
+      sheet('Schrijvers', [['Foto', 0, '', 13], ['Schrijver', 0, 'text', 30], ['Fotomaker en licentie', 0, 'text', 40, 'extra'], APPCOL], schrijvers, { pics: auteurPics, rowHeight: 64, filter: 0 }),
       sheet('Hoezen', [['Hoes', 0, '', 13], ['Artiest', 0, 'text', 26], ['Album', 0, 'text', 34], ['Staat in', 0, 'text', 12], LINK], hoezen, { pics: hoesPics, rowHeight: 64, filter: 0 }),
       { name: 'Over dit bestand', rows: [['Onderdeel', 'Uitleg'], ...over], widths: [26, 100], styles: ['text', 'wrap'] },
     ],
@@ -276,6 +285,8 @@ export function fromSheets(book, current = {}) {
   collect(table(book, 'Hoezen', ['Artiest', 'Album', 'App-code']), (r) => String(r['app-code'] || ''));
   const people = table(book, 'Artiesten', ['Artiest', REST]);
   collect(people, (r) => json(r[key(REST)]).photoBlobId);
+  const writers = table(book, 'Schrijvers', ['Schrijver', REST]);
+  collect(writers, (r) => json(r[key(REST)]).photoBlobId);
 
   const songs = table(book, 'Nummers', ['Artiest', 'Album', 'Nummer']);
   const nameOf = (r) => `${key(r.artiest)}|${key(r.album)}`;
@@ -405,6 +416,13 @@ export function fromSheets(book, current = {}) {
   }
   for (const x of artists.values()) if (picked(x, 'photoBlobId') === false) { delete x.photoCredit; delete x.photoCheckedAt; }
 
+  // Schrijvers: alleen hun foto; een ouder bestand heeft dit tabblad niet, en dan blijven ze in de app staan
+  const authors = writers?.list.filter((r) => key(r.schrijver)).map((r) => {
+    const x = { ...json(r[key(REST)]), name: String(r.schrijver).trim() };
+    if (picked(x, 'photoBlobId') === false) { delete x.photoCredit; delete x.photoCheckedAt; }
+    return x;
+  });
+
   // Eerlijk zeggen wat er niet (meer) in het bestand zit
   const was = info.counts || {};
   if (missing) warnings.push(`${plural(missing, 'hoes of foto zit', 'hoezen of foto’s zitten')} niet meer in dit bestand. De app zoekt die online opnieuw. Eigen foto’s komen niet terug.`);
@@ -426,7 +444,7 @@ export function fromSheets(book, current = {}) {
   });
   return {
     manifest: { app: APP, version: info.version || VERSION, createdAt: info.createdAt, counts: { ...was, albums: albums.length, wishlist: wishlist.length, books: books?.length, bookWishes: bookWishes?.length } },
-    data: { albums: clean(albums), artists: clean([...artists.values()]), wishlist: clean(wishlist), books: books && clean(books), bookWishes: bookWishes && clean(bookWishes), loose: [...loose.values()], settings: info.settings, recent: info.recent },
+    data: { albums: clean(albums), artists: clean([...artists.values()]), wishlist: clean(wishlist), books: books && clean(books), bookWishes: bookWishes && clean(bookWishes), authors: authors && clean(authors), loose: [...loose.values()], settings: info.settings, recent: info.recent },
     blobs, warnings, unclear: albums.filter((a) => a.check).length + wishlist.filter((w) => w.check).length + loose.size,
   };
 }

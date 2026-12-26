@@ -26,7 +26,7 @@ function fromApple(r) {
     cover: art(r.artworkUrl100, 1000), thumb: art(r.artworkUrl100, 200), fans: r.userRatingCount || 0, editions: 0,
   };
 }
-const olCover = (id, size) => (id > 0 ? `https://covers.openlibrary.org/b/id/${id}-${size}.jpg` : undefined);
+export const olCover = (id, size) => (id > 0 ? `https://covers.openlibrary.org/b/id/${id}-${size}.jpg` : undefined);
 function fromOL(d) {
   const e = d.editions?.docs?.[0], lang = e?.language;
   const nl = lang ? lang.includes('dut') : undefined;
@@ -45,7 +45,7 @@ async function askApple(q, limit = 60) {
 }
 const cache = new Map();
 /** Open Library is soms traag of verbreekt de verbinding; één keer opnieuw vragen helpt dan meestal. */
-async function olGet(path, ms = 15000) {
+export async function olGet(path, ms = 15000) {
   if (cache.has(path)) return cache.get(path);
   const until = Date.now() + ms;
   for (;;) {
@@ -82,7 +82,7 @@ const shortTitle = (t, names = []) => {
   // Soms staat de schrijver voor de titel: "George Orwell – Animal Farm"
   return (parts[1] && names.some((n) => flat(n) === flat(parts[0])) ? parts[1] : parts[0]) || t;
 };
-const JUNK = /\b(samenvatting|summary|summaries|study ?guide|sparknotes|cliffsnotes|workbook|werkboek|analysis|analyse van|boekverslag|boekanalyse|uittreksel|in \d+ pages|conversation starters|trivia|unofficial|shortcut edition|supersummary|bright ?summaries|quicklet|lesestoff|book ?rags|dbnl|text copy)\b/i;
+export const JUNK = /\b(samenvatting|summary|summaries|study ?guide|sparknotes|cliffsnotes|workbook|werkboek|analysis|analyse van|boekverslag|boekanalyse|uittreksel|in \d+ pages|conversation starters|trivia|unofficial|shortcut edition|supersummary|bright ?summaries|quicklet|lesestoff|book ?rags|dbnl|text copy)\b/i;
 const share = (list, other) => (list.length ? list.filter((w) => other.some((o) => like(w, o))).length / list.length : 0);
 const surname = (n) => (words(flat(n)).pop() || '').replace(/y/g, 'j'); // Tolstoy en Tolstoj
 

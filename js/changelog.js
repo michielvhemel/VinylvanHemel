@@ -2,6 +2,16 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.72', date: '26 december 2026', title: 'De schrijver bij je boek',
+    intro: 'Boeken werken nu net als platen: alles over de schrijver vind je op de pagina van het boek.',
+    items: [
+      'Bij een boek zie je nu Boek en Schrijver: je andere boeken, je wishlist, Jouw smaak en een tip voor je volgende boek.',
+      'Boeken krijgen een korte beschrijving en schrijvers een foto, als die vrij beschikbaar zijn.',
+      'Zoek op een schrijver en je komt meteen bij al je boeken van die naam.',
+      'De tabjes Info, Notities en Uitgave zijn vervallen. Wat je had ingevuld blijft bewaard en gaat mee in je Excel-backup.',
+    ],
+  },
+  {
     version: '1.0.71', date: '26 december 2026', title: 'Een rustigere platenpagina',
     intro: 'Bij een plaat zie je nu alleen nog Nummers en Artiest.',
     items: [
