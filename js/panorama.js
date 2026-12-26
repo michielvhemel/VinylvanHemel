@@ -1,12 +1,11 @@
-// Hoofdscherm: panorama Boeken › Albums › Artiesten › Wishlist › Instellingen
+// Hoofdscherm: panorama Boeken › Albums › Wishlist › Instellingen
 import { h, svg, icon, mark, recHalf, clamp, reduceMotion, sleep, emptyState, plural, toast } from './util.js';
-import { state, onChange, setSettings, albumsSorted, artistsWithCounts, latestAlbumOf, wishSorted, wishById, wishToAlbum, undoBuy, booksSorted, haveBook, bookWishesSorted, bookWishById, wishToBook, undoBuyBook, saveAlbum, albumById, inCollection, delBlob, sizeFor } from './store.js';
-import { coverEl, thumbEl, imgInto } from './common.js';
+import { state, onChange, setSettings, albumsSorted, wishSorted, wishById, wishToAlbum, undoBuy, booksSorted, haveBook, bookWishesSorted, bookWishById, wishToBook, undoBuyBook, saveAlbum, albumById, inCollection, delBlob } from './store.js';
+import { coverEl, thumbEl } from './common.js';
 import { pressable, holdable } from './press.js';
 import { openAlbum, askDropAlbum, dropWish } from './album.js';
 import { showBought } from './bought.js';
 import { actionSheet } from './sheet.js';
-import { openArtist } from './artist.js';
 import { openAdd, askDouble } from './add.js';
 import { openCamera } from './camera.js';
 import { openSearch } from './search.js';
@@ -16,12 +15,11 @@ import { mountBookFab, bookPlus } from './bookfab.js';
 import { bookCover, openBook, askDropBook, dropBookWish } from './books.js';
 import { openBookAdd, askDoubleBook } from './bookadd.js';
 import { mountGuide } from './guide.js';
-import { layoutTiles } from './tiles.js';
 import { fetchTracksFor, storeImage, appleCover } from './api.js';
 import { fetchArtistPhotos } from './artistphoto.js';
 
-const NAMES = ['Boeken', 'Albums', 'Artiesten', 'Wishlist', 'Instellingen'];
-const BOOKS = 0, ALBUMS = 1, ARTISTS = 2, WISH = 3, SETTINGS = 4, LAST = 4;
+const NAMES = ['Boeken', 'Albums', 'Wishlist', 'Instellingen'];
+const BOOKS = 0, ALBUMS = 1, WISH = 2, SETTINGS = 3, LAST = 3;
 let els = {};
 let cur = 0;
 let drawSettings;
@@ -61,7 +59,7 @@ export function mountPanorama(root) {
   pano.addEventListener('scroll', schedule, { passive: true });
   panels.forEach((p, i) => {
     p.addEventListener('scroll', () => { tops[i] = p.scrollTop; markSoon(i); schedule(); pullIndicator(p); }, { passive: true });
-    if (i === ALBUMS || i === ARTISTS) p.addEventListener('touchend', () => { if (p.scrollTop < -72) pullRefresh(); });
+    if (i === ALBUMS) p.addEventListener('touchend', () => { if (p.scrollTop < -72) pullRefresh(); });
   });
   addEventListener('resize', () => requestAnimationFrame(measure));
 
@@ -82,7 +80,7 @@ export function mountPanorama(root) {
       h('button', { class: 'bigtile', onclick: () => openCamera('hoes', 'boek') }, icon('camera'), 'Foto van omslag'))]);
   renderAll();
   onChange((what) => {
-    if (what === 'albums' || what === 'all' || what === 'artists') { renderAlbums(); renderArtists(); }
+    if (what === 'albums' || what === 'all') renderAlbums();
     if (what !== 'recent' && what !== 'artists') drawSettings();
     if (['albums', 'wishlist', 'bookWishes', 'all'].includes(what)) renderWish();
     if (what === 'books' || what === 'all') renderBooks();
@@ -91,7 +89,7 @@ export function mountPanorama(root) {
   document.fonts?.ready?.then(() => requestAnimationFrame(measure));
 }
 
-let PW = 352, IW = 0, RUN = 0, OFFS = [0, 92, 204, 306, 400];
+let PW = 352, IW = 0, RUN = 0, OFFS = [0, 92, 188, 292];
 // Scroll-gestuurde animatie (Safari 26+): titel en kopjes schuiven bij het vegen op de GPU, zonder JavaScript per frame.
 const SDA = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('animation-timeline: --a') && CSS.supports('timeline-scope: --a');
 // Ruim scherm (zelfde grens als in app.css): titel en kopjes passen helemaal en schuiven niet mee
@@ -112,7 +110,6 @@ function measure() {
     if (SDA) els.root.style.setProperty('--run', `${RUN}px`);
     if (SDA) OFFS.forEach((o, k) => els.root.style.setProperty(`--o${k}`, `${-o}px`));
   }
-  if (artistCols && albumCols() !== artistCols) renderArtists();
   if (turned) els.panels.forEach((p, i) => restore(i));
   onPano(true);
 }
@@ -120,7 +117,7 @@ function measure() {
 // je daarna op dezelfde plek in je collectie bent. Pas na zelf scrollen telt een nieuwe plaat.
 const marks = NAMES.map(() => null);
 let markTimer, restored = 0;
-const tilesOf = (i) => [...els.panels[i].querySelectorAll('.tile,.atile')];
+const tilesOf = (i) => [...els.panels[i].querySelectorAll('.tile')];
 const topLine = (i) => els.panels[i].getBoundingClientRect().top + els.bar.offsetHeight; // onderkant van de kop
 function markSoon(i) {
   if (performance.now() - restored < 400) return;
@@ -233,11 +230,11 @@ async function pullRefresh() {
     }
     n += await fetchArtistPhotos({ force: true });
   } finally { refreshing = false; }
-  renderAlbums(); renderArtists();
+  renderAlbums();
   toast(n ? `Bijgewerkt: ${n}` : 'Alles is al bij');
 }
 
-function renderAll() { renderBooks(); renderAlbums(); renderArtists(); renderWish(); drawSettings(); }
+function renderAll() { renderBooks(); renderAlbums(); renderWish(); drawSettings(); }
 const inner = (i) => els.panels[i].querySelector('.panel-inner');
 
 // Eén keer uitleg over de plusknop; na de eerste keuze komt hij niet meer terug
@@ -289,14 +286,6 @@ export function renderAlbums() {
   box.replaceChildren(h('span', { class: 'subline' }, plural(list.length, 'plaat', 'platen')), grid);
 }
 
-// Evenveel kolommen als het albumrooster: drie op een staande telefoon, meer op een breder scherm
-function albumCols() {
-  const g = inner(ALBUMS).querySelector('.grid3');
-  const n = g ? getComputedStyle(g).gridTemplateColumns.split(' ').filter((v) => v.endsWith('px')).length : 0;
-  return Math.max(3, n);
-}
-let artistCols = 0;
-
 export function renderBooks() {
   const list = booksSorted(), box = inner(BOOKS);
   if (!list.length) {
@@ -315,30 +304,6 @@ export function renderBooks() {
   }
   box.replaceChildren(h('span', { class: 'subline' }, plural(list.length, 'boek', 'boeken')), grid);
   showBookGuide(true);
-}
-
-export function renderArtists() {
-  const list = artistsWithCounts();
-  const box = inner(ARTISTS);
-  if (!list.length) {
-    box.replaceChildren(h('span', { class: 'subline' }, '0 artiesten'), h('p', { class: 'hint' }, 'Zodra je platen toevoegt, verschijnen hier je artiesten. Hoe meer platen, hoe groter de tegel.'));
-    return;
-  }
-  artistCols = albumCols();
-  const col = box.clientWidth / artistCols;
-  const grid = h('div', { class: 'agrid', style: `--cols:${artistCols}` });
-  for (const { i, size, x, y } of layoutTiles(list.map((a) => a.count), artistCols).tiles) {
-    const a = list[i];
-    const t = h('button', { class: `atile s${size}`, style: `grid-area:${y + 1}/${x + 1}/span ${size}/span ${size}`, 'aria-label': `${a.name}, ${plural(a.count, 'plaat', 'platen')}` });
-    if (!imgInto(t, a.photoBlobId, a.photoUrl, sizeFor(col * size))) {
-      const l = latestAlbumOf(a.id);
-      if (!(l && imgInto(t, l.coverBlobId, l.coverUrl, sizeFor(col * size)))) t.append(h('span', { style: 'position:absolute;left:25%;top:10%;width:50%;height:50%', html: '' }, icon('person')));
-    }
-    t.append(h('span', { class: 'lbl glass' }, h('b', { class: 'one' }, a.name), h('span', { class: 'one' }, plural(a.count, 'plaat', 'platen'))));
-    pressable(t, () => openArtist(a.id));
-    grid.append(t);
-  }
-  box.replaceChildren(h('span', { class: 'subline' }, plural(list.length, 'artiest', 'artiesten')), h('div', { class: 'awrap' }, grid));
 }
 
 // Twee lijsten onder elkaar: eerst de boeken, dan de platen. Elk kopje heeft zijn eigen plus: het boekje en

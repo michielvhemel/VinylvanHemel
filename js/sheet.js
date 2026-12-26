@@ -4,7 +4,6 @@ import { h, reduceMotion } from './util.js';
 const layers = () => document.getElementById('layers');
 const stack = [];
 export const topLayer = () => stack[stack.length - 1];
-export const layerBelow = (api) => stack[stack.indexOf(api) - 1];
 
 // Ligt er een venster stil bovenop, dan hoeft het glas eronder niet te rekenen (.under in css/app.css).
 // Zodra het venster beweegt, staat het glas er weer.

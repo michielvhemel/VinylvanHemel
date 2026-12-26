@@ -5,7 +5,7 @@
   --dawn-rose:#F2B8C6; --lavender:#B9A7E0; --night:#1D1D1F; --white:#FFFFFF;
   --grey-1:#3A3A3C; --grey-2:#6E6E73; --grey-3:#8E8E93; --separator:#E5E5EA; --fill:rgba(118,118,128,.14);
   --tint-lavender:#F6F2FB; --tint-rose:#FCF1F3; --tint-peach:#FEF4EC; --tint-gold:#FDF7E9;
-  --grad-panorama:linear-gradient(90deg,#F6F2FB 0%,#F6F2FB 10%,#FCF1F3 30%,#FEF4EC 50%,#FEF6EA 70%,#FDF7E9 90%,#FDF7E9 100%);
+  --grad-panorama:linear-gradient(90deg,#F6F2FB 0%,#F6F2FB 12.5%,#FCF1F3 37.5%,#FEF4EC 62.5%,#FDF7E9 87.5%,#FDF7E9 100%);
   --grad-opening:linear-gradient(90deg,#F6F2FB 50%,#F9F2F7 100%);
   --grad-sheet:linear-gradient(180deg,#FEF4EC 0%,#FDF7E9 40%,#FFFFFF 100%);
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",Inter,system-ui,sans-serif;
@@ -45,7 +45,7 @@ img{display:block}
 /* Tot de app geladen is: hetzelfde verloop als het eerste beeld van het openingsscherm, niet de twee helften */
 #app:empty{background:var(--grad-opening)}
 .pano{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:none}
-.pano-inner{position:relative;height:100%;width:calc(var(--pw) * 5);background:var(--grad-panorama);display:flex}
+.pano-inner{position:relative;height:100%;width:calc(var(--pw) * 4);background:var(--grad-panorama);display:flex}
 /* Kop: blijft altijd staan (--head hoog); platen schuiven er onder gekleurd glas door.
    152 punten is op een iPhone 14 even groot als de grootste letter van Windows Phone; links iets
    uitgelijnd omdat de S wat wit om zich heen heeft. */
@@ -66,7 +66,7 @@ img{display:block}
 .topbar{position:absolute;left:0;right:0;top:0;height:var(--head);overflow:hidden;z-index:5;visibility:hidden;
   -webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%)}
 .topbar.on{visibility:visible}
-.topbar i{position:absolute;left:0;top:0;height:100%;width:calc(var(--pw) * 5);background:var(--grad-panorama);will-change:transform;
+.topbar i{position:absolute;left:0;top:0;height:100%;width:calc(var(--pw) * 4);background:var(--grad-panorama);will-change:transform;
   /* Boven- en onderaan dekkend, zodat de kop zonder rand overgaat in de achtergrond; daartussen iets doorschijnend */
   -webkit-mask-image:linear-gradient(#000 8%,rgba(0,0,0,.86) 40%,rgba(0,0,0,.86) 60%,#000 96%);mask-image:linear-gradient(#000 8%,rgba(0,0,0,.86) 40%,rgba(0,0,0,.86) 60%,#000 96%)}
 /* Wit verloop onder de statusbalk. Een vast wit vlak met een masker: leest iOS de kleur van de balk hier af, dan blijft die ook wit. */
@@ -137,29 +137,12 @@ img{display:block}
 @media (prefers-reduced-motion:reduce){.tile.press .cover{transform:none}}
 .row:active .cover{transform:scale(.97);transition:transform .1s}
 
-/* Artists */
-/* Zelfde vakken en tussenruimte als .grid3; js/tiles.js bepaalt formaat en plek van elke tegel */
-.awrap{container-type:inline-size;--gap:8px}
-.agrid{--u:calc((100cqw - (var(--cols) - 1)*var(--gap))/var(--cols));display:grid;grid-auto-columns:var(--u);grid-auto-rows:var(--u);gap:var(--gap)}
+/* Artiesten in de zoekresultaten */
 .atile{position:relative;border-radius:var(--r-card);overflow:hidden;background:#d9d6e3;display:block;text-align:left}
 .atile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .atile .lbl{position:absolute;left:8px;bottom:8px;right:8px;padding:6px 10px;border-radius:10px;display:flex;flex-direction:column;min-width:0}
 .atile .lbl b{font-size:13px;font-weight:700;line-height:16px}
 .atile .lbl span{font-size:11px;color:var(--grey-1)}
-/* Zelfde indrukken als de albums. Grote tegels schalen minder, zodat elke tegel evenveel pixels inzakt */
-.agrid .atile{--in:.945;transition:transform .26s var(--ease-spring)}
-.agrid .atile.s2{--in:.973}
-.agrid .atile.s3{--in:.982}
-.agrid .atile::after{content:"";position:absolute;inset:0;background:#000;opacity:0;transition:opacity .26s ease-out}
-.agrid .atile.press{transform:scale(var(--in));transition:transform .085s ease-out}
-.agrid .atile.press::after{opacity:.1;transition:opacity .085s ease-out}
-@media (prefers-reduced-motion:reduce){.agrid .atile.press{transform:none}}
-.atile.s1{border-radius:var(--r-cover)}
-.atile.s1 .lbl{left:5px;right:5px;bottom:5px;padding:4px 7px;border-radius:6px}
-.atile.s1 .lbl b{font-size:12px;line-height:15px}
-.atile.s3 .lbl{left:12px;right:auto;bottom:12px;max-width:calc(100% - 24px);padding:8px 14px;border-radius:12px}
-.atile.s3 .lbl b{font-size:17px;line-height:21px}
-.atile.s3 .lbl span{font-size:13px}
 
 /* Lists */
 .card{background:#fff;border-radius:var(--r-card);overflow:hidden;display:flex;flex-direction:column}
@@ -296,12 +279,11 @@ img{display:block}
   .bought .info{padding:20px 24px 0 0}
 }
 
-/* Albumpagina, wishlist-plaat en artiest: staand onder elkaar, liggend naast elkaar */
+/* Albumpagina en wishlist-plaat: staand onder elkaar, liggend naast elkaar */
 .side,.main{display:flex;flex-direction:column;gap:12px;min-width:0}
 .side>*,.main>*{flex-shrink:0}
-.art-photo{position:relative;height:240px;margin:-8px -20px 0;overflow:hidden;background:linear-gradient(160deg,#F6F2FB,#FEF4EC)}
 /* Bij een staande foto zit het gezicht bovenin */
-.agrid img,.has-photo img{object-position:50% 25%}
+.has-photo img,.hscroll .atile img{object-position:50% 25%}
 .credit{margin:0;font-size:11px;line-height:1.4;color:var(--grey-1);overflow-wrap:anywhere}
 .credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .tint .credit{color:var(--c-fg2)}
@@ -315,7 +297,7 @@ img{display:block}
 .about:not(.open) .src{display:none}
 .about button{min-height:44px;padding:0 16px;margin-bottom:-8px;font-size:14px;font-weight:600;color:var(--c-accent)}
 
-/* Jouw smaak: analyse en kooptip op de artiestpagina */
+/* Jouw smaak: analyse en kooptip op het tabblad Artiest */
 .taste{display:flex;flex-direction:column;gap:12px}
 .taste:empty{display:none}
 .taste p{margin:0;font-size:15px;line-height:1.4}
@@ -364,7 +346,6 @@ img{display:block}
 .tcard.wait i:nth-child(3){width:80%}
 .tcard.wait span{font-size:13px}
 @keyframes tasteWait{from{opacity:1}to{opacity:.45}}
-.art-photo .fade{position:absolute;inset:auto 0 0 0;height:90px;background:linear-gradient(180deg,rgba(254,244,236,0),#FEF4EC)}
 
 /* Album page */
 .alb-cover{align-self:center;width:144px;height:144px;flex:0 0 144px;border-radius:12px;box-shadow:0 16px 32px rgba(0,0,0,.2);overflow:hidden;background:linear-gradient(160deg,#F6F2FB,#FEF4EC)}
@@ -396,7 +377,7 @@ img{display:block}
 .hint{font-size:13px;color:var(--grey-2);line-height:1.45}
 .seclabel{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--grey-2);padding:8px 4px 0}
 
-/* Album- en artiestpagina in de kleur van hoes of foto (js/color.js). Hieronder de standaardkleuren.
+/* Albumpagina in de kleur van de hoes (js/color.js). Hieronder de standaardkleuren.
    Als @property kunnen ze samen vloeiend verkleuren wanneer de kleur pas na het openen bekend is. */
 @property --c-bg{syntax:"<color>";inherits:true;initial-value:#FEF4EC}
 @property --c-bg2{syntax:"<color>";inherits:true;initial-value:#FFFFFF}
@@ -413,8 +394,6 @@ img{display:block}
 .tint .grab{background:var(--c-fg);opacity:.35}
 .tint .glass{background:rgba(255,255,255,.8);color:var(--night)}
 .tint .card,.tint .note{background:var(--c-card);color:var(--c-fg)}
-.tint .art-photo{background:none}
-.tint .art-photo .fade{background:linear-gradient(180deg,transparent,var(--c-bg))}
 .tint .row{background:none;border-bottom-color:var(--c-line)}
 .tint .sidehead{background:var(--c-card)}
 .tint .trk,.tint .kv{border-top-color:var(--c-line)}
@@ -425,6 +404,37 @@ img{display:block}
 .tint .seg button[aria-selected="true"]{background:#fff;color:var(--night)}
 .tint .rating path:first-child{fill:var(--c-fg)}
 .tint .rating path:last-child{fill:var(--c-label)}
+
+/* De artiest op de albumpagina: samenvatting onder de nummers en het tabblad */
+.seg.five button{flex:1 1 auto;padding:0 3px}
+.chev{display:inline-block;flex:0 0 auto;width:8px;height:8px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);opacity:.7}
+.alb-head .artist .chev{width:7px;height:7px;margin:0 3px 2px 6px}
+.face{display:block;width:48px;height:48px;flex:0 0 48px;border-radius:50%;overflow:hidden;background:#d9d6e3;color:var(--night)}
+/* Zonder foto staat er een hoes; die blijft vierkant, anders valt de titel eraf */
+.face:not(.has-photo):has(img){border-radius:var(--r-cover)}
+.face img,.face svg{width:100%;height:100%;object-fit:cover;display:block}
+.asumbox:empty{display:none}
+.asum{width:100%;margin-top:6px;padding:14px 16px 16px;gap:12px;text-align:left}
+.asum:active{opacity:.75}
+.asum .top{display:flex;align-items:center;gap:12px}
+.asum .txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.asum b{font-size:17px;font-weight:700}
+.asum .txt span{font-size:13px;color:var(--c-fg2)}
+.asum .say{font-size:15px;line-height:1.4}
+.asum .say[hidden]{display:none}
+.asum .strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.asum .strip .cover{border-radius:6px}
+.ablock{display:flex;flex-direction:column;gap:12px;padding-top:6px}
+.ahead{display:flex;align-items:center;gap:14px}
+.ahead>div{min-width:0}
+.ahead h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.3px;line-height:1.15;overflow-wrap:anywhere}
+.ahead .muted{font-size:13px}
+.facebtn{position:relative;flex:0 0 64px}
+.facebtn .face{width:64px;height:64px}
+.cam-badge{position:absolute;right:-4px;bottom:-2px;width:24px;height:24px;border-radius:50%;background:#fff;color:var(--night);display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.cam-badge svg{width:15px;height:15px}
+.tint .tile .a{color:var(--c-fg2)}
+.tile.now .cover{box-shadow:0 0 0 2px var(--c-bg),0 0 0 4px var(--c-fg)}
 
 /* Forms */
 .form{background:#fff;border-radius:var(--r-card);overflow:hidden}
@@ -648,11 +658,11 @@ img{display:block}
 .sda .fab{animation:vvhPlus linear both;animation-timeline:--pano}
 .sda .bfab{animation-name:vvhBook}
 .sda .topbar i{animation:vvhStrip linear both;animation-timeline:--pano}
-@keyframes vvhStrip{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(var(--pw) * -4),0,0)}}
+@keyframes vvhStrip{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(var(--pw) * -3),0,0)}}
 @keyframes vvhTitle{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(var(--run,0px) * -1),0,0)}}
-@keyframes vvhTabs{0%{transform:translate3d(var(--o0,0px),0,0)}25%{transform:translate3d(var(--o1,0px),0,0)}50%{transform:translate3d(var(--o2,0px),0,0)}75%{transform:translate3d(var(--o3,0px),0,0)}100%{transform:translate3d(var(--o4,0px),0,0)}}
-@keyframes vvhPlus{0%,12.5%,50%,100%{transform:translate3d(0,var(--drop),0)}22.5%,35%{transform:translate3d(0,0,0)}}
-@keyframes vvhBook{0%,2.5%{transform:translate3d(0,0,0)}12.5%,100%{transform:translate3d(0,var(--drop),0)}}
+@keyframes vvhTabs{0%{transform:translate3d(var(--o0,0px),0,0)}33.333%{transform:translate3d(var(--o1,0px),0,0)}66.667%{transform:translate3d(var(--o2,0px),0,0)}100%{transform:translate3d(var(--o3,0px),0,0)}}
+@keyframes vvhPlus{0%,16.667%,66.667%,100%{transform:translate3d(0,var(--drop),0)}30%,46.667%{transform:translate3d(0,0,0)}}
+@keyframes vvhBook{0%,3.333%{transform:translate3d(0,0,0)}16.667%,100%{transform:translate3d(0,var(--drop),0)}}
 .pano-inner,.trow,.big-title{backface-visibility:hidden}
 .panel{contain:layout paint}
 @media (prefers-reduced-motion:reduce){
@@ -682,14 +692,12 @@ img{display:block}
   .panel{padding:calc(var(--head) + 4px) var(--sr) calc(var(--sb) + 16px) var(--sl)}
   .panel-inner{gap:12px}
   .grid3{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:16px 12px}
-  .awrap{--gap:12px}
   .empty{padding:8px 16px;gap:6px}
   .empty p{max-width:420px}
 
   .sheet{left:var(--sl);right:var(--sr);top:calc(var(--st) + 1px)!important}
   .sheet.wide .side{gap:8px}
   .side .alb-cover{width:min(34vh,144px);height:min(34vh,144px);flex-basis:auto}
-  .art-photo{height:min(52vh,220px)}
   .sheet .navbar{position:sticky;top:0;z-index:4;background:#F2F2F7}
   .asheet{bottom:var(--sb);max-height:calc(100% - var(--sb) - 12px);overflow-y:auto}
   .asheet button{height:48px}
@@ -734,13 +742,11 @@ img{display:block}
   .wishes .wish:nth-last-child(2):nth-child(odd){border-bottom:0}
   .setpanel{max-width:680px;margin:0 auto}
 }
-/* Album en artiest: hoes of foto links, de rest rechts */
+/* Album: hoes links, de rest rechts */
 @media (orientation:landscape) and (max-height:600px),(min-width:740px) and (min-height:601px){
   .sheet.wide{max-width:760px}
   .sheet.wide .body{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;align-items:start;align-content:start}
   .sheet.wide .side{position:sticky;top:8px}
-  .sheet.wide .art-photo{margin:0;border-radius:var(--r-card)}
-  .sheet.wide .art-photo .fade{display:none}
 }
 
 /* ---------- Boeken ---------- */

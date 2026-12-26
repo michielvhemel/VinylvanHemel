@@ -68,7 +68,6 @@ const FORMULA = 1;
 let cache = new Map();
 const failed = new Set(), busy = new Map();
 const keyOf = (item) => item?.coverBlobId || item?.coverUrl || '';
-const photoOf = (artist) => ({ coverBlobId: artist.photoBlobId, coverUrl: artist.photoUrl });
 async function read(item) {
   const src = item.coverBlobId ? await blobURL(item.coverBlobId, true) : item.coverUrl;
   if (!src) return null;
@@ -108,7 +107,7 @@ async function warm() {
   warming = true;
   do {
     again = false;
-    const items = [...state.albums, ...state.books, ...state.artists.map(photoOf)].filter(keyOf);
+    const items = [...state.albums, ...state.books].filter(keyOf);
     for (const item of items) {
       if (cache.has(keyOf(item)) || failed.has(keyOf(item))) continue;
       await colorOf(item);
@@ -121,7 +120,7 @@ async function warm() {
 }
 async function save() {
   unsaved = 0;
-  const used = new Set([...state.albums, ...state.books, ...state.artists.map(photoOf)].map(keyOf));
+  const used = new Set([...state.albums, ...state.books].map(keyOf));
   const list = [...cache].filter(([k]) => used.has(k));
   await db.kvSet('colors', { formula: FORMULA, list }).catch(() => {});
 }
