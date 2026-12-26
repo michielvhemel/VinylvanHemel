@@ -13,8 +13,8 @@ const mq = matchMedia('(orientation: landscape) and (max-height: 600px)');
  *  wisselen van paneel, en je ziet hem alleen op dat tabblad. */
 export function initCoverFlow() {
   const flows = [
-    coverFlow({ panel: 0, label: 'Cover Flow van je albums', what: 'albums', list: albumsSorted, open: openAlbum, hold: askDropAlbum, cover: coverEl, thumb: thumbEl }),
-    coverFlow({ panel: 3, label: 'Cover Flow van je boeken', what: 'books', list: booksSorted, open: openBook, hold: askDropBook, cover: bookCover, thumb: (b) => bookCover(b, { size: true }) }),
+    coverFlow({ panel: 1, label: 'Cover Flow van je albums', what: 'albums', list: albumsSorted, open: openAlbum, hold: askDropAlbum, cover: coverEl, thumb: thumbEl }),
+    coverFlow({ panel: 0, label: 'Cover Flow van je boeken', what: 'books', list: booksSorted, open: openBook, hold: askDropBook, cover: bookCover, thumb: (b) => bookCover(b, { size: true }) }),
   ];
   const check = () => flows.forEach((f) => f.check(mq.matches && state.settings.coverFlow));
   mq.addEventListener ? mq.addEventListener('change', check) : mq.addListener(check);

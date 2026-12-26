@@ -1,4 +1,4 @@
-// Hoofdscherm: panorama Albums › Artiesten › Wishlist › Boeken › Instellingen
+// Hoofdscherm: panorama Boeken › Albums › Artiesten › Wishlist › Instellingen
 import { h, svg, icon, mark, recHalf, clamp, reduceMotion, sleep, emptyState, plural, toast } from './util.js';
 import { state, onChange, setSettings, albumsSorted, artistsWithCounts, latestAlbumOf, wishSorted, wishById, wishToAlbum, undoBuy, booksSorted, saveAlbum, albumById, inCollection, delBlob, sizeFor } from './store.js';
 import { coverEl, thumbEl, imgInto } from './common.js';
@@ -20,12 +20,12 @@ import { layoutTiles } from './tiles.js';
 import { fetchTracksFor, storeImage, appleCover } from './api.js';
 import { fetchArtistPhotos } from './artistphoto.js';
 
-const NAMES = ['Albums', 'Artiesten', 'Wishlist', 'Boeken', 'Instellingen'];
-const BOOKS = 3, SETTINGS = 4, LAST = 4;
+const NAMES = ['Boeken', 'Albums', 'Artiesten', 'Wishlist', 'Instellingen'];
+const BOOKS = 0, ALBUMS = 1, ARTISTS = 2, WISH = 3, SETTINGS = 4, LAST = 4;
 let els = {};
 let cur = 0;
 let drawSettings;
-export const onWishlistTab = () => cur === 2;
+export const onWishlistTab = () => cur === WISH;
 export const onBooksTab = () => cur === BOOKS;
 
 export function mountPanorama(root) {
@@ -61,7 +61,7 @@ export function mountPanorama(root) {
   pano.addEventListener('scroll', schedule, { passive: true });
   panels.forEach((p, i) => {
     p.addEventListener('scroll', () => { tops[i] = p.scrollTop; markSoon(i); schedule(); pullIndicator(p); }, { passive: true });
-    if (i < 2) p.addEventListener('touchend', () => { if (p.scrollTop < -72) pullRefresh(); });
+    if (i === ALBUMS || i === ARTISTS) p.addEventListener('touchend', () => { if (p.scrollTop < -72) pullRefresh(); });
   });
   addEventListener('resize', () => requestAnimationFrame(measure));
 
@@ -177,13 +177,13 @@ function onPano(force) {
   els.lbar.classList.toggle('on', tops[cur] > 40 && !els.panels[cur].classList.contains('cf-on'));
 }
 // De plaat hoort bij Albums en Wishlist, het boek bij Boeken. Vanaf 40% van de weg naar een ander tabblad zakt de
-// knop in het tempo van je vinger uit beeld, en terug komt hij net zo weer omhoog. Tussen Wishlist en Boeken
+// knop in het tempo van je vinger uit beeld, en terug komt hij net zo weer omhoog. Tussen Boeken en Albums
 // wisselen ze elkaar halverwege af. Zelfde stappen als vvhPlus en vvhBook in app.css.
 let gone = '';
 function movePlus(f) {
   const away = (...at) => clamp((Math.min(...at.map((n) => Math.abs(f - n))) - 0.4) / 0.6, 0, 1);
-  const swap = f > 2 && f < BOOKS;
-  const q = [swap ? clamp((f - 2.1) / 0.4, 0, 1) : f >= BOOKS ? 1 : away(0, 2), swap ? clamp((2.9 - f) / 0.4, 0, 1) : f <= 2 ? 1 : away(BOOKS)];
+  const swap = f > BOOKS && f < ALBUMS;
+  const q = [swap ? clamp((0.9 - f) / 0.4, 0, 1) : f <= BOOKS ? 1 : away(ALBUMS, WISH), swap ? clamp((f - 0.1) / 0.4, 0, 1) : f >= ALBUMS ? 1 : 0];
   if (gone === q.join()) return;
   gone = q.join();
   els.pluses.forEach(([fab, plus], i) => {
@@ -270,7 +270,7 @@ function showBookGuide(filled) {
 
 export function renderAlbums() {
   const list = albumsSorted();
-  const box = inner(0);
+  const box = inner(ALBUMS);
   if (!list.length) {
     box.replaceChildren(h('span', { class: 'subline' }, '0 platen'),
       emptyState({ title: 'Je collectie is nog leeg', text: 'Voeg je eerste plaat toe met de camera of zoek hem op.', button: 'Eerste plaat toevoegen', onclick: () => openAdd() }));
@@ -291,7 +291,7 @@ export function renderAlbums() {
 
 // Evenveel kolommen als het albumrooster: drie op een staande telefoon, meer op een breder scherm
 function albumCols() {
-  const g = inner(0).querySelector('.grid3');
+  const g = inner(ALBUMS).querySelector('.grid3');
   const n = g ? getComputedStyle(g).gridTemplateColumns.split(' ').filter((v) => v.endsWith('px')).length : 0;
   return Math.max(3, n);
 }
@@ -319,7 +319,7 @@ export function renderBooks() {
 
 export function renderArtists() {
   const list = artistsWithCounts();
-  const box = inner(1);
+  const box = inner(ARTISTS);
   if (!list.length) {
     box.replaceChildren(h('span', { class: 'subline' }, '0 artiesten'), h('p', { class: 'hint' }, 'Zodra je platen toevoegt, verschijnen hier je artiesten. Hoe meer platen, hoe groter de tegel.'));
     return;
@@ -343,7 +343,7 @@ export function renderArtists() {
 
 export function renderWish() {
   const list = wishSorted();
-  const box = inner(2);
+  const box = inner(WISH);
   if (!list.length) {
     box.replaceChildren(
       h('div', { class: 'card', style: 'padding:24px 16px;text-align:center' },

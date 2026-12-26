@@ -2,6 +2,15 @@
 // Bij elke update: nieuw blok bovenaan én hetzelfde nummer in VERSION in sw.js (zie CLAUDE.md).
 export const CHANGELOG = [
   {
+    version: '1.0.66', date: '26 december 2026', title: 'Boeken voorop',
+    intro: 'De app opent nu bij je boeken.',
+    items: [
+      'De nieuwe volgorde is Boeken, Albums, Artiesten, Wishlist en Instellingen.',
+      'In de opening schuiven de boeken naar hun plek in je kast en veranderen ze onderweg in je eigen omslagen.',
+      'Tussen Boeken en Albums wisselen de boekknop en de plaatknop elkaar af terwijl je veegt.',
+    ],
+  },
+  {
     version: '1.0.65', date: '25 december 2026', title: 'Grotere plaathelften',
     intro: 'De twee helften van de plaatknop zijn uitgeklapt weer wat groter.',
     items: [
